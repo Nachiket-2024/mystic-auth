@@ -19,7 +19,7 @@ See [Security Decisions: Auth & Session](decisions-auth.md) for the full entries
 - [Revocation is version-based](decisions-auth.md#revocation-is-version-based-one-durable-postgres-version-bump-not-a-token-registry-to-iterate): one durable Postgres increment, not a registry to iterate.
 - [OAuth2 CSRF and account-hijacking protections](decisions-auth.md#oauth2-csrf-and-account-hijacking-protections): state + PKCE, `email_verified`, pre-registration hijack handling, fixed redirect URI.
 - [The signup/OAuth2 email race](decisions-auth.md#the-signupoauth2-email-race): closed by a DB unique constraint, not application-level locking.
-- [Self-service password change requires the current password](decisions-auth.md#self-service-password-change-requires-the-current-password): prevents a hijacked session cookie from locking out the real owner.
+- [Self-service password change requires the current password](decisions-auth.md#self-service-password-change-requires-the-current-password): prevents a hijacked session cookie from locking out the account holder.
 - [Logout and logout-all are idempotent](decisions-auth.md#logout-and-logout-all-are-idempotent-about-an-already-dead-refresh-token): about an already-dead refresh token.
 - [Rate limiting and lockout are layered, not singular](decisions-auth.md#rate-limiting-and-lockout-are-layered-not-singular): generic rate limiting plus a purpose-built brute-force lockout, including why the rate limiter fails closed on a Valkey outage.
 

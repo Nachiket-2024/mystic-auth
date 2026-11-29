@@ -1,4 +1,7 @@
 {
+    "loadingPage": "પેજ લોડ થઈ રહ્યું છે...",
+    "dismissNotification": "સૂચના બંધ કરો",
+    "notifications": "સૂચનાઓ",
     "save": "સાચવો",
     "cancel": "રદ કરો",
     "delete": "કાઢી નાખો",
@@ -23,6 +26,7 @@
     "enabled": "સક્ષમ",
     "disabled": "અક્ષમ",
     "failedToLoadData": "ડેટા લોડ કરવામાં નિષ્ફળ",
+    "tooManyRequests": "ઘણી બધી વિનંતીઓ. એક મિનિટ રાહ જુઓ, પછી ફરી પ્રયાસ કરો.",
     "notAuthorizedToView": "આ જોવાની પરવાનગી તમારી પાસે નથી.",
     "noDataAvailable": "કોઈ ડેટા ઉપલબ્ધ નથી",
     "errorBoundary": {

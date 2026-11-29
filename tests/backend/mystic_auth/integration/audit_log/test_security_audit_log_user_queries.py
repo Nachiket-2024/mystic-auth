@@ -16,7 +16,7 @@ from .audit_log_query_test_support import (
 
 @pytest.mark.asyncio
 async def test_user_security_log_requires_security_audit_read(client, created_emails):
-    """The admin per-user route (UserAccessDialog's "Recent access changes")
+    """The management per-user route (UserAccessDialog's "Recent access changes")
     is gated the same as the global list, not self-scoped like /me - a
     caller without security_audit:read must be refused even when asking
     about their own email through this route."""
@@ -58,11 +58,11 @@ async def test_user_security_log_scopes_to_the_path_user_only(client, created_em
 
 
 @pytest.mark.asyncio
-async def test_user_security_log_access_change_alias_filters_to_admin_actions_only(
+async def test_user_security_log_access_change_alias_filters_to_access_changes_only(
     client, created_emails
 ):
     """event_type=access_change (UserAccessDialog's "Recent access changes")
-    must return only the events that represent an admin changing this
+    must return only the events that represent a manager changing this
     user's access (policy assign/revoke here), never the account's own
     unrelated auth activity (its own signup row) even though both are on
     the same user_email."""

@@ -1,3 +1,5 @@
+import { queryClient } from "../core/queryClient";
+import { POLICIES_QUERY_KEY } from "./queries/policyQueries";
 import type { TFunction } from "i18next";
 
 import { toaster } from "../ui/toaster/toasterInstance";
@@ -78,35 +80,50 @@ export function handleToggleActive(params: {
     policy: PolicyRead;
     t: TFunction;
     statusMutation: UpdatePolicyMutation;
-    onError?: () => void;
+    /** Shows a state on the switch while its request is in flight. */
+    setShown: (isActive: boolean) => void;
+    /** Goes back to showing what the server returned. */
+    clearShown: () => void;
 }) {
-    const { policy, t, statusMutation, onError } = params;
+    const { policy, t, statusMutation, setShown, clearShown } = params;
+    // Cleared only after the refetch, so the switch does not flicker back.
+    const showServerState = () => void queryClient.invalidateQueries({ queryKey: POLICIES_QUERY_KEY }).finally(clearShown);
     const nextActive = !policy.is_active;
     statusMutation.mutate(
         { policyName: policy.name, payload: { is_active: nextActive } },
         {
             onSuccess: () => {
+                showServerState();
                 toaster.create({
                     title: nextActive ? t("policies:page.policyReactivatedToast") : t("policies:page.policyDeactivatedToast"),
                     type: "success",
                     duration: 6000,
                     action: {
                         label: t("policies:page.undo"),
-                        onClick: () => statusMutation.mutate(
-                            { policyName: policy.name, payload: { is_active: !nextActive } },
-                            {
-                                onSuccess: () => toaster.create({
-                                    title: nextActive ? t("policies:page.policyDeactivatedToast") : t("policies:page.policyReactivatedToast"),
-                                    type: "success",
-                                }),
-                                onError: (error) => toaster.create({ title: error.message, type: "error" }),
-                            },
-                        ),
+                        onClick: () => {
+                            setShown(!nextActive);
+                            statusMutation.mutate(
+                                { policyName: policy.name, payload: { is_active: !nextActive } },
+                                {
+                                    onSuccess: () => {
+                                        showServerState();
+                                        toaster.create({
+                                            title: nextActive ? t("policies:page.policyDeactivatedToast") : t("policies:page.policyReactivatedToast"),
+                                            type: "success",
+                                        });
+                                    },
+                                    onError: (error) => {
+                                        clearShown();
+                                        toaster.create({ title: error.message, type: "error" });
+                                    },
+                                },
+                            );
+                        },
                     },
                 });
             },
             onError: (error) => {
-                onError?.();
+                clearShown();
                 toaster.create({ title: error.message, type: "error" });
             },
         },

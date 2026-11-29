@@ -117,7 +117,7 @@ Conditions are AND'ed across keys: every present key must pass:
 
 ## System superuser policy (seeded)
 
-The most sensitive policy in the system: it grants selected user-management and authorization-management actions. The `system` role remains display metadata; the policy's actions grant access. Resource type `"*"` because its actions span multiple resource types:
+The most sensitive policy in the system, and a strict superset of `user_management` (below): every action `user_management` grants, plus the most sensitive user-management and authorization-management actions `user_management` deliberately omits. The `system` role remains display metadata; the policy's actions grant access. Resource type `"*"` because its actions span multiple resource types. A holder of `system_superuser` alone needs no separate `user_management` grant to manage ordinary accounts, because it includes those four actions:
 
 ```json
 {
@@ -140,14 +140,18 @@ The most sensitive policy in the system: it grants selected user-management and 
     "permissions:revoke",
     "permissions:read",
     "users:manage_privileged",
-    "users:manage_passkeys"
+    "users:manage_passkeys",
+    "users:list_all",
+    "users:update_any",
+    "users:deactivate_any",
+    "users:assign_role"
   ],
   "resource_type": "*",
   "is_active": true
 }
 ```
 
-This policy is seeded by `backend/alembic/versions/b7d3a1c9e4f2_add_pbac_policies.py` and updated in place by later data migrations as capabilities changed. The current migrated shape includes the fine-grained `policies:*` actions, `security_audit:read`, `users:delete_any`, `users:reactivate`, `rate_limits:read`/`rate_limits:reset` for the permission-protected rate-limit dashboard (`GET`/`DELETE /rate-limits/...`, see `api/rate_limit_routes/rate_limit_routes.py`), the direct-grant actions `permissions:grant`/`permissions:revoke`/`permissions:read`, and `users:manage_privileged`/`users:manage_passkeys`. It is protected: it can never be deleted or renamed via the management API (see [Writing and Testing Policies](writing-testing-policies.md#protected-baseline-policies)), and its last assignment can never be revoked (would leave nobody able to manage the authorization system at all).
+This policy is seeded by the [baseline migration](../database/migration-baseline.md) (`database/baseline_schema/seed_policies.py`), and later data migrations change it. It includes the fine-grained `policies:*` actions, `security_audit:read`, `users:delete_any`, `users:reactivate`, `rate_limits:read`/`rate_limits:reset` for the permission-protected rate-limit dashboard (`GET`/`DELETE /rate-limits/...`, see `api/rate_limit_routes/rate_limit_routes.py`), the direct-grant actions `permissions:grant`/`permissions:revoke`/`permissions:read`, and `users:manage_privileged`/`users:manage_passkeys`. It is protected: it can never be deleted or renamed via the management API (see [Writing and Testing Policies](writing-testing-policies.md#protected-baseline-policies)), and its last assignment can never be revoked (would leave nobody able to manage the authorization system at all).
 
 ---
 

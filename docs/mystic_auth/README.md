@@ -151,7 +151,8 @@ Read the docs in this order if you are new to the repository:
 - [Rotating Secrets](deployment/secret-rotation.md): which secrets the script rotates and the order for the rest
 - [Frontend and Backend Routing](deployment/routing.md): same-origin nginx proxying, trusted proxy IPs, and SPA/API route collisions
 - [Dependency Locking](deployment/dependency-locking.md): hashed backend lockfiles, how to update dependencies, what CI checks
-- [Database Migrations](deployment/database-migrations.md): Alembic service behavior, authorization-cache invalidation, PostgreSQL 15-to-18 volume migration
+- [Migration Baseline](database/migration-baseline.md): the single starting migration, and moving an existing database or downstream project onto it
+- [Database Migrations](deployment/database-migrations.md): Alembic service behavior, authorization-cache invalidation, PostgreSQL major version volume migration
 - [Database Backups](deployment/database-backups.md): backup scripts, Backblaze B2 copies, the scheduled sidecar, key rotation, limitations
 - [Restore and Recovery](deployment/database-restore-and-recovery.md): the restore drill and recovery discipline
 - [Production Host Requirements](deployment/production-host.md): shutdown behavior, service responsibilities, host requirements, deployment limitations
@@ -180,7 +181,7 @@ Read the docs in this order if you are new to the repository:
 - [Template Usage Guide](template-usage/overview.md): for anyone cloning this repo as a starting point for their own auth+PBAC project, an index into quickstart, the ownership split, building on the template, and deployment
 - [Downstream Project Launch Checklist](template-usage/downstream-launch-checklist.md): project-specific legal, integration, VPS, recovery, monitoring, accessibility, and final acceptance work before serving real users
 - [Quickstart](template-usage/quickstart.md): the one-command path from `git clone` to a working login, each step by hand instead, keeping env files honest over time, renaming the app, OAuth/email setup
-- [Command Cheat Sheet](template-usage/cheatsheet.md): one-line "when to run this" for every script in the template, plus the `make` target shortcuts
+- [Command Cheat Sheet](template-usage/cheatsheet.md): one-line "when to run this" for the scripts you run by hand, plus the `make` target shortcuts
 - [The `app/` + `mystic_auth/` Split](template-usage/ownership-split.md): the file-ownership tiering table and diagram that keeps a `sync-upstream.sh` run low-conflict
 - [Building On This Template](template-usage/customization.md): new domain/resource, database changes, adding permissions and protecting routes with PBAC, replacing the frontend
 - [Frontend Customization](template-usage/frontend-customization.md): theme, pages, routing, state, and the shared-chrome extension points (nav items, navbar content, command palette search, audit log filters)

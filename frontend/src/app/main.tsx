@@ -97,6 +97,8 @@ const stylesheetIsReady = stylesheet?.sheet && (() => {
 })();
 if (stylesheet && !stylesheetIsReady) {
     stylesheet.addEventListener("load", mountApp, { once: true });
+    // A failed stylesheet must not leave the boot shell up forever.
+    stylesheet.addEventListener("error", mountApp, { once: true });
 } else {
     mountApp();
 }

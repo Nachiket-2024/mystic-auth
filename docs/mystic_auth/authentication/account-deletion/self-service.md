@@ -21,7 +21,7 @@ to the account.
 flowchart TD
     Start(["DELETE /users/me"]) --> HasPw{"hashed_password set?"}
     HasPw -- "yes (password account)" --> Verify["Verify current_password"]
-    Verify -- "wrong" --> Fail401["401"]
+    Verify -- "wrong" --> Fail400["400"]
     Verify -- "correct" --> Finalize["finalize_self_deletion()\n soft-delete (always succeeds)"]
     Finalize --> Revoke["revoke sessions"]
     Revoke -- "confirmed" --> Audit["audit: sessions_revoked_confirmed true"]
@@ -81,7 +81,7 @@ sequenceDiagram
         API->>API: finalize_self_deletion() (same routine as Path A)
         API-->>U: 200, cookies cleared
     else token missing/expired/reused
-        API-->>U: 400/401
+        API-->>U: 400
     end
 ```
 

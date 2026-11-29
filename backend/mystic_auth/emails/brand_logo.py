@@ -5,9 +5,9 @@ image would need a public URL that the mail provider can fetch. So the badge is
 drawn here, in pure Python with no imaging dependency, and attached to the
 message as an inline image (see email_sender.py).
 
-This is the default email logo, always drawn from BRAND_COLOR, never from
-VITE_APP_LOGO_URL, VITE_APP_FAVICON_URL, a user's own color pick or the app's
-theme.ts. A project's own image is set with EMAIL_LOGO_PATH (email_logo.py). See docs/mystic_auth/appearance/overview.md#where-the-brand-shows-up.
+This is the default email logo, always drawn from BRAND_COLOR, never from a
+user's own color pick or the app's theme.ts. A project's own logo.png replaces
+it (email_logo.py). See docs/mystic_auth/appearance/overview.md#where-the-brand-shows-up.
 
 The geometry is the same as frontend/public/favicon.svg and
 frontend/src/mystic_auth/theme/brandIcon.ts (24x24 units): a rounded square in

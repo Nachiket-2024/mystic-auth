@@ -48,13 +48,13 @@ function humanizeKey(key: string): string {
     return label ? label.charAt(0).toUpperCase() + label.slice(1) : key;
 }
 
-function readableValue(value: unknown, language: SupportedLanguage): string {
+function readableValue(value: unknown, language: SupportedLanguage, yes: string, no: string): string {
     if (value === null || value === undefined) return "-";
-    if (typeof value === "boolean") return value ? "Yes" : "No";
-    if (Array.isArray(value)) return value.length ? value.map((item) => readableValue(item, language)).join(", ") : "-";
+    if (typeof value === "boolean") return value ? yes : no;
+    if (Array.isArray(value)) return value.length ? value.map((item) => readableValue(item, language, yes, no)).join(", ") : "-";
     if (typeof value === "object") {
         return Object.entries(value as Record<string, unknown>)
-            .map(([key, nestedValue]) => `${humanizeKey(key)}: ${readableValue(nestedValue, language)}`)
+            .map(([key, nestedValue]) => `${humanizeKey(key)}: ${readableValue(nestedValue, language, yes, no)}`)
             .join("\n");
     }
     if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
@@ -67,15 +67,20 @@ function readableValue(value: unknown, language: SupportedLanguage): string {
 const AuthorizationDetailsDrawer: React.FC<AuthorizationDetailsDrawerProps> = ({
     entry, onClose, index, total, onPrevious, onNext, canGoPrevious, canGoNext, language, onFilterUser, onFilterAction,
 }) => {
-    const { t } = useTranslation(["audit_log", "policies"]);
+    const { t } = useTranslation(["audit_log", "policies", "ui_text"]);
     const [copiedField, setCopiedField] = useState<"user" | "event" | null>(null);
 
     if (!entry) return null;
 
     const copyField = (field: "user" | "event", value: string) => {
-        navigator.clipboard.writeText(value);
-        setCopiedField(field);
-        setTimeout(() => setCopiedField(null), 1500);
+        // The clipboard is missing on plain HTTP and can refuse; only a real copy shows the tick.
+        void navigator.clipboard?.writeText(value).then(
+            () => {
+                setCopiedField(field);
+                setTimeout(() => setCopiedField(null), 1500);
+            },
+            () => {},
+        );
     };
 
     const consideredNotGranting = entry.candidate_policy_names.filter(
@@ -213,7 +218,7 @@ const AuthorizationDetailsDrawer: React.FC<AuthorizationDetailsDrawerProps> = ({
                         {Object.entries(entry.context).map(([key, value]) => (
                             <React.Fragment key={key}>
                                 <dt className="text-fg-muted">{humanizeKey(key)}</dt>
-                                <dd className="min-w-0 whitespace-pre-wrap break-words">{readableValue(value, language)}</dd>
+                                <dd className="min-w-0 whitespace-pre-wrap break-words">{readableValue(value, language, t("ui_text:yes"), t("ui_text:no"))}</dd>
                             </React.Fragment>
                         ))}
                     </dl>

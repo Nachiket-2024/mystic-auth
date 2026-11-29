@@ -20,8 +20,8 @@ const SIZES = {
  * file the browser tab icon uses. Once a user picks a brand color
  * (appearanceStore.ts), both this badge and the tab icon render from
  * `getBrandIconDataUri` (theme/brandIcon.ts) instead, so they stay in sync.
- * Set VITE_APP_LOGO_URL to swap in a full custom logo (affects this mark
- * only, not the tab icon; replace public/favicon.svg for that).
+ * Add public/logo.png to swap in a full custom logo (this mark and emails,
+ * not the tab icon; replace public/favicon.svg for that).
  */
 const Logo: React.FC<LogoProps> = ({ size = "md" }) => {
     const s = SIZES[size];

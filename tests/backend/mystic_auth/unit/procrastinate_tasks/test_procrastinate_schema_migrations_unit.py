@@ -29,6 +29,6 @@ def _newest_handled_migration() -> str:
 def test_every_packaged_procrastinate_migration_has_an_alembic_revision():
     assert _newest_handled_migration() == _newest_packaged_migration(), (
         "The installed procrastinate package ships schema migrations newer than the ones Alembic applies. "
-        "Add a revision like b7d4e1a9c2f6 that applies them to existing databases (guarded so fresh "
+        "Add a revision as described in docs/mystic_auth/background-workers/procrastinate.md (guarded so fresh "
         "databases skip it) and set its PROCRASTINATE_SCHEMA_VERSION."
     )

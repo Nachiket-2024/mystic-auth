@@ -2,3 +2,6 @@
 *.py   text eol=lf
 *.ts   text eol=lf
 *.tsx  text eol=lf
+
+# Verbatim third-party license texts: keep byte-identical, so git diff --check ignores their whitespace.
+THIRD_PARTY_NOTICES/** whitespace=-trailing-space,-blank-at-eof

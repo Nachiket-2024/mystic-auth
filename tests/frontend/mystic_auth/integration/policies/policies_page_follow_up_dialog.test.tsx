@@ -37,7 +37,7 @@ describe('PoliciesPage follow-up flows: dialog', () => {
 
     act(() => {
       useAuthStore.getState().setProfile({
-        name: 'Test Admin',
+        name: 'Test Manager',
         email: 'admin@example.com',
         role: 'admin',
         permissions: ['policies:read'],

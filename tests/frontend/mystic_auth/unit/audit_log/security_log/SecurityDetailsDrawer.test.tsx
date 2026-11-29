@@ -74,6 +74,23 @@ describe('SecurityDetailsDrawer', () => {
     expect(screen.getByText('No request ID recorded')).toBeInTheDocument();
   });
 
+  it.each([
+    ['change_password', 'Changing the password'],
+    ['delete_account', 'Deleting the account'],
+    ['confirm_identity', 'Confirming identity'],
+    ['some_new_action', 'Some new action'],
+  ])('says what was attempted for %s', (attempted, wording) => {
+    renderDrawer({
+      entry: baseEntry({
+        event_type: 'passkey_step_up_failure',
+        success: false,
+        event_metadata: { attempted_action: attempted },
+      }),
+    });
+    expect(screen.getByText('Attempted action')).toBeInTheDocument();
+    expect(screen.getByText(wording)).toBeInTheDocument();
+  });
+
   it('renders event metadata as readable rows, or a note when absent', () => {
     const { rerender } = renderDrawer();
     expect(screen.getByText('Assigned by')).toBeInTheDocument();

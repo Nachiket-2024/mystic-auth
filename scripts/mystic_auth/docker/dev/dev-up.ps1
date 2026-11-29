@@ -33,23 +33,15 @@ $LongRunningServices = @(
     "frontend"
 )
 
-# GeoIP is opt-in. When the dev env requests it, include the Compose profile
-# automatically so the updater provisions the shared database before login
-# tests; a configured path without the profile would leave readiness unhealthy.
-$GeoIpConfigured = Get-Content "env/mystic_auth/.env.dev" | Where-Object {
-    $_ -match '^GEOIP_DB_PATH=.+$'
-} | Select-Object -First 1
-if ($null -ne $GeoIpConfigured) {
-    $GeoIpAccount = Get-Content "env/mystic_auth/.env.dev" | Where-Object {
-        $_ -match '^GEOIPUPDATE_ACCOUNT_ID=.+$'
-    } | Select-Object -First 1
-    $GeoIpLicense = Get-Content "env/mystic_auth/.env.dev" | Where-Object {
-        $_ -match '^GEOIPUPDATE_LICENSE_KEY=.+$'
-    } | Select-Object -First 1
-    if ($null -eq $GeoIpAccount -or $null -eq $GeoIpLicense) {
-        Write-Error "GEOIP_DB_PATH is set in env/mystic_auth/.env.dev, but GEOIPUPDATE_ACCOUNT_ID and GEOIPUPDATE_LICENSE_KEY are both required for the GeoIP updater. Set both MaxMind credentials or clear GEOIP_DB_PATH before running dev-up.ps1."
-        exit 1
-    }
+# GeoIP is opt-in. When the env files request it, add the Compose profile so
+# the updater provides the database: without it /health/ready reports "error".
+. "scripts/mystic_auth/docker/lib/geoip-profile.ps1"
+$GeoIpState = Get-GeoIpProfileState "env/mystic_auth/.env.dev", "env/app/.env.dev"
+if ($GeoIpState -eq "missing-credentials") {
+    Write-Error "GEOIP_DB_PATH is set for dev, but GEOIPUPDATE_ACCOUNT_ID and GEOIPUPDATE_LICENSE_KEY are both required for the GeoIP updater. Set both MaxMind credentials or clear GEOIP_DB_PATH before running this script."
+    exit 1
+}
+if ($GeoIpState -eq "on") {
     $DC += "--profile"
     $DC += "geoip"
     $LongRunningServices += "geoipupdate"
@@ -139,18 +131,18 @@ Write-Host ""
 
 if ($failedService -ne "") {
     Write-Host "--- '$failedService' failed to start ---"
-    Write-Host "Check its logs: docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml logs $failedService"
+    Write-Host "Check its logs: docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev logs $failedService"
     exit 1
 }
 if ($notReady -ne 0) {
     Write-Host "--- Timed out after ${TimeoutSeconds}s waiting for services to become healthy ---"
-    Write-Host "Check whichever service above isn't healthy: docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml logs <service>"
+    Write-Host "Check whichever service above isn't healthy: docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev logs <service>"
     exit 1
 }
 
 if ($env:DEV_UP_TAIL -eq "0") {
     Write-Host "Stack is up (DEV_UP_TAIL=0, skipping log tail). Tail manually with:"
-    Write-Host "  docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml logs -f backend frontend procrastinate_worker"
+    Write-Host "  docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev logs -f backend frontend procrastinate_worker"
     exit 0
 }
 

@@ -1,7 +1,7 @@
 # Backend third-party notices and source access
 
-The backend runtime includes Psycopg 3.3.9 (`psycopg`, `psycopg-binary`, and
-`psycopg-pool`), licensed under LGPL-3.0-only. The complete license text is
+The backend runtime includes Psycopg 3.3.9 (`psycopg` and `psycopg-binary`)
+and `psycopg-pool` 3.3.3, licensed under LGPL-3.0-only. The complete license text is
 included with each package notice in this directory. `GPL-3.0.txt` is included
 as the companion license text required by LGPLv3 when conveying a Combined
 Work. The runtime image copies this entire directory to
@@ -9,8 +9,8 @@ Work. The runtime image copies this entire directory to
 
 The corresponding application code is copied into `/app` in the backend image
 from this repository's `backend/` directory. The container also retains the
-Python package source under `/opt/venv/lib/python3.14/site-packages/psycopg/`
-and `/opt/venv/lib/python3.14/site-packages/psycopg_pool/`. The binary extra
+Python package source under `/opt/venv/lib/python3.15/site-packages/psycopg/`
+and `/opt/venv/lib/python3.15/site-packages/psycopg_pool/`. The binary extra
 provides a compiled extension and bundled libpq; upstream source for the exact
 Psycopg release is published by the maintainers at
 <https://github.com/psycopg/psycopg/tree/4daf632fae52ad7493c76fdea11d3a65856df114> and

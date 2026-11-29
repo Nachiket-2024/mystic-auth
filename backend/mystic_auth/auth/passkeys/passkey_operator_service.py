@@ -30,7 +30,7 @@ async def get_manageable_target(user_email: str, current_user: dict, request: Re
     # Same rule as every other action on a privileged target account: the
     # target's role is only metadata that selects which extra permission
     # (users:manage_privileged) is required.
-    await guard_privileged_target(current_user, user.role, request, db)
+    await guard_privileged_target(current_user, user.email, request, db)
     return user
 
 

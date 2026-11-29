@@ -21,7 +21,7 @@ function seed(permissions: string[], email = 'admin@example.com') {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Test Admin',
+    name: 'Test Manager',
     email,
     role: 'admin',
     permissions,
@@ -47,7 +47,7 @@ function renderPage({ withToaster = false } = {}) {
 const SAMPLE_USERS = [
   {
     id: 1,
-    name: 'Admin User',
+    name: 'Manager User',
     email: 'admin@example.com',
     role: 'admin',
     is_verified: true,
@@ -164,7 +164,7 @@ describe('UsersPage bulk permission actions', () => {
 
   it('excludes an action the sole selected user (themselves) already effectively holds via a policy', async () => {
     // Regression: bulk-granting to a single selected row used to skip exclusion
-    // filtering, letting an admin grant themselves an action already covered
+    // filtering, letting a manager grant themselves an action already covered
     // by an assigned policy. Exclusion only applies when exactly one user is selected.
     seed(['users:list_all', 'users:update_any', 'permissions:grant']);
     mock.onGet('/users/').reply(200, SAMPLE_USERS);
@@ -184,7 +184,7 @@ describe('UsersPage bulk permission actions', () => {
     renderPage();
 
     await screen.findByText('Regular User');
-    // Select only the admin's own row, the single-selection case this test exercises.
+    // Select only the manager's own row, the single-selection case this test exercises.
     const rowCheckboxes = await screen.findAllByRole('checkbox', { name: 'Select row' });
     await user.click(rowCheckboxes[0]);
     await user.click(await screen.findByRole('button', { name: 'Grant / revoke permission' }));

@@ -49,7 +49,7 @@ focused page for the test type.
 - [Frontend performance measurements](frontend-performance-measurements.md):
   LCP and INP lab numbers, the scripts that produce them, and what was
   optimised.
-- [Frontend browser E2E tests](frontend-e2e.md): all 29 Playwright specs,
+- [Frontend browser E2E tests](frontend-e2e.md): all 30 Playwright specs,
   including their mocked, disposable-account, real-matrix, and live modes.
 - [Frontend authorization test detail](frontend-authorization.md): exact
   client-side permission, route, mocked-matrix, and real-matrix behavior.

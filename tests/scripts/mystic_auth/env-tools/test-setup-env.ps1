@@ -57,6 +57,32 @@ try {
     $ViteBrand = (Get-Content $FrontendEnv | Where-Object { $_ -match '^VITE_BRAND_COLOR=' }) -replace '^VITE_BRAND_COLOR=', ''
     Assert-Equal "#b5533c" $ViteBrand "frontend/.env has the wrong VITE_BRAND_COLOR"
     Write-Host "PASS: setup-env.ps1 creates canonical default brand colors"
+
+    # A non-ASCII app name with "$" must come out unchanged, as UTF-8.
+    $SpecialName = "Caf" + [char]0xE9 + ' $1 & co | a\b'
+    $DevEnv = Join-Path $TempRoot "env/mystic_auth/.env.dev"
+    Remove-Item -LiteralPath $DevEnv
+    $CallerLocation = (Get-Location).Path
+    try { & $SetupScript -NonInteractive -AppName $SpecialName }
+    finally { Set-Location -LiteralPath $CallerLocation }
+    $NameLine = [IO.File]::ReadAllLines($DevEnv) | Where-Object { $_ -match '^APP_NAME=' }
+    Assert-Equal "APP_NAME=$SpecialName" $NameLine "setup-env.ps1 changed a special app name"
+    Write-Host "PASS: setup-env.ps1 keeps special characters as UTF-8"
+
+    # Windows line endings must not hide a production placeholder secret.
+    $CheckScript = Join-Path $TempRoot "scripts/mystic_auth/env-tools/check-env/check-env.ps1"
+    New-Item -ItemType Directory -Path (Split-Path $CheckScript) -Force | Out-Null
+    Copy-Item (Join-Path $RepoRoot "scripts/mystic_auth/env-tools/check-env/check-env.ps1") $CheckScript
+    $CrlfEnv = Join-Path $TempRoot "crlf.env"
+    [IO.File]::WriteAllText($CrlfEnv, "ENVIRONMENT=production`r`nSECRET_KEY=change_me_in_production_generate_your_own_random_32plus_char_key`r`n")
+    if (Get-Command chmod -ErrorAction SilentlyContinue) { chmod 600 $CrlfEnv }
+    $CallerLocation = (Get-Location).Path
+    try { & $CheckScript $CrlfEnv | Out-Null; $CheckStatus = $LASTEXITCODE }
+    finally { Set-Location -LiteralPath $CallerLocation }
+    Assert-Equal "1" "$CheckStatus" "check-env.ps1 accepted a placeholder secret in a CRLF file"
+    Write-Host "PASS: check-env.ps1 finds placeholder secrets despite Windows line endings"
+    # That expected failure must not become this test's own exit code.
+    $global:LASTEXITCODE = 0
 }
 finally {
     if (Test-Path $TempRoot) {

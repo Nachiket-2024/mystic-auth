@@ -116,7 +116,7 @@ async def test_users_me_policies_returns_the_callers_own_policies_without_polici
 ):
     """The frontend's getUserPolicies() calls this self-service endpoint:
     a plain self_service-only user (no policies:read) must be able to see
-    their own assignments, unlike the admin GET /users/{email}/policies."""
+    their own assignments, unlike the management GET /users/{email}/policies."""
     email = unique_email()
     await create_verified_user(client, created_emails, email, [SELF_SERVICE_POLICY_NAME])
 
@@ -130,7 +130,7 @@ async def test_users_me_policies_returns_the_callers_own_policies_without_polici
 
 
 @pytest.mark.asyncio
-async def test_users_me_policies_is_not_shadowed_by_the_admin_route(client, created_emails):
+async def test_users_me_policies_is_not_shadowed_by_the_management_route(client, created_emails):
     """Registration-order regression guard: /users/me/policies must not be
     swallowed by /users/{user_email}/policies (which would otherwise try
     to look up a real user named "me" and 404, or require policies:read)."""

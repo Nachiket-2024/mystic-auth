@@ -82,11 +82,24 @@ mocked-backend page behavior, not proof that the server granted the permission.
 
 ### `tests/frontend/mystic_auth/e2e/authorization/permission_matrix_browser.spec.ts`
 
-The nine mock profiles exercise protected routes and controls using synthetic
+The ten mock profiles exercise protected routes and controls using synthetic
 `/auth/me` responses. The first test checks usable authorization routes and controls;
 the second opens available dialogs and checks Escape restores focus. This is
 the broad UI-shape matrix: it is useful for many combinations but cannot find
 a mismatch between database grants and `/auth/me`.
+
+### `tests/frontend/mystic_auth/e2e/authorization/permission_gated_controls_browser.spec.ts`
+
+One pair of tests per gated control. With every permission except the control's
+own, it must be absent; with that permission plus what reaches the page, it must
+show. The second half stops a wrong locator from passing the first. It covers the
+sidebar, dashboard tiles, Users row, menu and bulk controls, the system role
+option, Policies controls and the rate-limit reset. `users:read_own`,
+`users:update_own`, `users:update_any` and `users:manage_privileged` gate no
+control, so only the backend tests cover them. It does not cover the per-item
+switches inside the access and bulk dialogs.
+
+When you add a gated control, add a row to its `GATES` list.
 
 ---
 
@@ -97,7 +110,7 @@ a mismatch between database grants and `/auth/me`.
 Each of the 32 buckets logs in with a seeded account in Chromium desktop, reads `/auth/me`, and
 compares the exact permission set to the policy/direct-grant expectation in
 the fixture. It then checks users, policies, permissions, and rate-limit route
-gates, with retry handling for the browser cookie-commit race.
+gates and the matching sidebar links, with retry handling for the browser cookie-commit race.
 
 The audit-log checks distinguish two independent permissions. The Authorization
 decisions category shows the “All users” tab only with `policies:read`. After

@@ -34,6 +34,7 @@ def _make_policy(**overrides):
 def _mock_cache(mocker, get_return=None, module=REPO_MODULE):
     cache = MagicMock(
         get_user_policies=AsyncMock(return_value=get_return),
+        read_stamp=AsyncMock(return_value="0:0"),
         set_user_policies=AsyncMock(),
         invalidate_user_policies=AsyncMock(),
         invalidate_all_user_policies=AsyncMock(),
@@ -75,7 +76,7 @@ async def test_get_active_policies_for_user_queries_db_and_populates_cache_on_mi
 
     assert result == fetched_policies
     db.execute.assert_awaited_once()
-    cache.set_user_policies.assert_awaited_once_with("user@example.com", fetched_policies)
+    cache.set_user_policies.assert_awaited_once_with("user@example.com", fetched_policies, "0:0")
 
 
 # ---------------------------- Invalidation on policy update/delete (global) ----------------------------

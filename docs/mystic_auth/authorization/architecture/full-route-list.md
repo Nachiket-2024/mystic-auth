@@ -35,11 +35,11 @@
 | POST | `/authorization/bulk/policies/remove` | `policies:revoke` |
 | POST | `/authorization/bulk/permissions/assign` | `permissions:grant` |
 | POST | `/authorization/bulk/permissions/remove` | `permissions:revoke` |
-| POST | `/authorization/bulk/users/role` | `users:assign_role` |
+| POST | `/authorization/bulk/users/role` | `users:assign_role`, plus `users:manage_privileged` per item whose target has access the caller does not |
 
-Direct permission grants (`UserPermission`, bypassing `Policy` entirely) are covered in [Adding New Permissions: Direct grants vs. policies](../adding-permissions.md#direct-grants-vs-policies), including how `AuthorizationService._get_effective_policies` normalizes them into the same evaluation path as a real policy. The bulk endpoints above apply one operation (policy assign/remove, permission grant/remove, or role set) to many target users in a single request; each accepts a list of targets and returns one per-item success/error result rather than failing the whole batch on one bad target, all committed in a single transaction per batch.
+Direct permission grants (`UserPermission`, bypassing `Policy` entirely) are covered in [Adding New Permissions: Direct grants vs. policies](../adding-permissions.md#direct-grants-vs-policies), including how `AuthorizationService.get_effective_policies` normalizes them into the same evaluation path as a real policy. The bulk endpoints above apply one operation (policy assign/remove, permission grant/remove, or role set) to many target users in a single request; each accepts a list of targets and returns one per-item success/error result rather than failing the whole batch on one bad target, all committed in a single transaction per batch.
 
-`/users/{email}/role` and `/authorization/bulk/users/role` additionally reject a target equal to the caller's own email, regardless of which role is requested; see [`users.role` is display-only, and is guarded as if it weren't](README.md#usersrole-is-display-only-and-is-guarded-as-if-it-werent).
+`/users/{email}/role` and `/authorization/bulk/users/role` additionally reject a target equal to the caller's own email, regardless of which role is requested; see [`users.role` is display-only, and is guarded as if it weren't](README.md#usersrole-is-only-a-label). Both also apply the [Privilege Hierarchy Guard](component-responsibilities.md#privilege-hierarchy-guard) against the target: `/users/{email}/role` raises `403` outright, while the bulk route reports `INSUFFICIENT_PERMISSIONS` on just that item so the rest of the batch still commits.
 
 ---
 

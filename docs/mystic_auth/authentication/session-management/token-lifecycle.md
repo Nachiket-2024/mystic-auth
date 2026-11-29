@@ -27,7 +27,7 @@ When a refresh token is presented whose `jti` was already claimed (see [Source o
 
 This scoping only applies to `chain_ver`. `account_ver` still gets bumped account-wide for the true whole-account actions (logout-all, password change, deactivation/purge), and access tokens (which carry both numbers, but have no per-device identity beyond their chain) die the instant either their account or chain version goes stale, the same as refresh tokens.
 
-A token minted before chain tracking shipped carries no `chain` claim; reuse of one of those falls back to the original, maximally-safe response (`revoke_all_tokens_for_user`, bumping `account_ver`), since there is no lineage to scope to.
+A token with no `chain` or version claims is rejected before the reuse check, so it is never rotated.
 
 ---
 
@@ -40,7 +40,6 @@ A Postgres outage means `bump_account_version`/`bump_chain_version` cannot be co
 | `POST /auth/logout/all` | Returns `503` (`SESSION_REVOCATION_UNAVAILABLE`) instead of a false "logged out from N devices". Cookies are still cleared, since this browser's own copy of the goal ("no session left here") is unaffected by whether *other* devices got revoked. |
 | `DELETE /auth/sessions/{id}` (Manage Sessions "End session") | Raises before deleting anything from `user_sessions`, so the mirror is not removed while the token backing it is still live. The route turns this into `503` (`SESSION_REVOCATION_UNAVAILABLE`). Ending one specific session is this endpoint's entire purpose, so it must not report success when that didn't happen. |
 | `PUT /users/me` password change | The password write itself succeeds independently of the version bump. The response carries `sessions_revoked: false` instead, so the caller (and `ChangePasswordCard.tsx`, which shows a distinct warning toast) can see that the account's *other* sessions were not actually signed out. |
-| `PUT /users/{email}` permission-protected password change (`user_management_update_routes.py`) | Same contract as the self-service password change above: the write succeeds, the response carries `sessions_revoked: false` (`UserManagementUpdateResponse`). |
 | `POST /auth/password-reset/confirm` | The new password is already written before the revoke is attempted, so a failed bump does not turn a genuine reset into `400 INVALID_RESET_TOKEN_OR_PASSWORD` (a broad `except Exception` in `password_reset_service.reset_password` would otherwise swallow it). Returns `200` with `sessions_revoked: false`. |
 | `DELETE /users/me` self-delete, and `POST /users/me/confirm-delete` (OAuth-only) | Both go through `finalize_self_deletion`, which soft-deletes first and always succeeds regardless of the bump outcome. An unconfirmed bump is logged at `critical` and recorded as `sessions_revoked_confirmed: false` in the `ACCOUNT_DELETED_SELF` audit metadata, but the HTTP response is unaffected - the account really is gone either way. |
 | `DELETE /users/{email}` permission-protected delete (`delete_any_user`) | Same reasoning as self-delete: the soft-delete already succeeded, so an unconfirmed bump is logged at `critical` and recorded in the `ACCOUNT_DELETED` audit metadata (`sessions_revoked_confirmed: false`) rather than erroring the request. |

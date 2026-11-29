@@ -37,12 +37,12 @@ __all__ = ["_cleanup_audit_log"]
 
 @pytest.mark.asyncio
 async def test_a_successful_protected_action_is_logged_as_allowed(client, created_emails):
-    admin_email = unique_email("admin")
+    manager_email = unique_email("manager")
     system_email = unique_email("system")
-    await create_verified_user(client, created_emails, admin_email, [SELF_SERVICE_POLICY_NAME, USER_MANAGEMENT_POLICY_NAME])
+    await create_verified_user(client, created_emails, manager_email, [SELF_SERVICE_POLICY_NAME, USER_MANAGEMENT_POLICY_NAME])
     await create_system_user(client, created_emails, system_email)
 
-    login_resp = await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    login_resp = await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
     assert login_resp.status_code == 200
     list_resp = await client.get("/users/")
     assert list_resp.status_code == 200
@@ -53,7 +53,7 @@ async def test_a_successful_protected_action_is_logged_as_allowed(client, create
     await client.post("/auth/login", json={"email": system_email, "password": PASSWORD})
 
     async def _fetch():
-        resp = await client.get(f"/authorization/audit-log/users/{admin_email}")
+        resp = await client.get(f"/authorization/audit-log/users/{manager_email}")
         assert resp.status_code == 200
         return resp.json()
 

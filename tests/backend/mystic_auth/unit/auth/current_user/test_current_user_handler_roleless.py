@@ -42,7 +42,7 @@ async def test_a_user_with_no_role_at_all_is_still_authenticated(mocker):
 
 
 @pytest.mark.asyncio
-async def test_a_user_with_no_role_gets_admin_level_permissions_if_assigned_admin_policies(
+async def test_a_user_with_no_role_gets_management_permissions_from_assigned_policies(
     mocker,
 ):
     # A roleless account isn't limited to "basic" access: it gets exactly

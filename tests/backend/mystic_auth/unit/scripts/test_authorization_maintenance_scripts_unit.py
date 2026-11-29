@@ -81,7 +81,7 @@ async def test_report_finds_only_same_action_conditioned_and_unconditioned_pairs
 
     mocker.patch.object(report_script.database, "get_session", side_effect=get_session)
     mocker.patch.object(report_script, "_users_with_any_grant", new_callable=AsyncMock, return_value=["a@example.com"])
-    mocker.patch.object(report_script.AuthorizationService, "_get_effective_policies", new_callable=AsyncMock, return_value=grants)
+    mocker.patch.object(report_script.AuthorizationService, "get_effective_policies", new_callable=AsyncMock, return_value=grants)
 
     assert await report_script._report() == [{
         "user_email": "a@example.com",
@@ -98,7 +98,7 @@ async def test_report_returns_empty_when_database_has_no_grants(mocker):
 
     mocker.patch.object(report_script.database, "get_session", side_effect=get_session)
     mocker.patch.object(report_script, "_users_with_any_grant", new_callable=AsyncMock, return_value=[])
-    effective = mocker.patch.object(report_script.AuthorizationService, "_get_effective_policies", new_callable=AsyncMock)
+    effective = mocker.patch.object(report_script.AuthorizationService, "get_effective_policies", new_callable=AsyncMock)
 
     assert await report_script._report() == []
     effective.assert_not_awaited()

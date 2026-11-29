@@ -31,7 +31,7 @@ async def _users_with_any_grant(db) -> list[str]:
 async def _report() -> list[dict]:
     """
     Pure OR semantics across every policy and direct permission a user
-    holds (authorization_service.py::_get_effective_policies,
+    holds (authorization_service.py::get_effective_policies,
     policy_evaluator.py::evaluate_detailed) means a conditioned grant is
     not a hard ceiling on an action: it only actually restricts a user if
     it's the *only* grant they hold for that (action, resource_type). Any
@@ -51,7 +51,7 @@ async def _report() -> list[dict]:
     async for db in database.get_session():
         emails = await _users_with_any_grant(db)
         for email in emails:
-            effective = await AuthorizationService._get_effective_policies(email, db)
+            effective = await AuthorizationService.get_effective_policies(email, db)
             by_action: dict[tuple[str, str], list] = defaultdict(list)
             for grant in effective:
                 for action in grant.actions or []:

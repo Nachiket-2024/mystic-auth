@@ -99,6 +99,15 @@
                 "passkeys": "Passkeys"
             },
             "eventLabels": {
+                "passkey_login_success": "Signed in with a passkey",
+                "passkey_login_failure": "Passkey sign-in failed",
+                "passkey_step_up_success": "Identity confirmed (step-up)",
+                "passkey_step_up_failure": "Identity confirmation failed (step-up)",
+                "oauth2_state_mismatch": "OAuth2 sign-in rejected (state mismatch)",
+                "refresh_token_context_changed": "Session refreshed from a new device or network",
+                "session_event_connection_limit_exceeded": "Too many live session connections",
+                "account_deleted_self": "Account deleted by its owner",
+                "user_fields_updated": "User details updated",
                 "login": "Signed in",
                 "oauth2_login_success": "Signed in (OAuth2)",
                 "refresh_token_reuse_detected": "Refresh token reuse detected",
@@ -136,6 +145,30 @@
             "allResults": "All results",
             "resultsCount_one": "{{count}} result",
             "resultsCount_other": "{{count}} results"
+        },
+        "attemptedActions": {
+            "change_password": "Changing the password",
+            "delete_account": "Deleting the account",
+            "confirm_identity": "Confirming identity"
+        },
+        "metadataLabels": {
+            "attempted_action": "Attempted action",
+            "action": "Action",
+            "assigned_by": "Assigned by",
+            "changed_by": "Changed by",
+            "deleted_by": "Deleted by",
+            "granted_by": "Granted by",
+            "new_role": "New role",
+            "old_role": "Old role",
+            "policy_name": "Policy",
+            "purged_by": "Purged by",
+            "reactivated_by": "Reactivated by",
+            "reason": "Reason",
+            "resource_type": "Resource type",
+            "retained_actions": "Retained actions",
+            "revoked_by": "Revoked by",
+            "sessions_revoked": "Sessions revoked",
+            "sessions_revoked_confirmed": "Session revocation confirmed"
         },
         "columns": {
             "when": "When",

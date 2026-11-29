@@ -61,7 +61,7 @@ The Python library FastAPI uses to define and validate request/response shapes a
 
 ## middleware
 
-Code that runs on every request/response, wrapped around the actual route handler. This app stacks several: CORS, request logging, security headers, and a correlation-id tagger, in a specific order that matters (see [Security Hardening: Middleware ordering](../security/hardening-http.md#middleware-ordering)).
+Code that runs on every request/response, wrapped around the actual route handler. This app stacks several: CORS, request logging, trusted-host and origin checks, security headers, and a correlation-id tagger, in a specific order that matters (see [Security Hardening: Middleware ordering](../security/hardening-http.md#middleware-ordering)).
 
 ---
 

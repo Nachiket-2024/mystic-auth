@@ -280,4 +280,35 @@ set -e
 [ "$FIRST_EXIT" -ne 0 ] || fail "first sync: seeded file differing from upstream was not blocked"
 grep -q 'backend/app/app_sdk.py' /tmp/own-sync-first.log || fail "first sync: did not name app_sdk.py"
 [ "$(cat backend/app/app_sdk.py)" = "my own sdk" ] || fail "first sync: downstream app_sdk.py was overwritten"
+grep -q 'No sync baseline is recorded yet' /tmp/own-sync-first.log || fail "first sync: no baseline hint"
 pass "first sync: seeded files stay guarded and downstream copy is untouched"
+
+echo "=== Ownership guard: every app/ folder README accepts upstream fixes after the baseline ==="
+cd "$BASE"
+mkdir readme-upstream && cd readme-upstream
+git init -q -b main
+git config user.email up@test.com; git config user.name Upstream
+mkdir -p docs/app screenshots/app
+echo "docs readme v1" > docs/app/README.md
+echo "screenshots readme v1" > screenshots/app/README.md
+git add -A && git commit -q -m "readme-upstream base"
+cd "$BASE"
+git clone -q readme-upstream readme-consumer && cd readme-consumer
+git remote remove origin
+git config user.email me@test.com; git config user.name Consumer
+install_script "$BASE/readme-consumer"
+git rev-parse HEAD > .mystic-auth-sync-state
+git add -A && git commit -q -m "Add sync script"
+cd "$BASE/readme-upstream"
+echo "docs readme v2" > docs/app/README.md
+echo "screenshots readme v2" > screenshots/app/README.md
+git add -A && git commit -q -m "upstream: fix app READMEs"
+cd "$BASE/readme-consumer"
+set +e
+yes | ./scripts/mystic_auth/upstream-sync/sync-upstream.sh "$BASE/readme-upstream" >/tmp/own-sync-readme.log 2>&1
+README_EXIT=${PIPESTATUS[1]}
+set -e
+[ "$README_EXIT" -eq 0 ] || fail "app READMEs: upstream README fixes were blocked: $(tail -5 /tmp/own-sync-readme.log)"
+[ "$(cat docs/app/README.md screenshots/app/README.md)" = $'docs readme v2\nscreenshots readme v2' ] \
+  || fail "app READMEs: upstream README fixes were not applied"
+pass "app READMEs: docs/app and screenshots/app README fixes sync"

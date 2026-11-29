@@ -13,8 +13,8 @@ Ships a Privacy Policy and Terms of Service as real in-app pages, written agains
 | Pages | `frontend/src/app/legal/PrivacyPolicyPage.tsx`, `TermsOfServicePage.tsx` | Resolve the `legal` translation namespace and pass the result into `LegalDocumentLayout`. |
 | Content | `frontend/src/mystic_auth/translations/languages/<lang>/legal.json` | All document text, per language. The app layer registers it as its own `legal` i18next namespace at runtime (`frontend/src/app/translations/registerLegalTranslations.ts`), outside the shared `NAMESPACES` list. It is one of three documented app-content ownership exceptions: downstream operators edit these JSON values, but do not edit the surrounding `mystic_auth` translation code. |
 | Routes | `frontend/src/app/App.tsx` | `/privacy` and `/terms`, both lazy-loaded (`trackedLazy`), both public (no `ProtectedRoute` wrapper: reachable signed in or signed out). |
-| Signup consent | `frontend/src/mystic_auth/auth/signup/SignupForm.tsx` | The consent line under the submit button, linking to both documents. |
-| Entry points | `SignupForm.tsx`, `LoginPage.tsx`, `frontend/src/app/landing_page/LandingPage.tsx` (footer), `frontend/src/mystic_auth/account_settings/AccountSettingsPage.tsx` | Every place a link to either document is reachable from. |
+| Signup consent | `frontend/src/mystic_auth/auth/signup/SignupPage.tsx` | The consent line under the signup form, linking to both documents. |
+| Entry points | `SignupPage.tsx`, `LoginPage.tsx`, `VerifyAccountPage.tsx`, `PasswordResetConfirmForm.tsx`, `ConfirmDeleteAccountButton.tsx`, `frontend/src/app/landing_page/LandingPage.tsx` (footer), `frontend/src/mystic_auth/account_settings/AccountSettingsPage.tsx` | Every place a link to either document is reachable from. |
 | Tests | `tests/frontend/mystic_auth/unit/auth/signup_form_legal_consent.test.tsx` | Regression guard confirming the consent line links to `/terms` and `/privacy`. |
 
 How a legal page is built and reached:
@@ -33,11 +33,11 @@ flowchart LR
 
 ## Signup consent is a notice, not a gate
 
-Signup does **not** block submission behind an unchecked consent checkbox. `SignupForm.tsx` renders a static sentence under the submit button ("By signing up, you agree to our Terms of Service and Privacy Policy," via `agreeToTermsPrefix`/`termsOfService`/`and`/`privacyPolicy` keys in the `auth` namespace), with `AuthInlineLink`s to `/terms` and `/privacy`. This is a notice in the interface: the app does not condition signup on consent or store a separate consent record. The wording describes the UI and implementation, not the legal effect of creating an account.
+Signup does **not** block submission behind an unchecked consent checkbox. `SignupPage.tsx` renders a static sentence under the signup form ("By signing up, you agree to our Terms of Service and Privacy Policy," via `agreeToTermsPrefix`/`termsOfService`/`and`/`privacyPolicy` keys in the `auth` namespace), with `AuthInlineLink`s to `/terms` and `/privacy`. This is a notice in the interface: the app does not condition signup on consent or store a separate consent record. The wording describes the UI and implementation, not the legal effect of creating an account.
 
-`signup_form_legal_consent.test.tsx` is a regression guard specifically for this: it renders `SignupForm` and asserts both links exist with the right `href`, guarding against the line (or either link) silently disappearing, not against a missing checkbox, since there isn't one.
+`signup_form_legal_consent.test.tsx` is a regression guard specifically for this: it renders `SignupPage` and asserts both links exist with the right `href`, guarding against the line (or either link) silently disappearing, not against a missing checkbox, since there isn't one.
 
-The same links (`AuthInlineLink to="/terms"` / `to="/privacy"`) also appear on `LoginPage.tsx`, the `LandingPage.tsx` footer, and `AccountSettingsPage.tsx`, so a visitor or an already-signed-in user can reach either document without going through Signup at all.
+The same links (`AuthInlineLink to="/terms"` / `to="/privacy"`) also appear on `LoginPage.tsx`, the other signed-out auth screens (email verification, password-reset confirm, and delete-account confirm), the `LandingPage.tsx` footer, and `AccountSettingsPage.tsx`, so a visitor or an already-signed-in user can reach either document without going through Signup at all.
 
 ---
 

@@ -36,7 +36,7 @@ async def test_auth_me_exposes_permissions_matching_the_users_role(client, creat
     # caller's resolved permission set, not just their role string, so
     # clients can check permissions instead of hardcoding role-name
     # comparisons. A plain "user" account should get only the self-service
-    # baseline, no admin-only permission.
+    # baseline, no management-only permission.
     email = unique_email()
     login_resp = await signup_verify_login(client, created_emails, email)
     assert login_resp.status_code == 200

@@ -14,7 +14,7 @@
 # Each is a no-op where it does not apply, so this is safe on every platform.
 #
 # Usage: scripts/mystic_auth/docker/dev/backend-exec.sh <command> [args...]
-#   scripts/mystic_auth/docker/dev/backend-exec.sh python -m pytest tests/backend/mystic_auth/unit
+#   scripts/mystic_auth/docker/dev/backend-exec.sh alembic history
 #   scripts/mystic_auth/docker/dev/backend-exec.sh alembic heads
 set -euo pipefail
 

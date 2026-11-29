@@ -1,5 +1,5 @@
-# Checks the app's runtime Postgres role (mystic_auth_app, see alembic
-# migration b1e6a9f3c7d2_add_least_privilege_app_role.py) can do normal CRUD
+# Checks the app's runtime Postgres role (mystic_auth_app, see
+# database/baseline_schema/app_role.py) can do normal CRUD
 # but not DDL or role management. Skipped unless APP_DATABASE_URL is set,
 # since a fresh checkout without it has no separate role to test against.
 import asyncpg

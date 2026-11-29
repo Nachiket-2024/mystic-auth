@@ -23,7 +23,7 @@ cd "$REPO_ROOT"
 
 python3 -c "import yaml" 2>/dev/null || pip install --quiet --user pyyaml
 
-REQUIRED_SERVICES="postgres valkey backend frontend procrastinate_worker alembic geoipupdate db_backup bugsink bugsink-seed"
+REQUIRED_SERVICES="postgres valkey backend frontend procrastinate_worker alembic geoipupdate geoipupdate-init db_backup bugsink bugsink-seed"
 
 python3 - "$REQUIRED_SERVICES" <<'PYEOF'
 import sys

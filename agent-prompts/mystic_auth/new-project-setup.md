@@ -16,6 +16,12 @@ as the source of truth.
    it, what feature uses it, and how I can provide it. Keep product settings in
    `env/app/`; use `env/mystic_auth/` only for template-owned runtime settings.
    Do not edit template internals or tracked `.example` files for this setup.
+   If I supplied a logo, save it as `frontend/public/logo.png` (a PNG under
+   256 KB). That one file is used by both the web app and emails.
+   If the database migration step fails, do not delete a volume, drop a schema
+   or run `alembic stamp` to get past it: an existing volume may hold data I
+   need. Search `docs/mystic_auth/` for the error (for `Can't locate revision`,
+   read `database/migration-baseline.md`), tell me what you found, and wait.
 4. Confirm the frontend and backend API docs respond on the ports configured in
    the runtime env files. Report any service that is not ready and the relevant
    command or health check output, without exposing env values.

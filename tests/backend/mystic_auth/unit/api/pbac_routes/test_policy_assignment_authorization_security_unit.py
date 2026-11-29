@@ -153,7 +153,7 @@ async def test_remove_policy_blocks_removing_last_superuser_assignment(mocker):
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=target_user)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_by_name", new_callable=AsyncMock, return_value=policy)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.user_holds_policy", new_callable=AsyncMock, return_value=True)
-    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.count_assignments", new_callable=AsyncMock, return_value=1)
+    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_holder_emails_for_update", new_callable=AsyncMock, return_value=["a@example.com"])
     remove_mock = mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.remove_policy_from_user", new_callable=AsyncMock)
     mocker.patch(f"{SERVICE_MODULE}.AuthorizationService.authorize_with_decision", new_callable=AsyncMock, return_value=authorization_decision(True))
 
@@ -173,7 +173,7 @@ async def test_remove_policy_allows_when_other_superusers_remain(mocker):
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=target_user)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_by_name", new_callable=AsyncMock, return_value=policy)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.user_holds_policy", new_callable=AsyncMock, return_value=True)
-    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.count_assignments", new_callable=AsyncMock, return_value=2)
+    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_holder_emails_for_update", new_callable=AsyncMock, return_value=["a@example.com", "b@example.com"])
     remove_mock = mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.remove_policy_from_user", new_callable=AsyncMock, return_value=True)
     mocker.patch(f"{SERVICE_MODULE}.AuthorizationService.authorize_with_decision", new_callable=AsyncMock, return_value=authorization_decision(True))
 
@@ -223,7 +223,7 @@ async def test_revoke_policy_action_blocks_last_superuser_assignment(mocker):
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=target_user)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_by_name", new_callable=AsyncMock, return_value=policy)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.user_holds_policy", new_callable=AsyncMock, return_value=True)
-    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.count_assignments", new_callable=AsyncMock, return_value=1)
+    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_holder_emails_for_update", new_callable=AsyncMock, return_value=["a@example.com"])
     revoke_mock = mocker.patch(
         f"{ASSIGNMENT_ROUTES_MODULE}.policy_action_revocation_service.revoke_single_action", new_callable=AsyncMock
     )
@@ -247,7 +247,7 @@ async def test_revoke_policy_action_allows_when_other_superusers_remain(mocker):
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=target_user)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_by_name", new_callable=AsyncMock, return_value=policy)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.user_holds_policy", new_callable=AsyncMock, return_value=True)
-    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.count_assignments", new_callable=AsyncMock, return_value=2)
+    mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.get_holder_emails_for_update", new_callable=AsyncMock, return_value=["a@example.com", "b@example.com"])
     revoke_mock = mocker.patch(
         f"{ASSIGNMENT_ROUTES_MODULE}.policy_action_revocation_service.revoke_single_action",
         new_callable=AsyncMock, return_value=True,

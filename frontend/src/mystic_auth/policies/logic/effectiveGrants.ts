@@ -7,7 +7,7 @@ export const WILDCARD_RESOURCE_TYPE = "*";
 /** A single (action, resource_type) pair: the unit a Policy's `actions`
  * (fanned out against its `resource_type`) and a direct UserPermission
  * grant both resolve to during authorization (see backend's
- * AuthorizationService._get_effective_policies). */
+ * AuthorizationService.get_effective_policies). */
 export function grantKey(action: string, resourceType: string): string {
     return `${action}::${resourceType}`;
 }

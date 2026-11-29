@@ -19,6 +19,7 @@ export function useCooldown() {
     }, []);
 
     const start = (seconds = 60) => {
+        if (intervalRef.current !== null) clearInterval(intervalRef.current);
         setCooldown(seconds);
 
         intervalRef.current = setInterval(() => {

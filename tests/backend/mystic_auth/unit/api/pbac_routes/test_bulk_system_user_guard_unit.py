@@ -237,7 +237,7 @@ async def test_bulk_remove_policies_rejects_system_user_baseline_but_applies_oth
 ])
 async def test_bulk_policies_allow_app_policy_on_system_user(mocker, route_name, repo_fn):
     system_user = _make_user("system@example.com", role=UserRole.system)
-    policy = _make_policy(name="billing_admin")
+    policy = _make_policy(name="billing_manager")
     route = {"bulk_assign_policies": bulk_assign_policies, "bulk_remove_policies": bulk_remove_policies}[route_name]
 
     mocker.patch(

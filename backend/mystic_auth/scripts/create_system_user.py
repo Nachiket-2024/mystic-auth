@@ -1,6 +1,8 @@
 import asyncio
 import getpass
 
+from pydantic import EmailStr, TypeAdapter, ValidationError
+
 from ..auth.password_logic.password_service import password_service
 from ..auth.refresh_token_logic.refresh_token_service import refresh_token_service
 from ..authorization.caching.authorization_cache_service import authorization_cache_service
@@ -23,6 +25,7 @@ from ..user.user_model import UserRole
 logger = get_logger(__name__)
 
 SYSTEM_ROLE = UserRole.system
+_EMAIL: TypeAdapter[str] = TypeAdapter(EmailStr)
 
 # Every baseline policy the system superuser must hold, so it has strictly
 # greater access than any other account (self-service + user management +
@@ -88,6 +91,12 @@ async def create_system_user():
     print("\n--- System Superuser Creation ---")
 
     email = input("Enter system user email: ").strip()
+    try:
+        # Same rule as the login form, so this can't create an account nobody can sign in to.
+        _EMAIL.validate_python(email)
+    except ValidationError:
+        print(f"\n '{email}' is not an email address that login accepts. Nothing was changed.")
+        return
 
     async for db in database.get_session():
 

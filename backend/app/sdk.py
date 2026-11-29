@@ -241,6 +241,7 @@ __all__ = [
     "user_passkey_management_router",
     "policy_crud_router",
     "policy_history_router",
+    "policy_self_router",
     "policy_assignment_router",
     "permission_assignment_router",
     "permission_catalog_router",

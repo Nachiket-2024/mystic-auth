@@ -45,6 +45,8 @@ if ([string]::IsNullOrWhiteSpace($PostgresHostPort)) { $PostgresHostPort = "5433
 if ([string]::IsNullOrWhiteSpace($ValkeyHostPort)) { $ValkeyHostPort = "6380" }
 
 docker compose @DC up -d --wait postgres valkey
+# "Stop" does not cover native commands, so check each exit code.
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $env:DATABASE_URL = Rewrite-HostUrl (Read-EnvValue "DATABASE_URL") $PostgresHostPort $ValkeyHostPort
 $env:APP_DATABASE_URL = Rewrite-HostUrl (Read-EnvValue "APP_DATABASE_URL") $PostgresHostPort $ValkeyHostPort
 $env:VALKEY_URL = Rewrite-HostUrl (Read-EnvValue "VALKEY_URL") $PostgresHostPort $ValkeyHostPort
@@ -54,5 +56,6 @@ $env:PYTHONPATH = "$RepoRoot/backend" + $(if ($env:PYTHONPATH) { "$PathSeparator
 
 Push-Location backend
 try { alembic upgrade head } finally { Pop-Location }
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 uvicorn app.main:app --reload @args
 exit $LASTEXITCODE

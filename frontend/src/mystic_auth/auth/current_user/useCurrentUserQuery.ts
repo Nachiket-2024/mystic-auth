@@ -33,11 +33,17 @@ export function useCurrentUserQuery() {
     });
 }
 
+/** No usable answer: unreachable, rate limited or failing. */
+function isServerUnavailable(error: unknown): boolean {
+    const status = (error as { response?: { status?: number } } | null)?.response?.status;
+    return status === undefined || status === 429 || status >= 500;
+}
+
 // Runs the current-user query and mirrors its result into the Zustand auth store.
 // Call this ONCE, at the app root (see App.tsx): every other component reads auth
 // state from useAuthStore, so a second call here would just duplicate the subscription.
 export function useAuthSession(): void {
-    const { data, isSuccess, isError } = useCurrentUserQuery();
+    const { data, isSuccess, isError, error } = useCurrentUserQuery();
     const queryClient = useQueryClient();
     const setProfile = useAuthStore((s) => s.setProfile);
     const setAuthenticated = useAuthStore((s) => s.setAuthenticated);
@@ -55,10 +61,13 @@ export function useAuthSession(): void {
             const authenticatedAt = useAuthStore.getState().authenticatedAt;
             const errorUpdatedAt = queryClient.getQueryState(CURRENT_USER_QUERY_KEY)?.errorUpdatedAt ?? 0;
             if (authenticatedAt !== null && errorUpdatedAt < authenticatedAt) return;
+            // A deploy, rate limit or network drop says nothing about the session, so a
+            // signed-in tab stays signed in. A real rejection (401) still signs it out.
+            if (useAuthStore.getState().isAuthenticated === true && isServerUnavailable(error)) return;
             clearProfile();
             setAuthenticated(false);
             const appearance = useAppearanceStore.getState();
             appearance.setBrandColor(null);
         }
-    }, [isSuccess, isError, data, queryClient, setProfile, setAuthenticated, clearProfile]);
+    }, [isSuccess, isError, error, data, queryClient, setProfile, setAuthenticated, clearProfile]);
 }

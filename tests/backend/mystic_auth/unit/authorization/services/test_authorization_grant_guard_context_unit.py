@@ -32,7 +32,7 @@ def _mock_audit_log(mocker):
 def _office_gated_policy():
     """Grants policies:create, but only from the 10.0.0.0/8 network."""
     return Policy(
-        name="office_only_policy_admin",
+        name="office_only_policy_manager",
         actions=["policies:create"],
         resource_type="policies",
         conditions={"network": {"allowed_ips": ["10.0.0.0/8"]}},
@@ -42,7 +42,7 @@ def _office_gated_policy():
 
 def _unconditional_policy():
     return Policy(
-        name="unconditional_policy_admin",
+        name="unconditional_policy_manager",
         actions=["policies:create"],
         resource_type="policies",
         conditions=None,
@@ -172,7 +172,7 @@ async def test_grant_guard_cache_is_scoped_per_action_and_resource_type(mocker):
         )
 
     assert cache == {
-        ("policies:create", "policies"): (True, {"unconditional_policy_admin": None}),
+        ("policies:create", "policies"): (True, {"unconditional_policy_manager": None}),
         ("policies:delete", "policies"): (False, {}),
     }
 

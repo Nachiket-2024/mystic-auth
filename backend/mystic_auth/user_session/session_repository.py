@@ -39,6 +39,7 @@ class SessionRepository:
         ip_address: str | None,
         city: str | None = None,
         country: str | None = None,
+        created_at: datetime | None = None,
     ) -> UserSession:
         now = datetime.now(UTC)
         session = UserSession(
@@ -52,6 +53,8 @@ class SessionRepository:
             last_used_at=now,
             expires_at=expires_at,
         )
+        if created_at is not None:
+            session.created_at = created_at
         db.add(session)
         await db.commit()
         await db.refresh(session)

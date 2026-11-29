@@ -9,12 +9,12 @@ the change is visible at a glance instead of only described in prose, followed b
 the differences.
 
 The "then" tree lists files and folders that were actually committed. The "now" tree selects
-tracked files and current additions that illustrate the repository structure on 12 November;
+tracked files and current additions that illustrate the repository structure on 30 November;
 neither tree is an exhaustive file inventory. The "now" tree also omits `__pycache__`,
 `node_modules`, build output, coverage reports, and anything else covered by `.gitignore`. The
 "then" tree is the real commit tree at
 [`946e384`](../../../..), the last commit of the manual, ChatGPT-assisted era, on 14 April, 2026. The
-"now" tree reflects the repository as verified on 12 November, 2026.
+"now" tree reflects the repository as verified on 30 November, 2026.
 
 ---
 
@@ -65,7 +65,7 @@ neither tree is an exhaustive file inventory. The "now" tree also omits `__pycac
   from a single `docker-compose.yml` with two Dockerfiles.
 - **Application dependency notices now ship with the runtime artifacts.** Python notices are
   included in the backend image, and frontend notices are served by the production static image.
-  Base-image and `db_backup` dependencies remain a separate inventory.
+  Base-image dependencies remain a separate inventory; the `db_backup` image carries its own rclone and Wolfi package notices.
 - **`demo_assets/` became `screenshots/`.**
 - **Env tooling and load testing grew into their own scripts.** `scripts/mystic_auth/env-tools/` (quickstart,
   setup-env, check-env, set-env-field, copy-env-values, rotate-secrets, plus its own test suite)

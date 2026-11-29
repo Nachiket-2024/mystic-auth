@@ -19,7 +19,7 @@ export function seed(permissions: string[]) {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Test Admin',
+    name: 'Test Manager',
     email: 'admin@example.com',
     role: 'admin',
     permissions,

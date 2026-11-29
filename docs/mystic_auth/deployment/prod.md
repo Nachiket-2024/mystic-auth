@@ -34,7 +34,7 @@ flowchart TD
     S3["Step 3: docker compose\n-f docker-compose.prod.yml up -d --build"]
     Geo{"Session geolocation\nwanted?"}
     S3b["Step 3b: re-run with\n--profile geoip"]
-    S4["Step 4: open https://PUBLIC_DOMAIN\nCaddy issues the TLS cert\non first request"]
+    S4["Step 4: open https://PUBLIC_DOMAIN\nCaddy gets the TLS cert\nwhen it starts"]
 
     S1 --> S2 --> Check --> S3 --> Geo
     Geo -- "yes" --> S3b --> S4
@@ -157,8 +157,9 @@ for the MaxMind account/license-key setup this depends on.
 
 **Step 4: Open the app.**
 
-`https://PUBLIC_DOMAIN`. Caddy issues the TLS certificate on first
-request, so the very first load may take a few extra seconds.
+`https://PUBLIC_DOMAIN`. Caddy requests the TLS certificate when it starts, so
+give it a few seconds on the first run. Check `docker compose ... logs caddy`
+if the browser reports a certificate error.
 
 ---
 

@@ -218,6 +218,8 @@ const GroupedSearchSelect: React.FC<GroupedSearchSelectProps> = ({
                                 return (
                                     <button
                                         key={option.value}
+                                        // Keeps arrow-key selection visible in a scrolled list.
+                                        ref={isHighlighted ? (node) => node?.scrollIntoView?.({ block: "nearest" }) : undefined}
                                         type="button"
                                         onMouseEnter={() => setHighlighted(flatIndex)}
                                         onClick={() => selectAndClose(option.value)}

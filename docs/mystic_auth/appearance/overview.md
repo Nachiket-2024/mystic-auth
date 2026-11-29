@@ -30,28 +30,29 @@ Need more than a single color, for example a hand-authored scale that doesn't fi
 
 ## Where the brand shows up
 
-The web app and the emails do not read the same logo or color sources. Only the default color and the app name are shared.
+The web app and the emails share one logo file, the app name and the default color.
 
 | Surface | Color | Logo | App name |
 | --- | --- | --- | --- |
-| Web app (sidebar, auth pages) | The signed-in user's own pick, else `frontend/src/app/theme.ts` `brandColor`, else `VITE_BRAND_COLOR` (aliased from `BRAND_COLOR`) | `VITE_APP_LOGO_URL` if set, else the generated badge in the current color | `VITE_APP_NAME` (aliased from `APP_NAME`) |
+| Web app (sidebar, auth pages) | The signed-in user's own pick, else `frontend/src/app/theme.ts` `brandColor`, else `VITE_BRAND_COLOR` (aliased from `BRAND_COLOR`) | `frontend/public/logo.png` if present, else the generated badge in the current color | `VITE_APP_NAME` (aliased from `APP_NAME`) |
 | Browser tab icon | Same as the web app | `VITE_APP_FAVICON_URL` if set, else the generated badge | n/a |
-| Verification and password-reset emails | Always `BRAND_COLOR` | The image at `EMAIL_LOGO_PATH` if set, else a badge generated on the server from `BRAND_COLOR` (`emails/email_logo.py`, `emails/brand_logo.py`), attached inline as `cid:brand-logo` | `APP_NAME` |
+| Verification and password-reset emails | Always `BRAND_COLOR` | The same `frontend/public/logo.png` if present, else a badge generated on the server from `BRAND_COLOR` (`emails/email_logo.py`, `emails/brand_logo.py`), attached inline as `cid:brand-logo` | `APP_NAME` |
 
 What follows from that:
 
 - **Shared on purpose:** `BRAND_COLOR` and `APP_NAME` are one env value each, aliased to the `VITE_` names for the frontend build. Change them once and the web app default and the emails agree.
-- **A custom web logo does not reach emails by itself.** `VITE_APP_LOGO_URL` and `VITE_APP_FAVICON_URL` are frontend-only, so emails keep the generated badge unless you also set `EMAIL_LOGO_PATH`. The badge has the same shape as `frontend/public/favicon.svg` and `theme/brandIcon.ts`. Mail clients drop inline SVG and `data:` images, and a hosted image needs a public URL the recipient's mail provider can fetch, so the badge is drawn as a PNG and attached to each message. Nothing has to be hosted.
+- **One logo file, no settings:** save your logo as `frontend/public/logo.png`. The web app and the emails both use it. Use a PNG under 256 KB: mail clients drop SVG, and a larger or non-PNG file logs a warning and emails fall back to the generated badge (the web app still shows it). It is sized to 32 or 44 px tall in the app and 44 px in emails. Rebuild the frontend and backend images afterwards. In dev, restart the frontend container; emails pick the file up without a restart. On the web, the image replaces both the badge and the wordmark.
+- **The tab icon is separate:** a wide logo rarely works at 16x16. Replace `frontend/public/favicon.svg`, or set `VITE_APP_FAVICON_URL` to a path on your own site (the production content security policy blocks images from other origins). The generated badge has the same shape as `favicon.svg` and `theme/brandIcon.ts`. It is drawn as a PNG and attached to each message, so nothing has to be hosted.
+- **Moving from the old settings:** `VITE_APP_LOGO_URL` and `EMAIL_LOGO_PATH` are no longer read. Save the image as `frontend/public/logo.png`, then remove those lines and any logo mount.
 - **Per-user colors do not reach emails.** A user's pick in Account Settings changes only their own UI. An email is built before anyone is signed in, for an address that may not have an account yet.
 - **A `theme.ts` override does not reach emails.** `frontend/src/app/theme.ts` is frontend code. To change the color emails use, set `BRAND_COLOR`.
-- **Custom email logo:** set `EMAIL_LOGO_PATH` to a PNG, JPEG or GIF under 256 KB inside the backend and worker containers (mount it read-only from a compose file under `docker/app/compose/`, and set the variable in `env/app/`). It is sized to 44 px tall and shown beside the app name. An unreadable, oversized or non-image file logs a warning and falls back to the generated badge, so a bad path never blocks an email. SVG is not supported because mail clients drop it.
 ---
 
 ## Feature map
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| Persistence | `backend/alembic/versions/c8e2a4f6b9d3_add_user_brand_color.py`, `backend/mystic_auth/user/user_model.py`, `user_schema.py` | Nullable `users.brand_color` column (`#rrggbb`, max length 7). `NULL` means "use the app default," never a stored literal default, so re-skinning `app/theme.ts` still reaches every user who hasn't set their own. |
+| Persistence | `backend/mystic_auth/user/user_model.py`, `user_schema.py` | Nullable `users.brand_color` column (`#rrggbb`, max length 7). `NULL` means "use the app default," never a stored literal default, so re-skinning `app/theme.ts` still reaches every user who hasn't set their own. |
 | API | `PUT /users/me` (`UserUpdate.brand_color`, validated against a hex-color regex) | Same route self-service name/password updates go through; an explicit `null` resets to the app default, using the same `exclude_unset` semantics as every other field on that schema. |
 | Client cache | `frontend/src/mystic_auth/store/appearanceStore.ts` | Zustand store holding the active `brandColor` (`string \| null`), backed by a `localStorage` cache (`brand-color` key), the same "store + localStorage" split used for color mode, font size, and language. |
 | CSS variable overrides | `frontend/src/mystic_auth/theme/applyBrandCssVars.ts`, `theme/appearanceThemeOverrides.ts` | Subscribes to the store (and to `themeStore.ts`'s color mode) and writes `--brand-50..900` plus `--bg-canvas-from`/`--bg-sidebar` straight onto `<html>.style` whenever either changes - no rebuild step, since every other brand-derived token in `theme/tailwind-tokens.css` already references `var(--brand-*)` itself. |

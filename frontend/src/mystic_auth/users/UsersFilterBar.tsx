@@ -104,14 +104,14 @@ const UsersFilterBar: React.FC<UsersFilterBarProps> = ({
             .map((group) => ({ ...group, options: group.options.sort((left, right) => left.label.localeCompare(right.label)) }));
     }, [policies, t]);
     const chips: FilterChip[] = [
-        ...(search ? [{ key: "search", label: `Search: ${search}`, onClear: () => setSearch("") }] : []),
-        ...(canSeeAccess && permission !== ALL_VALUE ? [{ key: "permission", label: `Permission: ${formatPolicyActionLabel(permission)}`, onClear: () => setPermission(ALL_VALUE) }] : []),
+        ...(search ? [{ key: "search", label: t("users:page.filterChipSearch", { value: search }), onClear: () => setSearch("") }] : []),
+        ...(canSeeAccess && permission !== ALL_VALUE ? [{ key: "permission", label: t("users:page.filterChipPermission", { value: formatPolicyActionLabel(permission) }), onClear: () => setPermission(ALL_VALUE) }] : []),
         ...(canSeeAccess && permissionSource ? [{
             key: "permission-source",
             label: permissionSource === "policy" ? t("users:page.permissionViaPolicy") : t("users:page.permissionDirect"),
             onClear: () => setPermission(ALL_VALUE),
         }] : []),
-        ...(role !== ALL_VALUE ? [{ key: "role", label: `Role: ${capitalize(role)}`, onClear: () => setRole(ALL_VALUE) }] : []),
+        ...(role !== ALL_VALUE ? [{ key: "role", label: t("users:page.filterChipRole", { value: capitalize(role) }), onClear: () => setRole(ALL_VALUE) }] : []),
         ...(verified !== ALL_VALUE ? [{
             key: "verified",
             label: verified === "true" ? t("users:page.verified") : t("users:page.unverified"),
@@ -122,7 +122,7 @@ const UsersFilterBar: React.FC<UsersFilterBarProps> = ({
             label: status === "active" ? t("ui_text:active") : t("users:page.deactivated"),
             onClear: () => setStatus(ALL_VALUE),
         }] : []),
-        ...(canSeeAccess && policy !== ALL_VALUE ? [{ key: "policy", label: `Policy: ${policy}`, onClear: () => setPolicy(ALL_VALUE) }] : []),
+        ...(canSeeAccess && policy !== ALL_VALUE ? [{ key: "policy", label: t("users:page.filterChipPolicy", { value: policy }), onClear: () => setPolicy(ALL_VALUE) }] : []),
         ...(lastLogin !== ALL_VALUE ? [{
             key: "last-login",
             label: {

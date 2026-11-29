@@ -3,6 +3,41 @@
 
 *New to a term here? See the [Infrastructure Glossary](../glossary/infrastructure.md).*
 
+## Restoring into a new server
+---
+
+A database dump does not contain database roles. On a new Postgres volume, create
+the app's role before restoring the app database. Otherwise every grant to it
+fails. A restored database is already at its current schema, so Alembic will not
+create the role later.
+
+Start only `postgres`, then run this once, with the same `-f` and `--env-file`
+flags as the stack. This example is for the dev stack. The password is read from
+`APP_DB_PASSWORD` inside the container:
+
+```bash
+docker compose \
+  -f docker/mystic_auth/compose/docker-compose.dev.yml \
+  -f docker/app/compose/docker-compose.dev.yml \
+  --env-file env/mystic_auth/.env.dev \
+  --env-file env/app/.env.dev \
+  exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -v pw="$APP_DB_PASSWORD" -v db="$POSTGRES_DB" -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+CREATE ROLE mystic_auth_app LOGIN PASSWORD :'pw';
+GRANT CONNECT ON DATABASE :"db" TO mystic_auth_app;
+SQL
+```
+
+Restoring over an existing stack does not need this, because the role is already there.
+
+## After a restore
+---
+
+Restart `backend` and `procrastinate_worker` after `database-restore.sh` finishes
+(`docker compose ... restart backend procrastinate_worker`, with the same `-f` and
+`--env-file` flags as the stack). Their pooled connections still hold query plans for
+the replaced tables, so the first requests on them can fail. Signup answers with its
+usual generic message even then, so a quick signup test does not show the problem.
+
 ## Restore drill
 ---
 

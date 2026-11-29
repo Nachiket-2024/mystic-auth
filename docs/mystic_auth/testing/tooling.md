@@ -47,8 +47,14 @@ define which boundary is authoritative and which checks are informational.
   guard, and the workflow (stage-only with no auto-commit, out-of-date sync
   tools, a blocked second sync, and `--abort`). It sources the
   `test-sync-upstream-history.sh`, `test-sync-upstream-safety.sh`,
-  `test-sync-upstream-ownership.sh`, and `test-sync-upstream-workflow.sh`
-  phases beside it, so run it through the entry point.
+  `test-sync-upstream-ownership.sh`, `test-sync-upstream-references.sh`, and
+  `test-sync-upstream-workflow.sh` phases beside it, so run it through the
+  entry point. The references phase checks that new template tests under
+  `tests/*/app/` reach older projects. In this repository only, it also fails
+  when such a test is missing from the guard's list. The safety phase also
+  loads `test-sync-upstream-recovery.sh`, which runs the recovery commands the
+  sync prints after a failed apply and checks that the project's README
+  survives them.
 - `tests/scripts/mystic_auth/db/test-backup-freshness.sh` verifies the
   backup-freshness check script correctly flags a stale or missing backup.
 - `tests/scripts/mystic_auth/db/test-backup-encryption-check.sh` verifies the
@@ -64,16 +70,32 @@ define which boundary is authoritative and which checks are informational.
 - `tests/scripts/mystic_auth/env-tools/test-setup-env.ps1` is the PowerShell
   counterpart of the env-tooling test: it runs `setup-env.ps1` in a scratch
   copy and checks the generated files, including the database URL shape.
+- `tests/scripts/mystic_auth/env-tools/test-env-field-tools.ps1` checks that
+  the PowerShell `set-env-field`, `copy-env-values` and `rotate-secrets` keep
+  special characters and write UTF-8.
 - `tests/scripts/mystic_auth/db/test-backup-compose-network.sh` verifies the
   scheduled backup uploader is attached to both the private database network
   and a non-internal egress network.
 - `tests/scripts/mystic_auth/db/test-backup-roundtrip.sh` runs the real
   encrypted manual-backup path against the CI database, using a temporary host
-  directory so it never writes into the repository's backup archive.
+  directory so it never writes into the repository's backup archive. It also checks that
+  restoring broken plain SQL fails.
+- `tests/scripts/mystic_auth/db/test-backup-compose-cleanup.sh` runs each
+  production-shaped `db_backup` loop with fake tools and checks that success and
+  failure both leave no unencrypted dump.
+- `tests/scripts/mystic_auth/docker/test-postgres-healthcheck.sh` checks that
+  all five Compose Postgres healthchecks connect over TCP.
 - `tests/scripts/mystic_auth/docker/test-frontend-e2e-stack.sh` verifies
   `ci/mystic_auth/frontend-e2e-stack.sh` isolation: `prepare` applies the E2E
   project name and subnet after copying the examples, and `up` refuses when
   either is already in use. It runs in a temporary copy with a fake `docker`.
+- `tests/scripts/mystic_auth/docker/test-frontend-csp.sh` verifies the frontend
+  image's CSP build step: no DSN changes nothing, a DSN adds only its origin to
+  every app policy, and values that could inject nginx config fail.
+- `tests/scripts/mystic_auth/docker/test-geoip-profile.{sh,ps1}` verify when
+  the start scripts add the `geoip` profile. The shell test also checks that
+  every Compose mode fixes the GeoIP volume's ownership with the IDs set in
+  `geoipupdate.Dockerfile`.
 - `tests/scripts/mystic_auth/accessibility/` holds the helpers that seed the
   accessibility-scan account (`seed-accessibility-user.{sh,ps1,cmd}`) and
   `invoke-bash.ps1`, which runs them from PowerShell.

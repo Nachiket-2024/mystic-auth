@@ -65,7 +65,7 @@ _DESCRIPTION_BY_ACTION: dict[Permission, str] = {
     Permission.USERS_ASSIGN_SYSTEM_ROLE: "Assign the system role to another user.",
     Permission.USERS_DELETE_ANY: "Permanently delete any user's account and data.",
     Permission.USERS_MANAGE_PASSKEYS: "List and revoke another user's passkeys during incident response.",
-    Permission.USERS_MANAGE_PRIVILEGED: "Update, deactivate, delete, reactivate, or change the role of an account with the admin role.",
+    Permission.USERS_MANAGE_PRIVILEGED: "Change, remove, or revoke passkeys of an account that has access you do not.",
     Permission.POLICIES_READ: "Read/list policies.",
     Permission.POLICIES_CREATE: "Create a new policy.",
     Permission.POLICIES_UPDATE: "Edit an existing policy's fields.",

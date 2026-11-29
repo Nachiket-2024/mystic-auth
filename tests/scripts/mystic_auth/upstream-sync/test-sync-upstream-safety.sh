@@ -75,6 +75,7 @@ pass "silent-apply guard: script exits non-zero"
 pass "silent-apply guard: no bogus commit landed"
 [ "$(cat mystic_auth/core.py)" = "core v1" ] || fail "silent-apply guard: working tree shouldn't have moved"
 pass "silent-apply guard: working tree untouched"
+source "$SCRIPT_DIR/test-sync-upstream-recovery.sh"; check_silent_apply_recovery /tmp/shim-sync.log
 
 echo "=== Worktree-restore failure: keep the sync commit and retained stash ==="
 mkdir -p backend/app
@@ -160,6 +161,25 @@ echo "$HEADS_OUT" | grep -q "single alembic head (bbb000000002)" || fail "alembi
 pass "alembic-heads: prose line starting with 'revision' does not hide the newest migration"
 
 echo ""
+echo "=== Alembic parents: a migration left pointing at a removed revision is not reported as two heads ==="
+cd "$BASE"
+mkdir -p heads-missing && cd heads-missing
+install_script "$BASE/heads-missing"
+make_migration backend/alembic/versions aaa000000001 None "baseline"
+make_migration backend/alembic/versions bbb000000002 ddd000000004 "app table"
+if MISSING_OUT="$(./scripts/mystic_auth/upstream-sync/check-alembic-heads.sh 2>&1)"; then
+  fail "alembic-parents: a missing parent revision passed the check"
+fi
+case "$MISSING_OUT" in
+  *"missing parent"*ddd000000004*migration-baseline.md*) pass "alembic-parents: names the missing revision and the guide" ;;
+  *) fail "alembic-parents: unexpected output: $MISSING_OUT" ;;
+esac
+case "$MISSING_OUT" in
+  *"multiple alembic heads"*) fail "alembic-parents: wrongly reported two heads" ;;
+  *) pass "alembic-parents: does not suggest merging heads" ;;
+esac
+
+echo ""
 echo "=== Executable-bit self-heal: a scripts/**/*.sh landing non-executable after a sync should get auto-fixed ==="
 cd "$BASE"
 mkdir mode-upstream && cd mode-upstream
@@ -167,6 +187,8 @@ git init -q -b main
 git config user.email up@test.com; git config user.name Upstream
 mkdir -p mystic_auth app
 echo "core v1" > mystic_auth/core.py
+mkdir -p local-scripts
+printf '#!/usr/bin/env python3\nprint("hi")\n' > local-scripts/seed-helper.py
 git add -A && git commit -q -m "mode-upstream base"
 cd "$BASE"
 mkdir mode-consumer && cd mode-consumer
@@ -174,6 +196,8 @@ git init -q -b main
 git config user.email me@test.com; git config user.name Consumer
 cp -r "$BASE/mode-upstream/mystic_auth" .
 cp -r "$BASE/mode-upstream/app" .
+cp -r "$BASE/mode-upstream/local-scripts" .
+git config core.filemode false
 git add -A && git commit -q -m "Initial commit from template"
 install_script "$BASE/mode-consumer"
 git add -A && git commit -q -m "Add sync script"
@@ -187,7 +211,13 @@ mkdir -p scripts/docker
 printf '#!/usr/bin/env bash\necho hi\n' > scripts/docker/new-helper.sh
 git add -A
 git update-index --chmod=-x scripts/docker/new-helper.sh
-git commit -q -m "upstream: add new-helper.sh (accidentally non-executable)"
+# A non-.sh file outside scripts/ that upstream flips from 644 to 755 (e.g. a
+# python helper run directly). The consumer has core.filemode=false and the
+# same content, so only the mode differs.
+git update-index --chmod=+x local-scripts/seed-helper.py
+git commit -q -m "upstream: add new-helper.sh (accidentally non-executable) and an executable .py"
+git ls-files -s local-scripts/seed-helper.py | grep -q '^100755' || fail "mode self-heal: fixture .py not committed as 100755"
+git ls-tree -r HEAD~1 local-scripts/seed-helper.py | grep -q '^100644' || fail "mode self-heal: fixture .py should start as 100644"
 git ls-files -s scripts/docker/new-helper.sh | grep -q '^100644' || fail "mode self-heal: test setup didn't actually commit the fixture as non-executable"
 cd "$BASE/mode-consumer"
 
@@ -196,6 +226,9 @@ yes | ./scripts/mystic_auth/upstream-sync/sync-upstream.sh "$BASE/mode-upstream"
 git ls-files -s -- 'scripts/**/*.sh' | awk '$1 != "100755" { print; found=1 } END { exit found }' \
   || fail "mode self-heal: a scripts/**/*.sh file is still tracked non-executable after the sync ran"
 pass "mode self-heal: sync-upstream.sh restored the executable bit on the newly-synced script"
+git ls-files -s -- local-scripts/seed-helper.py | grep -q '^100755' \
+  || fail "mode self-heal: executable .py outside scripts/ lost its 100755 mode after the sync"
+pass "mode self-heal: upstream-executable non-.sh file outside scripts/ keeps 100755"
 
 echo ""
 echo "=== Relocated-file guard: upstream moving a file the consumer customized should give actionable guidance, not a raw git-apply dump ==="
@@ -205,7 +238,7 @@ git init -q -b main
 git config user.email up@test.com; git config user.name Upstream
 mkdir -p mystic_auth app old-location
 echo "core v1" > mystic_auth/core.py
-echo "compose v1" > old-location/compose.yml
+echo "compose v1" > old-location/compose.yml; echo "upstream readme v1" > README.md
 git add -A && git commit -q -m "move-upstream base"
 cd "$BASE"
 mkdir move-consumer && cd move-consumer
@@ -213,14 +246,14 @@ git init -q -b main
 git config user.email me@test.com; git config user.name Consumer
 cp -r "$BASE/move-upstream/mystic_auth" .
 cp -r "$BASE/move-upstream/app" .
-cp -r "$BASE/move-upstream/old-location" .
+cp -r "$BASE/move-upstream/old-location" . && cp "$BASE/move-upstream/README.md" .
 git add -A && git commit -q -m "Initial commit from template"
 install_script "$BASE/move-consumer"
 git add -A && git commit -q -m "Add sync script"
 yes | ./scripts/mystic_auth/upstream-sync/sync-upstream.sh "$BASE/move-upstream" >/dev/null 2>&1 || true
 
 # Consumer customizes the file at its old path...
-echo "compose v1 -- my own tweak" > old-location/compose.yml
+echo "compose v1 -- my own tweak" > old-location/compose.yml; echo "my project readme" > README.md
 git add -A && git commit -q -m "my own customization of compose.yml"
 
 # ...while upstream, independently, relocates that same file to a new
@@ -232,7 +265,7 @@ cd "$BASE/move-upstream"
 git rm -q old-location/compose.yml
 mkdir -p new-location
 echo "compose v2 -- restructured" > new-location/compose.yml
-git add -A && git commit -q -m "upstream: move compose.yml to new-location/"
+echo "upstream readme v2" > README.md; echo "core v2" > mystic_auth/core.py; git add -A && git commit -q -m "upstream: move compose.yml to new-location/"
 cd "$BASE/move-consumer"
 
 set +e
@@ -250,7 +283,7 @@ pass "relocated-file guard: suggests the re-diff-and-exclude recipe"
 pass "relocated-file guard: sync exits non-zero"
 [ -z "$(git diff --cached --name-only)" ] || fail "relocated-file guard: something got staged despite the hard failure"
 pass "relocated-file guard: nothing staged/committed despite the hard failure"
-
+check_relocated_file_recovery /tmp/move-sync.log
 echo "=== Upstream-owned script renames: apply even when the old path is already absent ==="
 cd "$BASE"
 mkdir script-rename-upstream && cd script-rename-upstream
@@ -297,7 +330,6 @@ printf 'y\n' | ./scripts/mystic_auth/upstream-sync/sync-upstream.sh "$BASE/scrip
 git log -1 --format=%s | grep -q "Sync upstream template updates" \
   || fail "script rename: sync did not create its commit"
 pass "script rename: upstream-owned renames applied and committed"
-
 echo "=== Missing sync stage: a lone entry script must fail clearly before fetching anything ==="
 cd "$BASE"
 git init -q -b main partial-consumer

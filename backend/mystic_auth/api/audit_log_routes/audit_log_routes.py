@@ -23,6 +23,15 @@ router = APIRouter(prefix="/audit", tags=["Audit Logs"])
 _READ_DEPENDENCY = Depends(require_authorization(Permission.SECURITY_AUDIT_READ.value, "security_audit"))
 
 
+# The dashboard and the audit page refetch these as filters change, so the
+# limit is looser than the table-wide list routes'. The per-IP limit is higher
+# because many accounts can share one address (an office or a mobile network).
+_READ_LIMIT: dict = {
+    "account_key_func": lambda kwargs: kwargs["current_user"]["email"], "max_requests": 60, "ip_max_requests": 600,
+    "window_seconds": 60,
+}
+
+
 _SORT_BY_DESCRIPTION = (
     "Column to sort by: created_at, user_email, event_type, ip_address, or success. "
     "Any other value (including unset) falls back to created_at."
@@ -40,7 +49,8 @@ _TO_DESCRIPTION = "Only entries at or before this timestamp (created_at, inclusi
 # (confirmed live there; applied here as the same pattern, not separately
 # hammered). Keyed per-account since the caller is already authenticated.
 @rate_limiter_service.rate_limited(
-    "security_log_list", account_key_func=lambda kwargs: kwargs["current_user"]["email"], max_requests=20, window_seconds=60
+    "security_log_list", account_key_func=lambda kwargs: kwargs["current_user"]["email"], max_requests=20,
+    ip_max_requests=200, window_seconds=60,
 )
 async def list_security_audit_log(
     request: Request, response: Response,
@@ -85,8 +95,10 @@ async def list_security_audit_log(
 
 
 @router.get("/security-log/users/{user_email}", response_model=list[AuditLogEntryRead])
+@rate_limiter_service.rate_limited("security_log_user", **_READ_LIMIT)
 async def list_user_security_audit_log(
     user_email: str,
+    request: Request,
     response: Response,
     limit: int = Query(default=100, ge=1, le=1000),
     offset: int = Query(default=0, ge=0, le=10_000_000),
@@ -126,7 +138,9 @@ async def list_user_security_audit_log(
 
 
 @router.get("/security-log/login-trend", response_model=list[LoginTrendPoint])
+@rate_limiter_service.rate_limited("security_log_login_trend", **_READ_LIMIT)
 async def get_login_trend(
+    request: Request,
     days: int = Query(default=14, ge=1, le=90),
     search: str | None = Query(
         default=None, max_length=SEARCH_QUERY_MAX_LENGTH, description="Case-insensitive substring match on user_email"
@@ -142,7 +156,9 @@ async def get_login_trend(
 
 
 @router.get("/security-log/me/login-trend", response_model=list[LoginTrendPoint])
+@rate_limiter_service.rate_limited("security_log_my_login_trend", **_READ_LIMIT)
 async def get_my_login_trend(
+    request: Request,
     days: int = Query(default=14, ge=1, le=90),
     from_: datetime | None = Query(default=None, alias="from", description=_FROM_DESCRIPTION),
     to: datetime | None = Query(default=None, description=_TO_DESCRIPTION),
@@ -158,7 +174,9 @@ async def get_my_login_trend(
 
 
 @router.get("/security-log/me", response_model=list[AuditLogEntryRead])
+@rate_limiter_service.rate_limited("security_log_me", **_READ_LIMIT)
 async def list_my_security_audit_log(
+    request: Request,
     response: Response,
     limit: int = Query(default=100, ge=1, le=1000),
     offset: int = Query(default=0, ge=0, le=10_000_000),

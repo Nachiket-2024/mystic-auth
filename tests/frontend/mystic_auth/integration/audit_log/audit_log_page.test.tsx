@@ -45,7 +45,7 @@ describe('AuditLogPage', () => {
     mock.onGet('/audit/security-log/me').reply(200, []);
   });
 
-  it('hides "All users" for a caller with no admin audit permissions, in both categories', async () => {
+  it('hides "All users" for a caller with no management audit permissions, in both categories', async () => {
     seed([]);
     renderPage();
 

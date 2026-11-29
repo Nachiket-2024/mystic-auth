@@ -21,7 +21,7 @@ import { toaster } from "../ui/toaster/toasterInstance";
 
 // The server answers 403 with this code when adding or removing a passkey needs
 // a fresh "confirm it's you" check (see passkey_step_up_handler.py).
-function needsStepUp(error: unknown): boolean {
+export function needsStepUp(error: unknown): boolean {
     return axios.isAxiosError(error) && error.response?.data?.code === STEP_UP_REQUIRED_CODE;
 }
 

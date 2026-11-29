@@ -66,7 +66,7 @@ const DashboardPage: React.FC = () => {
     // chromeLanguage, not pageLanguage.
     const language = useLanguageStore((s) => s.chromeLanguage);
     const { data: user, isLoading, isError } = useCurrentUserQuery();
-    const { data: previousLogin } = usePreviousLoginQuery();
+    const { data: previousLogin, error: previousLoginError } = usePreviousLoginQuery();
 
     // Subtitle: a greeting with the user's first name plus today's date, in
     // place of a generic description. The h1 stays "Dashboard" so it matches
@@ -109,6 +109,7 @@ const DashboardPage: React.FC = () => {
                         isLoading={isLoading}
                         isError={isError}
                         previousLogin={previousLogin}
+                        previousLoginError={previousLoginError}
                         language={language}
                         onActiveSessionsClick={goToActiveSessions}
                     />

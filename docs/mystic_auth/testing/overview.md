@@ -1,10 +1,6 @@
 # Testing Overview
 ---
 
-The `admin` text in some fixture names describes role metadata or a test account,
-not an authorization decision. Access is always derived from PBAC permissions
-and policies.
-
 *New to a term here? See the [Testing Glossary](../glossary/testing.md).*
 
 The [Testing Map](README.md) maps each source test file to its execution
@@ -58,7 +54,7 @@ glue. A 70% gate would allow too much untested product behavior to regress.
 ### Dedicated test database
 
 1. Outside CI, `tests/backend/conftest.py` redirects `DATABASE_URL`/`APP_DATABASE_URL` to a `mystic_auth_test` database on the same Postgres server, instead of the real `mystic_auth` database a running dev session's own `backend`/`procrastinate_worker` containers use.
-2. The first run that needs it creates the database, then applies `alembic upgrade head` (which also creates Procrastinate's own queue tables, via migration `a4c1e8f2b6d3`, with `b7d4e1a9c2f6` bringing older Procrastinate schemas up to date); every run after that is a fast no-op check.
+2. The first run that needs it creates the database, then applies `alembic upgrade head` (which also creates Procrastinate's own queue tables); every run after that is a fast no-op check.
 3. Nothing to configure: this happens automatically, whether you run pytest from the host or via `scripts/mystic_auth/docker/dev/backend-exec.sh`. Host runs still need the Docker stack's Postgres and Valkey up.
 
 **Why this exists**: a shared database was a real, reproducible bug.
@@ -116,9 +112,6 @@ and Performance](backend-security-performance.md).
 These are two different kinds of "load" and only one of them lives in this suite:
 
 - **Concurrency/race correctness** (does the app stay *correct*, not just fast, when N requests hit the same shared state at once) is regular pytest coverage, living inline in the relevant `integration/` file rather than a separate directory: e.g. `test_signup_verify_concurrency_integration.py` (duplicate-signup race, concurrent-identical-signup race), `test_refresh_token_integration.py::test_concurrent_refresh_with_the_same_token_only_one_succeeds` (refresh-token double-spend), `test_login_lockout_race_integration.py` (failed-login lockout counter under a concurrent burst), `test_policy_concurrency_integration.py` (concurrent policy edits), and the self-role-change regression tests in `test_user_management_crud_integration.py` / `test_bulk_role_assignment_integration.py`. These are cheap, deterministic, and run in every CI pass alongside the rest of `integration/`. Add a new one next to the feature it protects whenever a fix closes a race, the same way the tests above did.
-  The `admin` text in those fixture names describes role metadata or a test
-  account, not an authorization decision; access is always PBAC permission- and
-  policy-derived.
 - **Throughput/capacity load testing** (how many req/s before latency or error rate degrades) is deliberately **not** part of this suite: it needs an isolated environment (not a shared CI runner), pass/fail thresholds tied to a real deployment's expected traffic, and it rots fast if left unattended in-repo. `scripts/mystic_auth/load-test/load_test.py` is a small `httpx`-based script for this, run by hand against a local-prod/staging stack before a release, not on every push. See its own header comment for usage and the per-IP rate-limit budget it needs to stay under to measure real capacity rather than the rate limiter.
 
 A local run exercised 500 `/health/ready` requests at
@@ -143,11 +136,10 @@ python -m pytest tests/backend/mystic_auth/integration -q
 python -m pytest tests/backend/mystic_auth/security -q
 python -m pytest tests/backend/mystic_auth/performance -q
 
-# Inside the Docker network. This avoids host/container Postgres port conflicts.
-# scripts/mystic_auth/docker/dev/backend-exec.sh (or .ps1/.cmd) wraps the --user root and
-# MSYS_NO_PATHCONV workarounds this needs. See
-# docs/mystic_auth/docker/dev-workflow.md#running-a-one-off-command-inside-a-container.
-scripts/mystic_auth/docker/dev/backend-exec.sh python -m pytest tests/backend/
+# Inside the Docker network (avoids host/container Postgres port conflicts).
+# Needs the test image first, see
+# docs/mystic_auth/docker/dev-workflow.md#running-pytest-in-the-backend-container
+scripts/mystic_auth/docker/dev/backend-exec.sh sh -c 'export DATABASE_URL=$(sed -n s/^DATABASE_URL=//p env/mystic_auth/.env.dev); python -m pytest tests/backend/'
 
 # Browser suites: MysticAuth and app ownership boundaries.
 CI=true PLAYWRIGHT_USE_PREVIEW=1 ci/mystic_auth/frontend-e2e.sh
@@ -163,7 +155,7 @@ python scripts/mystic_auth/load-test/load_test.py --base-url http://localhost:80
 ```
 
 CI (`.github/workflows/ci.yml`) runs app-wrapper, unit, integration, and
-security suites against GitHub Actions service containers (Postgres 18, Valkey 9.2.0-alpine)
+security suites against GitHub Actions service containers (Postgres 19, Valkey 9.2.1-alpine)
 on pushes to `develop` or `main`, and on pull requests targeting `main`. The
 workflow calls `ci/app/` and `ci/mystic_auth/` entrypoints so the failing
 ownership boundary is visible in Actions. App-wrapper and unit tests create the
@@ -183,18 +175,27 @@ enforced only by `vitest run --coverage`, so CI runs `test:coverage`.
 
 The frontend thresholds are a regression floor, not a claim that every line is
 equally valuable: the enforced floor is 90% for statements, branches,
-functions, and lines. Large route compositions and browser-only UI primitives
-are excluded from this Vitest report because the Playwright browser suite
-exercises their real router, layout, and browser wiring; reusable controls,
-stores, API clients, and feature logic remain covered by Vitest. Lowering the
+functions, and lines. Every file under `frontend/src/` counts, including pages
+and files no test imports. I run the Playwright suite as well, but I don't
+measure its coverage, so a page it visits still needs Vitest tests. Lowering the
 floors would allow meaningful UI regressions to hide; raising them to 100%
 would incentivize low-value tests and flakiness.
+
+I leave out only what has no behaviour of its own, named in
+`frontend/vitest.config.ts`:
+
+- **Startup and setup files:** `app/main.tsx`, `app/theme.ts`, test setup, and
+  type declarations.
+- **Styling-only UI wrappers:** the unchanged files in `ui/shadcn/`, listed one
+  by one. The ones with my own logic or brand styling (dialog, popover, select,
+  sheet, tabs) are measured. When I add behaviour to a listed file, I remove it
+  from the list.
 
 ---
 
 ### App wrapper
 
-`tests/frontend/app/` contains five Vitest modules for routing, the app import boundary, legal pages
+`tests/frontend/app/` contains six Vitest modules for routing, the route table, the app import boundary, legal pages
 (two), and status pages, plus three browser specs for landing, legal, and status
 pages. These protect the host application boundary.
 
@@ -207,7 +208,7 @@ and mobile overflow. See [Frontend Unit Tests](frontend-unit.md).
 
 ### Integration tests
 
-`tests/frontend/mystic_auth/integration/` contains 37 rendered-page modules
+`tests/frontend/mystic_auth/integration/` contains 46 rendered-page modules
 for audit logs, auth, dashboard, active sessions, PBAC UI, policies,
 permissions, rate limits, users, and account settings. API responses are
 controlled, so these prove frontend composition rather than backend
@@ -215,7 +216,7 @@ authorization. See [Frontend Integration Tests](frontend-integration.md).
 
 ### Browser E2E tests
 
-The 29 Playwright specs under `tests/frontend/**/e2e/` add real browser
+The 30 Playwright specs under `tests/frontend/**/e2e/` add real browser
 navigation, focus, keyboard, responsive, accessibility, disposable-account,
 real seeded-account, and opt-in live-deployment checks. See [Frontend Browser
 E2E Tests](frontend-e2e.md).
@@ -233,17 +234,6 @@ npm run test:coverage --prefix frontend  # vitest run --coverage (thresholds enf
 
 CI runs `typecheck`, `lint`, `test:coverage`, and `build` on pushes to
 `develop` or `main`, and on pull requests targeting `main`.
-
----
-
-### `.not` chaining and jest-dom/Vitest type augmentation
-
-`frontend/tsconfig.test.json` uses a shared module-identity `paths` mapping so
-jest-dom's Vitest matcher augmentation, such as `toBeInTheDocument()`,
-type-checks reliably. That augmentation does not currently extend to chained
-`.not.toBe()` or `.not.toBeNull()`. No test in this repo uses `.not.` chaining.
-Prefer a positive assertion such as `toBeTruthy()` or an equality check phrased
-the other way round.
 
 ---
 

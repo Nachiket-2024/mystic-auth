@@ -1,6 +1,6 @@
 # End-to-end coverage for permission_catalog_routes.py: the read-only,
 # code-defined action vocabulary (authorization/permissions_catalog.py) an
-# admin picks from when granting a direct permission or authoring a policy.
+# manager picks from when granting a direct permission or authoring a policy.
 import pytest
 
 from backend.mystic_auth.authorization.permissions import Permission

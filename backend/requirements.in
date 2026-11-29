@@ -7,7 +7,7 @@
 # re-run the full suite, and commit both files together.
 
 fastapi==0.165.0
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.55.0
 
 # [asyncio] is required as of 2.1: SQLAlchemy used to pull in greenlet
 # unconditionally on supported platforms, but 2.1 made it extra-gated, and
@@ -30,7 +30,7 @@ argon2_cffi==25.1.0
 # FIDO2/WebAuthn option generation and server-side credential verification.
 webauthn==3.0.1
 
-httpx==0.28.1
+httpx==0.29.0
 
 # starlette.testclient (used by tests/backend/mystic_auth/unit/middleware/test_correlation_id_middleware_unit.py)
 # now prefers httpx2 over httpx and warns on every import if it is absent.
@@ -54,4 +54,4 @@ python-json-logger==4.2.0
 # Sentry-SDK-compatible server such as Bugsink.
 # The [fastapi] extra pulls in the FastAPI/Starlette integration; a no-op
 # import-time cost when SENTRY_DSN is unset (see error_monitoring/sentry_service.py).
-sentry-sdk[fastapi]==3.0.0
+sentry-sdk[fastapi]==3.0.1

@@ -84,7 +84,7 @@ services:
     <<: *container_hardening
     read_only: true
     tmpfs: [/tmp, /var/run/postgresql]
-    image: chainguard/postgres@sha256:9cc085289d7ef0174f35f2ff1e514624c3305c4a26215d8e89e3e277e3377d03
+    image: chainguard/postgres@sha256:2925585236f328b696d7bb0e12d70e82c0b7a0143fb6af0b268ba71bf42ccd79
     restart: unless-stopped
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     # Keep database traffic on the isolated backend network while giving the
@@ -103,7 +103,9 @@ services:
       # fresh volume.
       - ../postgres-init:/var/lib/postgres/initdb:ro  # Chainguard postgres uses this path, not /docker-entrypoint-initdb.d - see local-prod-ngrok's identical comment
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # -h forces TCP. First-start setup runs a socket-only server, which a
+      # socket check would report as ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -121,7 +123,7 @@ services:
     <<: *container_hardening
     read_only: true
     tmpfs: [/tmp, /data]
-    image: valkey/valkey:9.2.0-alpine@sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    image: valkey/valkey:9.2.1-alpine@sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742
     restart: unless-stopped
     # The command below is a plain `sh -c`, which skips the image entrypoint that
     # would drop root, so run as the image's valkey user directly. No capabilities needed.
@@ -283,7 +285,6 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL}
         VITE_APP_NAME: ${APP_NAME}
-        VITE_APP_LOGO_URL: ${VITE_APP_LOGO_URL}
         VITE_APP_FAVICON_URL: ${VITE_APP_FAVICON_URL}
         VITE_SUPPORT_EMAIL: ${SUPPORT_EMAIL}
         VITE_BRAND_COLOR: ${BRAND_COLOR}
@@ -422,6 +423,27 @@ services:
       postgres:
         condition: service_healthy
 
+  # One-shot: a geoip_data volume first used while the updater ran as root is
+  # root-owned, and the non-root updater below cannot write to it. The numbers
+  # are the user and group set in geoipupdate.Dockerfile.
+  geoipupdate-init:
+    image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_READ_SEARCH]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    network_mode: none
+    profiles: ["geoip"]
+    command: ["chown", "-R", "100:101", "/usr/share/GeoIP"]
+    volumes:
+      - geoip_data:/usr/share/GeoIP
+    restart: "no"
+
   # Optional: keeps backend's GeoLite2-City.mmdb current using MaxMind's own
   # updater. Off by default, matching geolocation itself. Start with
   # `--profile geoip` after setting GEOIPUPDATE_ACCOUNT_ID/LICENSE_KEY and
@@ -443,6 +465,9 @@ services:
     # (confirmed live it could otherwise
     # reach both databases it has no reason to touch).
     networks: [app_egress_net]
+    depends_on:
+      geoipupdate-init:
+        condition: service_completed_successfully
     profiles: ["geoip"]
     environment:
       GEOIPUPDATE_ACCOUNT_ID: ${GEOIPUPDATE_ACCOUNT_ID:-}
@@ -528,6 +553,7 @@ services:
     command: |
       sh -c '
       set -e
+      rm -f /tmp/*.dump /tmp/*.dump.verify
       if [ -z "$$BACKUP_SENTRY_DSN" ] && [ -f /shared/bugsink-dsn/backend.env ]; then . /shared/bugsink-dsn/backend.env; fi
       while true; do
         TIMESTAMP="$$(date +%Y%m%d-%H%M%S)"
@@ -536,13 +562,13 @@ services:
           DUMP_FILE="/backups/$${DB}-$${TIMESTAMP}.dump.enc"
           PLAINTEXT_FILE="/tmp/$${DB}-$${TIMESTAMP}.dump"
           echo "[db_backup] Dumping and encrypting $${DB} to $${DUMP_FILE}"
-          pg_dump -h postgres -U "$$POSTGRES_USER" --format=custom --file="$$PLAINTEXT_FILE" "$$DB" || { rc=$$?; /usr/local/bin/backup-failure-alert "pg_dump failed for $$DB"; exit $$rc; }
+          pg_dump -h postgres -U "$$POSTGRES_USER" --format=custom --file="$$PLAINTEXT_FILE" "$$DB" || { rc=$$?; rm -f "$$PLAINTEXT_FILE"; /usr/local/bin/backup-failure-alert "pg_dump failed for $$DB"; exit $$rc; }
           # A dump with no tables is not a backup (migrations had not run yet). Drop it so it
           # cannot count as a fresh backup, and try again next cycle.
           if ! pg_restore --list "$$PLAINTEXT_FILE" | grep " TABLE " >/dev/null; then rm -f "$$PLAINTEXT_FILE"; echo "[db_backup] SKIPPED $${DB}: dump has no tables yet"; /usr/local/bin/backup-failure-alert "backup skipped for $$DB: dump has no tables"; continue; fi
           openssl enc -aes-256-cbc -pbkdf2 -salt -in "$$PLAINTEXT_FILE" -out "$$DUMP_FILE" -pass env:BACKUP_ENCRYPTION_KEY || { rc=$$?; rm -f "$$PLAINTEXT_FILE"; /usr/local/bin/backup-failure-alert "backup encryption failed for $$DB"; exit $$rc; }
           rm -f "$$PLAINTEXT_FILE"
-          { openssl enc -d -aes-256-cbc -pbkdf2 -in "$$DUMP_FILE" -out "$$DUMP_FILE.verify" -pass env:BACKUP_ENCRYPTION_KEY && pg_restore --list "$$DUMP_FILE.verify" >/dev/null; rc=$$?; rm -f "$$DUMP_FILE.verify"; [ "$$rc" -eq 0 ]; } || { /usr/local/bin/backup-failure-alert "encrypted backup verification failed for $$DUMP_FILE"; exit $$rc; }
+          { openssl enc -d -aes-256-cbc -pbkdf2 -in "$$DUMP_FILE" -out "$$PLAINTEXT_FILE.verify" -pass env:BACKUP_ENCRYPTION_KEY && pg_restore --list "$$PLAINTEXT_FILE.verify" >/dev/null; rc=$$?; rm -f "$$PLAINTEXT_FILE.verify"; [ "$$rc" -eq 0 ]; } || { /usr/local/bin/backup-failure-alert "encrypted backup verification failed for $$DUMP_FILE"; exit $$rc; }
           /usr/local/bin/backup-hmac tag "$$DUMP_FILE" "$$BACKUP_ENCRYPTION_KEY" || { rc=$$?; /usr/local/bin/backup-failure-alert "HMAC tagging failed for $$DUMP_FILE"; exit $$rc; }
           echo "[db_backup] Wrote encrypted $${DUMP_FILE} ($$(du -h "$$DUMP_FILE" | cut -f1))"
           if [ -n "$$BACKUP_UPLOAD_COMMAND" ]; then
@@ -572,7 +598,9 @@ services:
     <<: *container_hardening
     read_only: true
     tmpfs: [/tmp, /app/run]
-    image: bugsink/bugsink:2@sha256:d19378dc3ad8fac46b2d554019540e84d607c176b3e0774a10c55458f1288fa0
+    build:
+      context: ../../..
+      dockerfile: docker/mystic_auth/dockerfiles/bugsink.Dockerfile
     restart: unless-stopped
     networks: [postgres_net, app_egress_net]
     env_file:
@@ -661,7 +689,9 @@ services:
     <<: *container_hardening
     read_only: true
     tmpfs: [/tmp, /app/run]
-    image: bugsink/bugsink:2@sha256:d19378dc3ad8fac46b2d554019540e84d607c176b3e0774a10c55458f1288fa0
+    build:
+      context: ../../..
+      dockerfile: docker/mystic_auth/dockerfiles/bugsink.Dockerfile
     # Root, since Docker creates a fresh named volume root-owned and the
     # non-root "bugsink" user can't write the DSN file into it otherwise.
     user: root
@@ -705,12 +735,35 @@ services:
   # text never leaves your own infrastructure. Access is deny-all: only the
   # users and tokens created by scripts/mystic_auth/ntfy/ntfy-setup.sh can
   # read or write. See docs/mystic_auth/error-monitoring/ntfy-alerts.md.
+  # One-shot: ntfy's own image ships no non-root user and nothing baked in at
+  # /var/lib/ntfy, so a fresh (or pre-existing, root-owned) ntfy_data volume
+  # needs to be chowned to the uid ntfy runs as below before it can start.
+  # Reuses the alpine digest already pinned for geoipupdate's build stage.
+  ntfy-init:
+    image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["chown", "-R", "65534:65534", "/var/lib/ntfy"]
+    volumes:
+      - ntfy_data:/var/lib/ntfy
+    restart: "no"
+
   ntfy:
     <<: *container_hardening
-    image: binwiederhier/ntfy:v2.38.1@sha256:038da2be5e668fee6d36a62884eea48975e1b71c29a56964e5298c1b9165a573
+    image: binwiederhier/ntfy:v2.38.3@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51
     restart: unless-stopped
     read_only: true
     tmpfs: [/tmp]
+    user: "65534:65534"
+    depends_on:
+      ntfy-init:
+        condition: service_completed_successfully
     command: ["serve"]
     # app_egress_net is only used when NTFY_UPSTREAM_BASE_URL is set (iOS
     # push, see the doc); without it ntfy makes no outbound calls.

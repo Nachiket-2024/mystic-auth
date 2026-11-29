@@ -28,14 +28,14 @@ def test_evaluate_detailed_reports_empty_lists_and_no_assigned_policies_reason_w
 
 
 def test_evaluate_detailed_agrees_with_evaluate_on_unconditional_allow():
-    policies = [_policy(["users:list_all"], name="admin_policy")]
+    policies = [_policy(["users:list_all"], name="list_users_policy")]
 
     decision = PolicyEvaluationEngine.evaluate_detailed(
         policies, "users:list_all", "users", "admin@example.com"
     )
 
     assert decision.allowed is True
-    assert decision.matched_policies == ["admin_policy"]
+    assert decision.matched_policies == ["list_users_policy"]
     assert decision.rejected_policies == []
     assert decision.denial_reason is None
 

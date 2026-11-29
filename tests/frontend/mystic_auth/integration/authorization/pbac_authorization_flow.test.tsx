@@ -79,7 +79,7 @@ describe('PBAC end-to-end: login -> permissions loaded -> conditional UI renders
   it('grants access to permission-gated UI when the user holds that permission too', async () => {
     mock.onPost('/auth/login').reply(200, { message: 'Login successful' });
     mock.onGet('/auth/me').reply(200, {
-      name: 'Admin User',
+      name: 'Manager User',
       email: 'admin@example.com',
       role: 'admin',
       permissions: ['documents:view', 'users:list_all'],

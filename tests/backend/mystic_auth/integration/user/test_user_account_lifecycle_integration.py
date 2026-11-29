@@ -1,11 +1,8 @@
 # End-to-end coverage for system-only privileged role assignment and the
-# account-lifecycle routes (soft delete, purge, reactivate) plus
-# admin-driven password change (user_management_update_routes.py), against
+# account-lifecycle routes (soft delete, purge, reactivate), against
 # the real ASGI app, real PostgreSQL, and real Valkey (see conftest.py).
-# This file covers changes to an account's standing (deleted/purged/
-# reactivated, or a session revoked by a password reset);
-# test_user_list_and_update_integration.py covers viewing/editing an
-# existing account.
+# This file covers changes to an account's standing (deleted/purged/reactivated);
+# test_user_list_and_update_integration.py covers viewing/editing an account.
 import pytest
 
 from backend.mystic_auth.authorization.policies.default_policies import (
@@ -19,8 +16,8 @@ from backend.mystic_auth.user.user_model import UserRole
 
 from .user_test_accounts import (
     PASSWORD,
-    create_admin,
     create_system_user,
+    create_user_manager,
     create_verified_user,
     post_with_refresh_cookie,
     unique_email,
@@ -50,10 +47,10 @@ async def test_management_delete_soft_deletes_a_user(client, created_emails):
     # DELETE /users/{email} is the default, reversible flow: the row stays
     # (keeping audit history and FK-referencing rows) with is_active=False
     # and deleted_at set, not a hard delete.
-    admin_email = unique_email("admin")
+    manager_email = unique_email("manager")
     target_email = unique_email("target")
     await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
+    await create_user_manager(client, created_emails, manager_email)
 
     resp = await client.delete(f"/users/{target_email}")
     assert resp.status_code == 200
@@ -68,25 +65,25 @@ async def test_management_delete_soft_deletes_a_user(client, created_emails):
 @pytest.mark.asyncio
 async def test_management_cannot_delete_their_own_account(client, created_emails):
     # The frontend disables this for the caller's own row, but that's UI
-    # only; the backend must also block it, since a sole admin deleting
+    # only; the backend must also block it, since a sole manager deleting
     # themselves would revoke their own sessions and lock them out for good.
-    admin_email = unique_email("admin")
-    await create_admin(client, created_emails, admin_email)
+    manager_email = unique_email("manager")
+    await create_user_manager(client, created_emails, manager_email)
 
-    resp = await client.delete(f"/users/{admin_email}")
+    resp = await client.delete(f"/users/{manager_email}")
     assert resp.status_code == 403
 
     async with database.async_session() as session:
-        user = await user_crud.get_by_email(admin_email, session)
+        user = await user_crud.get_by_email(manager_email, session)
         assert user.is_active is True
 
 
 @pytest.mark.asyncio
 async def test_soft_deleted_user_cannot_login(client, created_emails):
-    admin_email = unique_email("admin")
+    manager_email = unique_email("manager")
     target_email = unique_email("target")
     await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
+    await create_user_manager(client, created_emails, manager_email)
 
     resp = await client.delete(f"/users/{target_email}")
     assert resp.status_code == 200
@@ -102,102 +99,21 @@ async def test_soft_delete_revokes_the_deleted_users_active_session(client, crea
     # A deleted account's refresh token must stop working immediately, not
     # just once it eventually expires; see delete_any_user's Step 4 in
     # user_lifecycle_routes.py.
-    admin_email = unique_email("admin")
+    manager_email = unique_email("manager")
     target_email = unique_email("target")
     await create_verified_user(client, created_emails, target_email)
-    # Save the target's refresh token before the admin login below
+    # Save the target's refresh token before the management login below
     # overwrites the shared client's cookie jar.
     target_refresh_token = client.cookies.get("refresh_token")
     assert target_refresh_token
 
-    await create_admin(client, created_emails, admin_email)  # overwrites the client's cookie jar
+    await create_user_manager(client, created_emails, manager_email)  # overwrites the client's cookie jar
 
     resp = await client.delete(f"/users/{target_email}")
     assert resp.status_code == 200
 
     # The deleted user's old refresh token, sent independently of the
-    # (now admin-owned) cookie jar, must be rejected.
-    refresh_resp = await post_with_refresh_cookie(client, "/auth/refresh/", target_refresh_token)
-    assert refresh_resp.status_code == 401
-
-
-@pytest.mark.asyncio
-async def test_logout_after_admin_password_change_for_another_user_still_succeeds_and_clears_cookies(
-    client, created_emails
-):
-    # An admin-driven password change (PUT /users/{email}) revokes the
-    # TARGET account's sessions, not the admin's own. The target, still
-    # holding their now-revoked refresh_token cookie from before the admin
-    # acted, must still be able to log out cleanly.
-    target_email = unique_email("target")
-    target_login = await create_verified_user(client, created_emails, target_email)
-    target_refresh_token = target_login.cookies["refresh_token"]
-
-    admin_email = unique_email("admin")
-    # Logs in as admin on the same shared client, replacing the cookie jar,
-    # mirroring a real second browser/session rather than the target's tab.
-    await create_admin(client, created_emails, admin_email)
-
-    admin_update_resp = await client.put(
-        f"/users/{target_email}", json={"password": "NewStrongPass456!"}
-    )
-    assert admin_update_resp.status_code == 200
-
-    # Explicitly send the target's now-revoked cookie, since the jar
-    # currently holds the admin's session.
-    logout_resp = await post_with_refresh_cookie(client, "/auth/logout", target_refresh_token)
-
-    assert logout_resp.status_code == 200
-    # The response's Set-Cookie deletes "refresh_token" at path=/auth no
-    # matter whose value the jar holds under that (name, path) key, so this
-    # also proves the admin's own live cookie doesn't survive the target's
-    # logout call.
-    assert not any(cookie.name == "refresh_token" for cookie in client.cookies.jar)
-
-
-@pytest.mark.asyncio
-async def test_management_password_change_rejects_same_password(client, created_emails):
-    admin_email = unique_email("admin")
-    target_email = unique_email("target")
-    await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
-
-    resp = await client.put(f"/users/{target_email}", json={"password": PASSWORD})
-
-    assert resp.status_code == 400
-    assert "different from the current password" in resp.json()["detail"].lower()
-
-
-@pytest.mark.asyncio
-async def test_management_password_change_does_not_require_admins_current_password(client, created_emails):
-    # PUT /users/{email} reuses UserUpdate, but the current-password check
-    # only applies to the self-service route (update_my_profile). An admin
-    # is authorized by their own users:update_any permission, not by
-    # proving the target's old password.
-    admin_email = unique_email("admin")
-    target_email = unique_email("target")
-    await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
-
-    resp = await client.put(f"/users/{target_email}", json={"password": "AdminSetPass456!"})
-
-    assert resp.status_code == 200
-
-
-@pytest.mark.asyncio
-async def test_management_password_change_revokes_targets_existing_sessions(client, created_emails):
-    admin_email = unique_email("admin")
-    target_email = unique_email("target")
-    target_login_resp = await create_verified_user(client, created_emails, target_email)
-    target_refresh_token = target_login_resp.cookies["refresh_token"]
-
-    await create_admin(client, created_emails, admin_email)  # overwrites the client's cookie jar
-
-    update_resp = await client.put(
-        f"/users/{target_email}", json={"password": "NewStrongPass456!"}
-    )
-    assert update_resp.status_code == 200
-
+    # (now manager-owned) cookie jar, must be rejected.
     refresh_resp = await post_with_refresh_cookie(client, "/auth/refresh/", target_refresh_token)
     assert refresh_resp.status_code == 401
 
@@ -207,10 +123,10 @@ async def test_management_without_purge_permission_cannot_purge(client, created_
     # users:delete_any is granted only by system_superuser. user_management
     # (which includes users:deactivate_any) does not include it: hard delete is
     # a deliberately separate, more sensitive action.
-    admin_email = unique_email("admin")
+    manager_email = unique_email("manager")
     target_email = unique_email("target")
     await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
+    await create_user_manager(client, created_emails, manager_email)
 
     resp = await client.delete(f"/users/{target_email}/purge")
     assert resp.status_code == 403
@@ -257,10 +173,10 @@ async def test_purge_holder_cannot_purge_their_own_account(client, created_email
 
 @pytest.mark.asyncio
 async def test_management_cannot_purge_system_user(client, created_emails):
-    admin_email = unique_email("admin")
+    manager_email = unique_email("manager")
     system_email = unique_email("system")
     await create_system_user(client, created_emails, system_email)
-    await create_admin(client, created_emails, admin_email)
+    await create_user_manager(client, created_emails, manager_email)
 
     resp = await client.delete(f"/users/{system_email}/purge")
     assert resp.status_code == 403
@@ -309,10 +225,10 @@ async def test_management_without_reactivate_permission_cannot_reactivate(client
     # users:reactivate is granted only by system_superuser, same tier as
     # users:delete_any: restoring access is more sensitive than day-to-day user
     # administration.
-    admin_email = unique_email("admin")
+    manager_email = unique_email("manager")
     target_email = unique_email("target")
     await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
+    await create_user_manager(client, created_emails, manager_email)
 
     delete_resp = await client.delete(f"/users/{target_email}")
     assert delete_resp.status_code == 200

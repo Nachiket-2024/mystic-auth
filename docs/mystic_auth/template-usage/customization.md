@@ -68,9 +68,10 @@ class AppSettings(BaseSettings):
 
 Add the value only to the matching app env files, for example
 `env/app/.env.dev` and `env/app/.env.prod`. The template env files are not the
-place for product-specific settings. In code, import `app_settings` from
-`backend.app.core.settings` in host-run tests and `app.core.settings` in the
-container, or expose the value through your own app module.
+place for product-specific settings. Inside `backend/app/`, import it
+relatively (for example `from ..core.settings import app_settings` from a
+feature package): that works both in the container and in host-run tests, where
+`app.core` does not resolve. Tests import `backend.app.core.settings`.
 
 ### 3. Protect the route through PBAC
 

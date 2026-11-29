@@ -1,4 +1,4 @@
-# Unit coverage for AuthorizationService._get_effective_policies: a direct
+# Unit coverage for AuthorizationService.get_effective_policies: a direct
 # UserPermission grant must be normalized into a transient, single-action
 # Policy-shaped object and combined with the user's real assigned policies
 # before evaluation (this lets it reuse PolicyEvaluationEngine unchanged
@@ -101,7 +101,7 @@ async def test_a_direct_grant_and_a_policy_both_contribute_to_the_same_decision(
 
 @pytest.mark.asyncio
 async def test_authorize_batch_combines_direct_grants_with_policies_for_every_check(mocker):
-    """authorize_batch shares the same _get_effective_policies helper as
+    """authorize_batch shares the same get_effective_policies helper as
     authorize_detailed: a direct grant must be visible to every check in the
     batch, fetched once, not per-check."""
     mocker.patch(f"{MODULE}.policy_repository.get_active_policies_for_user", new_callable=AsyncMock, return_value=[])

@@ -3,6 +3,8 @@ import json
 import traceback
 from collections.abc import AsyncIterator
 
+import anyio
+
 from ..audit_log.audit_log_service import SESSION_EVENT_CONNECTION_LIMIT_EXCEEDED
 from ..auth.token_logic.jwt_service import jwt_service
 from ..core.settings import settings
@@ -248,10 +250,14 @@ async def session_event_stream(
     except Exception:
         logger.warning("Session event stream for %s ended unexpectedly:\n%s", email, traceback.format_exc())
     finally:
-        await pubsub.unsubscribe(channel)
-        await pubsub.aclose()
-        # The generator owns the lease whether it acquired it itself or was
-        # handed one by the route: the route only reserves the slot and has no
-        # later hook that runs when the client goes away.
-        if lease_token is not None:
-            await release_session_event_lease(email, client_ip, lease_token)
+        # A disconnect arrives as an anyio cancel scope, which would cancel the
+        # first await here too. Shield the cleanup so the slot is really freed.
+        with anyio.CancelScope(shield=True):
+            # The generator owns the lease whether it acquired it itself or was
+            # handed one by the route: the route only reserves the slot and has
+            # no later hook that runs when the client goes away. Released first
+            # so a pub/sub cleanup error cannot leave the slot held.
+            if lease_token is not None:
+                await release_session_event_lease(email, client_ip, lease_token)
+            await pubsub.unsubscribe(channel)
+            await pubsub.aclose()

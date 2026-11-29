@@ -130,8 +130,9 @@ for f in "${FILES[@]}"; do
 
   for key in "${KEY_ORDER[@]}"; do
     if grep -q "^${key}=" "$tmp"; then
-      awk -v key="$key" -v val="${ASSIGNMENTS[$key]}" '
-        BEGIN { pattern = "^" key "=" }
+      # ENVIRON, not -v: awk -v would rewrite backslashes inside the value.
+      key="$key" val="${ASSIGNMENTS[$key]}" awk '
+        BEGIN { key = ENVIRON["key"]; val = ENVIRON["val"]; pattern = "^" key "=" }
         $0 ~ pattern { print key "=" val; next }
         { print }
       ' "$tmp" > "${tmp}.next"

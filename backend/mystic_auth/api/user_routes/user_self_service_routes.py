@@ -1,18 +1,15 @@
 from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...auth.passkeys.passkey_step_up_handler import passkey_step_up_handler
 from ...auth.password_logic.password_service import password_service
-from ...auth.refresh_token_logic.refresh_token_service import refresh_token_service
 from ...auth.security.rate_limiting.rate_limiter_service import rate_limiter_service
 from ...auth.token_logic.jwt_service import jwt_service
 from ...auth.token_logic.token_cookie_handler import token_cookie_handler
-from ...auth.token_logic.token_schema import TokenPairResponseSchema
-from ...auth.token_logic.token_version_store import TokenVersionUnavailableError
 from ...authorization.dependencies.authorization_dependency import require_authorization
 from ...authorization.permissions import Permission
 from ...core.errors import AppError
 from ...database.connection import database
-from ...logging.logging_config import get_logger
 from ...user.user_crud_collector import user_crud
 from ...user.user_crud_modules.user_update_payload_preparation import prepare_update_data
 
@@ -21,14 +18,12 @@ from ...user.user_crud_modules.user_update_payload_preparation import prepare_up
 # import comment: it's metadata, not a caller-authorization decision.
 from ...user.user_model import UserRole
 from ...user.user_schema import UserRead, UserSelfDeleteRequest, UserSelfUpdateResponse, UserUpdate
+from ...user.user_self_update_service import apply_self_update
 from ...user_lifecycle.account_deletion_confirm_handler import account_deletion_confirm_handler
 from ...user_lifecycle.account_deletion_confirm_schema import AccountDeleteConfirmSchema
 from ...user_lifecycle.account_deletion_service import account_deletion_service
 from ...user_lifecycle.user_self_deletion_service import finalize_self_deletion
-from ...user_session.session_service import session_service
 from ..get_or_404.get_or_404 import get_or_404
-
-logger = get_logger(__name__)
 
 # Self-service endpoints only (acting on current_user, never a
 # path-parameterized user_email), so this router is never gated by anything
@@ -53,6 +48,7 @@ async def get_my_profile(
 @router.put("/me", response_model=UserSelfUpdateResponse)
 async def update_my_profile(
     update_data: UserUpdate,
+    request: Request,
     response: Response,
     current_user: dict = Depends(require_authorization(Permission.USERS_UPDATE_OWN.value, _RESOURCE_TYPE)),
     db: AsyncSession = Depends(database.get_session),
@@ -65,16 +61,15 @@ async def update_my_profile(
     # permanently lock the legitimate owner out by just setting a new
     # password: no proof of the old one required. Skipped for an
     # OAuth-only account (hashed_password is None) setting a password for
-    # the first time, since there's nothing yet to confirm against.
+    # the first time, since there's nothing yet to confirm against; that
+    # needs the passkey step-up instead (a recent login, a passkey or
+    # Google), or the new password could be used to pass the step-up.
+    if update_data.password is not None and user.hashed_password is None:
+        await passkey_step_up_handler.require_step_up(email, access_token, db)
     if update_data.password is not None and user.hashed_password is not None:
-        if not update_data.current_password or not await password_service.verify_password(
-            update_data.current_password, user.hashed_password
-        ):
-            raise AppError(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                code="CURRENT_PASSWORD_INCORRECT",
-                detail="Current password is incorrect",
-            )
+        await passkey_step_up_handler.verify_current_password(
+            user, update_data.current_password, "change_password", request, db
+        )
         # Match password reset behavior: no-op password changes should not
         # succeed or revoke sessions.
         if await password_service.verify_password(update_data.password, user.hashed_password):
@@ -85,47 +80,10 @@ async def update_my_profile(
             )
 
     prepared_data = await prepare_update_data(update_data)
-    updated_user = await user_crud.update(db_obj=user, update_data=prepared_data, db=db)
-
-    # Password changes revoke other sessions since old credentials may be
-    # compromised, keeping the current chain (it supplied the password) and
-    # reissuing tokens so it survives the account-version bump.
-    #
-    # sessions_revoked stays None unless a revoke was attempted below: the
-    # password write always succeeds regardless, since blocking it on an
-    # unrelated Postgres outage would be worse. False (not raising) lets the
-    # caller know, rather than sessions silently staying valid.
-    sessions_revoked = None
-    if "hashed_password" in prepared_data:
-        sessions_revoked = True
-        current_payload = await jwt_service.decode_payload(access_token) if access_token else None
-        chain_id = current_payload.get("chain") if current_payload else None
-
-        try:
-            if chain_id:
-                await refresh_token_service.revoke_all_tokens_for_user_except_chain(email, chain_id, db)
-            else:
-                # Authorization should already have read this cookie. If the
-                # chain is still unavailable, revoke the whole account instead.
-                await refresh_token_service.revoke_all_tokens_for_user(email, db)
-        except TokenVersionUnavailableError:
-            sessions_revoked = False
-            logger.error("Could not confirm other-session revocation on password change for %s", email)
-
-        if chain_id:
-            new_access_token = await jwt_service.create_access_token(email, chain_id)
-            new_refresh_token = await jwt_service.create_refresh_token(email, chain_id)
-            token_cookie_handler.set_tokens_in_cookies(
-                response,
-                TokenPairResponseSchema(access_token=new_access_token, refresh_token=new_refresh_token),
-            )
-
-            # Keep Manage Sessions in sync without changing create_refresh_token's API.
-            new_refresh_payload = await jwt_service.decode_payload(new_refresh_token)
-            if new_refresh_payload and new_refresh_payload.get("jti") and new_refresh_payload.get("exp"):
-                await session_service.rotate_session_by_chain(
-                    db, chain_id, new_refresh_payload["jti"], new_refresh_payload["exp"], email=email
-                )
+    payload = await jwt_service.decode_payload(access_token) if access_token else None
+    updated_user, sessions_revoked = await apply_self_update(
+        user, prepared_data, payload.get("chain") if payload else None, request, response, db
+    )
 
     response_payload = UserSelfUpdateResponse.model_validate(updated_user)
     response_payload.sessions_revoked = sessions_revoked
@@ -169,14 +127,9 @@ async def delete_my_account(
         # cookies is actually the account owner, same rationale (and same
         # reused hashing call) as the current-password gate on a
         # self-service password change above.
-        if not delete_request.current_password or not await password_service.verify_password(
-            delete_request.current_password, user.hashed_password
-        ):
-            raise AppError(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                code="CURRENT_PASSWORD_INCORRECT",
-                detail="Current password is incorrect",
-            )
+        await passkey_step_up_handler.verify_current_password(
+            user, delete_request.current_password, "delete_account", request, db
+        )
 
         await finalize_self_deletion(user, db, request=request)
 

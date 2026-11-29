@@ -8,7 +8,7 @@ container entrypoints, one-shot seed commands, or local helper scripts.
 
 | Variable | Modes | Actual use |
 |---|---|---|
-| `APP_DB_PASSWORD` | all env examples | Read by Alembic migration `b1e6a9f3c7d2_add_least_privilege_app_role.py` to create or update the least-privilege app role used by `APP_DATABASE_URL`. |
+| `APP_DB_PASSWORD` | all env examples | Read by the baseline migration to create or update the least-privilege app role used by `APP_DATABASE_URL`. |
 | `VALKEY_PASSWORD` | all env examples | Required by production-shaped Compose modes; a startup wrapper writes it to a mode-0600 config under tmpfs before starting Valkey, so it never appears in the server process arguments. `setup-env` embeds the same generated value in `VALKEY_URL`. See [Valkey authentication](../security/hardening-infra.md#valkey-authentication). |
 | `BUGSINK_SECRET_KEY` | all env examples | Django secret key for Bugsink. Must be a real long value or Bugsink fails its deploy checks and crash-loops. |
 | `BUGSINK_SUPERUSER_EMAIL` | all env examples | Bugsink admin username/email and the switch that lets the backend watch for a late seeded DSN in dev/local stacks. |

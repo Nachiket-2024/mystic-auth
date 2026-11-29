@@ -1,4 +1,3 @@
-import asyncio
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -34,9 +33,8 @@ async def get_user_stats(
     db: AsyncSession = Depends(database.get_session),
 ):
     """Same permission as the list itself (users:list_all): this is purely
-    a different view of that same data, not a separate resource. Four
-    independent counts, run concurrently rather than one query each awaited
-    in turn.
+    a different view of that same data, not a separate resource. The counts
+    run in turn: one AsyncSession must not run queries concurrently.
 
     Counts status="deleted" (deleted_at IS NOT NULL), not "inactive":
     deactivating a user sets is_active=False and deleted_at=now together, in
@@ -45,12 +43,10 @@ async def get_user_stats(
     would always return 0. UserStatsRead's `inactive` field name is kept for
     now since it's a public API contract; it holds the deactivated-user count.
     """
-    total, verified, unverified, inactive = await asyncio.gather(
-        user_crud.count(db),
-        user_crud.count(db, is_verified=True),
-        user_crud.count(db, is_verified=False),
-        user_crud.count(db, status="deleted"),
-    )
+    total = await user_crud.count(db)
+    verified = await user_crud.count(db, is_verified=True)
+    unverified = await user_crud.count(db, is_verified=False)
+    inactive = await user_crud.count(db, status="deleted")
     return UserStatsRead(total=total, verified=verified, unverified=unverified, inactive=inactive)
 
 
@@ -94,8 +90,7 @@ async def list_all_users(
     await require_policy_visibility_for_access_filters(request, current_user, db, policy, permission, permission_source)
 
     # A custom range takes over from the bucket entirely once either bound is
-    # set
-    # doesn't fit" behavior.
+    # set.
     effective_last_login = None if (last_login_from or last_login_to) else last_login
 
     # X-Total-Count (not part of the response body, response_model stays

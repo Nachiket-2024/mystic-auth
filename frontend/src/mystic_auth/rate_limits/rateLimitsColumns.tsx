@@ -23,10 +23,8 @@ interface BuildRateLimitsColumnsParams {
  * buildUsersColumns: the Reset action needs the page's confirm-dialog state
  * and in-flight mutation.
  *
- * Every data column is sortable, but unlike audit_log this is a client-side
- * sort over only the loaded page (see RateLimitsPage.tsx): the backend is a
- * Valkey SCAN cursor, not a SQL table, so sorting the whole live keyspace
- * would mean materializing it, which list_active_limits avoids. */
+ * Every data column is sortable. The server sorts its bounded snapshot of the
+ * keyspace before slicing out a page (see rateLimitsQueries.ts). */
 export function buildRateLimitsColumns({
     t,
     language,

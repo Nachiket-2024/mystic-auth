@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import hmac
 import logging
@@ -36,7 +37,7 @@ class PiiRedactionFilter(logging.Filter):
         digest = hmac.new(settings.SECRET_KEY.encode("utf-8"), normalized, hashlib.sha256).hexdigest()[:16]
         return f"<email:{digest}>"
 
-    def filter(self, record: logging.LogRecord) -> bool:
+    def filter(self, record: logging.LogRecord) -> bool | logging.LogRecord:
         message = record.getMessage()
         redacted = self._EMAIL_RE.sub(self._fingerprint, message)
         # One event stays one line: a CR/LF inside user-supplied text could
@@ -47,7 +48,18 @@ class PiiRedactionFilter(logging.Filter):
             # args again after this filter has run.
             record.msg = redacted
             record.args = ()
-        return True
+        if not (record.exc_info or record.exc_text):
+            return True
+        # Tracebacks are formatted after filters run and can quote an address
+        # (e.g. a database constraint error), so render and redact them here.
+        # A copy, so other consumers of the record keep the live exception.
+        trace = record.exc_text or ""
+        if not trace and record.exc_info:
+            trace = logging.Formatter().formatException(record.exc_info)
+        safe_record = copy.copy(record)
+        safe_record.exc_info = None
+        safe_record.exc_text = self._EMAIL_RE.sub(self._fingerprint, trace)
+        return safe_record
 
 
 def disable_uvicorn_access_logger() -> None:
@@ -222,6 +234,7 @@ def get_startup_logger(name: str = "startup") -> logging.Logger:
         stream_handler = logging.StreamHandler()
         stream_handler.setLevel(logging.INFO)
         stream_handler.setFormatter(stream_formatter)
+        stream_handler.addFilter(PiiRedactionFilter())
 
         logger.addHandler(stream_handler)
 

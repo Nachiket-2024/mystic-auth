@@ -89,7 +89,7 @@ const LoginPage: React.FC = () => {
                         </AuthInlineLink>
                     </p>
 
-                    {/* Same terms footnote as SignupForm's: login accepts the current
+                    {/* Same terms footnote as SignupPage's: login accepts the current
                         terms too, and this is the only place a visitor who isn't
                         signing up can reach either document. */}
                     <p className="text-sm text-fg-muted border-t border-border-default pt-3 w-full">

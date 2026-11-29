@@ -173,7 +173,7 @@ describe('PoliciesPage: list and form', () => {
     expect(mock.history.post.length).toBe(0);
   });
 
-  it('shows the invalid-JSON error live as the admin types, before submitting', async () => {
+  it('shows the invalid-JSON error live as the management types, before submitting', async () => {
     seed(['policies:read', 'policies:create']);
     mock.onGet('/authorization/policies').reply(200, []);
     mock.onGet('/authorization/permissions/catalog').reply(200, PERMISSION_CATALOG);
@@ -246,5 +246,22 @@ describe('PoliciesPage: list and form', () => {
 
     await waitFor(() => expect(mock.history.put.length).toBe(1));
     expect(JSON.parse(mock.history.put[0].data)).toMatchObject({ description: 'Updated description' });
+  });
+
+  it('sends conditions: null when an edit removes them', async () => {
+    seed(['policies:read', 'policies:update']);
+    mock.onGet('/authorization/policies').reply(200, [{ ...SAMPLE_POLICIES[0], conditions: { self_only: true } }]);
+    mock.onGet('/authorization/permissions/catalog').reply(200, PERMISSION_CATALOG);
+    mock.onPut('/authorization/policies/report_viewer').reply(200, SAMPLE_POLICIES[0]);
+
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('checkbox', { name: /conditions/i }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(mock.history.put.length).toBe(1));
+    expect(JSON.parse(mock.history.put[0].data)).toHaveProperty('conditions', null);
   });
 });

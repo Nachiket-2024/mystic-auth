@@ -64,7 +64,7 @@ async def create_unconditioned_policy():
         if existing:
             print(
                 f"\n Policy '{policy_name}' already exists with actions {existing.actions} : "
-                "no changes made. Edit it via PUT /authorization/policies/{id} or the /policies UI instead."
+                "no changes made. Edit it via PUT /authorization/policies/{name} or the /policies UI instead."
             )
             logger.info("Unconditioned policy creation skipped, already exists: %s", policy_name)
             return

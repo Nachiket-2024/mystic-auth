@@ -11,6 +11,7 @@
     "memberSince": "Member since",
     "previousLogin": "Previous login",
     "noPreviousLogin": "None before this one",
+    "previousLoginRateLimited": "Try again in a minute",
     "activeSession": "Active session",
     "activeSessions": "Active sessions",
     "goToActiveSessions_one": "{{count}} active session, go to the sessions list",

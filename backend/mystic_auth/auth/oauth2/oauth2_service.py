@@ -124,7 +124,11 @@ class OAuth2Service:
         except ValueError:
             return None
         if isinstance(data, dict) and isinstance(data.get("chain"), str) and isinstance(data.get("email"), str):
-            return {"chain": data["chain"], "email": data["email"]}
+            tab = "password" if data.get("tab") == "password" else "passkeys"
+            context = {"chain": data["chain"], "email": data["email"], "tab": tab}
+            if isinstance(data.get("password_hash"), str):
+                context["password_hash"] = data["password_hash"]
+            return context
         return None
 
     @staticmethod
@@ -229,7 +233,9 @@ class OAuth2Service:
                 return None
 
             email: str = normalize_email(raw_email)
-            name = user_info.get("name", "Unknown")
+            # Held to the same limits as a signup name: UserRead enforces them,
+            # so one longer or blank name would break every list containing it.
+            name = str(user_info.get("name") or "").strip()[:100].strip() or "Unknown"
 
             user = await user_crud.get_by_email(email, db)
 

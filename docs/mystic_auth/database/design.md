@@ -128,7 +128,7 @@ Many-to-many join between `users` and `policies`: **the only thing that actually
 
 ### `policy_history`
 
-Append-only change log for `policies`: every create/update/delete/rollback writes a row capturing the new definition and which fields changed. See [../authorization/writing-testing-policies.md](../authorization/writing-testing-policies.md). Columns: `policy_name` (the durable lookup key, which survives the policy row being deleted), `change_type`, `new_definition` (`jsonb`), `changed_fields` (`text[]`) and `changed_by`. Not a foreign-key target from anywhere; purely a forward-append audit trail.
+Append-only change log for `policies`: every create/update/delete/rollback writes a row capturing the new definition and which fields changed. See [../authorization/writing-testing-policies.md](../authorization/writing-testing-policies.md). Columns: `policy_name` (the durable lookup key, which survives the policy row being deleted), `change_type`, `previous_definition` and `new_definition` (`jsonb`), `changed_fields` (`text[]`), `changed_by` and `change_reason`. Not a foreign-key target from anywhere; purely a forward-append audit trail.
 
 ---
 
@@ -185,6 +185,12 @@ may cache a value, but token checks read PostgreSQL as the authority. See
 `backend/mystic_auth/auth/token_logic/` and
 [Session Management](../authentication/session-management/README.md).
 
+| Column | Type | Notes |
+|---|---|---|
+| `key` | string(512), PK | Versioned account or session-chain scope; v2 account identity is a keyed HMAC. Legacy raw-email keys are removed by the migration command. |
+| `version` | bigint | Monotonically incremented version; defaults to `0`. |
+| `updated_at` | timestamp with time zone | Updated with each successful increment. |
+
 ---
 
 ### `passkey_credentials` and `passkey_challenges`
@@ -206,11 +212,7 @@ See [Passkeys](../authentication/passkeys.md) and
 | `passkey_credentials` | `id` PK, `user_id` FK, `credential_id` unique | Public credential material and user-managed label. |
 | `passkey_challenges` | `challenge` PK, nullable `user_id` FK | Ceremony purpose, expiry, and consumption timestamp. |
 
-| Column | Type | Notes |
-|---|---|---|
-| `key` | string(512), PK | Versioned account or session-chain scope; v2 account identity is a keyed HMAC. Legacy raw-email keys are removed by the migration command. |
-| `version` | bigint | Monotonically incremented version; defaults to `0`. |
-| `updated_at` | timestamp with time zone | Updated with each successful increment. |
+---
 
 ### `consumed_refresh_tokens`
 
@@ -278,8 +280,8 @@ Three operations, two permissions, deliberately separate:
 
 | Operation | Endpoint | Permission | Reversible? |
 |---|---|---|---|
-| Soft delete (admin) | `DELETE /users/{email}` | `users:deactivate_any` | Yes, via reactivate |
-| Soft delete (self-service) | `DELETE /users/me` | `users:update_own` + current password | Yes, via reactivate (admin-only) |
+| Soft delete (managing another account) | `DELETE /users/{email}` | `users:deactivate_any` | Yes, via reactivate |
+| Soft delete (self-service) | `DELETE /users/me` | `users:update_own` + current password | Yes, via reactivate (`users:reactivate`) |
 | Reactivate | `PATCH /users/{email}/reactivate` | `users:reactivate` | N/A |
 | Purge (hard delete, manual) | `DELETE /users/{email}/purge` | `users:delete_any` | **No** |
 | Purge (hard delete, automatic) | daily `procrastinate_tasks/account_purge_tasks.py` job | N/A (system-initiated) | **No** |
@@ -290,7 +292,7 @@ Three operations, two permissions, deliberately separate:
 
 ---
 
-**Purge** (`DELETE /users/{email}/purge`, or the daily automatic job below) permanently removes the row. `user_policies` rows cascade-delete automatically (`ON DELETE CASCADE`). The historical `authorization_audit_log` and `security_audit_log` rows are left exactly as written - account-identifying email, IP, user-agent, and authorization context all remain, never stripped or anonymized, since account deletion must never double as a way to erase an account's own audit trail (see [Security Decisions: Infrastructure](../security/decisions-infra.md#account-deletion-never-anonymizes-the-audit-trail)). The `account_purged` event itself is written before the row is deleted, making the purge reviewable. The manual route is gated by `users:delete_any`, a distinct and more sensitive permission from `users:deactivate_any`, granted only by the seeded `system_superuser` policy, never `user_management`. An admin who can delete accounts day-to-day cannot irreversibly destroy one. Both the manual route and the automatic job call the same `purge_user_account()` (`backend/mystic_auth/user_lifecycle/user_purge_service.py`) so the revoke → audit → delete sequence can never drift between the two call sites.
+**Purge** (`DELETE /users/{email}/purge`, or the daily automatic job below) permanently removes the row. `user_policies` rows cascade-delete automatically (`ON DELETE CASCADE`). The historical `authorization_audit_log` and `security_audit_log` rows are left exactly as written - account-identifying email, IP, user-agent, and authorization context all remain, never stripped or anonymized, since account deletion must never double as a way to erase an account's own audit trail (see [Security Decisions: Infrastructure](../security/decisions-infra.md#account-deletion-never-anonymizes-the-audit-trail)). The `account_purged` event itself is written before the row is deleted, making the purge reviewable. The manual route is gated by `users:delete_any`, a distinct and more sensitive permission from `users:deactivate_any`, granted only by the seeded `system_superuser` policy, never `user_management`. A caller who can delete accounts day-to-day cannot irreversibly destroy one. Both the manual route and the automatic job call the same `purge_user_account()` (`backend/mystic_auth/user_lifecycle/user_purge_service.py`) so the revoke → audit → delete sequence can never drift between the two call sites.
 
 ---
 
@@ -298,15 +300,17 @@ Both soft-delete and purge write a security audit event *before or as part of* t
 
 ---
 
-The system account (`role=UserRole.system`) is excluded from all lifecycle operations, including self-service delete, via the same target-account guard already used for its other admin-route protections (see `backend/mystic_auth/api/user_routes/user_lifecycle_routes.py`, `user_self_service_routes.py`, and `user_management_update_routes.py`). The admin delete and purge routes also reject the caller's own account: the frontend disables those actions against your own row, but the backend enforces it independently, since a sole admin deleting or purging themselves through the *admin* route would be an unrecoverable lockout. Self-service delete has no such guard, since acting on your own account is the entire point of `DELETE /users/me`; it instead requires re-submitting the current password (verified via the same `password_service.verify_password` call the self-service password-change flow uses) so a hijacked session cookie alone isn't enough to delete the account.
+The system account (`role=UserRole.system`) is excluded from all lifecycle operations, including self-service delete, via the same target-account guard already used for its other management-route protections (see `backend/mystic_auth/api/user_routes/user_lifecycle_routes.py`, `user_self_service_routes.py`, and `user_management_update_routes.py`). The management delete and purge routes also reject the caller's own account: the frontend disables those actions against your own row, but the backend enforces it independently, since the only person who can reverse it deleting or purging themselves through the *management* route would be an unrecoverable lockout. Self-service delete has no such guard, since acting on your own account is the entire point of `DELETE /users/me`; it instead requires re-submitting the current password (verified via the same `password_service.verify_password` call the self-service password-change flow uses) so a hijacked session cookie alone isn't enough to delete the account.
 
 ---
 
-**Self-service delete** (`DELETE /users/me`, `user_self_service_routes.py::delete_my_account`) is soft-delete only: it never purges synchronously. It writes `account_deleted_self` (distinct from admin-initiated `account_deleted`) so the audit log distinguishes the two at a glance. A soft-deleted account (self- or admin-initiated) isn't kept forever: the automatic purge job (`procrastinate_tasks/account_purge_tasks.py`, registered via `@app.periodic(cron="0 3 * * *")` and deferred automatically by the Procrastinate worker's own internal periodic-task deferrer, no separate scheduler process involved) queries `user_lifecycle_crud.py::get_deleted_before(cutoff)` for every account whose `deleted_at` predates `now - settings.ACCOUNT_PURGE_GRACE_DAYS` (default 30 days) and purges each one. This is what gives self-service deletion an actual recovery window (the account can only be restored by an admin's `PATCH /users/{email}/reactivate` during the grace period) instead of either purging immediately (no recovery at all) or accumulating soft-deleted rows forever.
+**Self-service delete** (`DELETE /users/me`, `user_self_service_routes.py::delete_my_account`) is soft-delete only: it never purges synchronously. It writes `account_deleted_self` (distinct from `account_deleted` by another account) so the audit log distinguishes the two at a glance. A soft-deleted account (self-initiated or by another account) isn't kept forever: the automatic purge job (`procrastinate_tasks/account_purge_tasks.py`, registered via `@app.periodic(cron="0 3 * * *")` and deferred automatically by the Procrastinate worker's own internal periodic-task deferrer, no separate scheduler process involved) queries `user_lifecycle_crud.py::get_deleted_before(cutoff)` for every account whose `deleted_at` predates `now - settings.ACCOUNT_PURGE_GRACE_DAYS` (default 30 days) and purges each one. This is what gives self-service deletion an actual recovery window (the account can only be restored through `PATCH /users/{email}/reactivate` during the grace period, which needs `users:reactivate`) instead of either purging immediately (no recovery at all) or accumulating soft-deleted rows forever.
 
 ---
 
 ## Migrations
+
+The history starts at one [baseline migration](migration-baseline.md); each later change is its own revision on top of it.
 
 Every schema change is an Alembic migration under `backend/alembic/versions/`, applied via the dedicated one-shot `alembic` service (`alembic upgrade head`). In the production-style Compose files, `backend` and `procrastinate_worker` wait for it to complete before starting (`depends_on: ... condition: service_completed_successfully`); the dev `docker-compose.dev.yml` runs the `alembic` service alongside the others without gating startup on it. Data-only migrations (e.g. granting a new permission to a seeded policy, backfilling a default role) follow the same process as schema migrations; see [../authorization/adding-permissions.md](../authorization/adding-permissions.md) for the exact pattern.
 
@@ -314,7 +318,7 @@ Every schema change is an Alembic migration under `backend/alembic/versions/`, a
 
 ## Database roles
 
-Two Postgres roles, not one, since migration `b1e6a9f3c7d2_add_least_privilege_app_role.py`:
+Two Postgres roles, not one. The [baseline migration](migration-baseline.md) creates the second:
 
 ```mermaid
 %%{init: {"flowchart": {"fontSize": 18}, "themeVariables": {"lineColor": "#334155"}} }%%
@@ -332,6 +336,6 @@ flowchart LR
 - **`DATABASE_URL`** (the `postgres` superuser) is what `alembic upgrade head` runs as. Migrations need to create/alter tables and, for this one migration, create and grant the other role - that requires superuser or equivalent, so this role stays superuser rather than being narrowed.
 - **`APP_DATABASE_URL`** (`mystic_auth_app`) is what the request-serving backend and the Procrastinate worker's task bodies connect as (`database/connection.py`: `settings.APP_DATABASE_URL or settings.DATABASE_URL`). It can read/write every application table but cannot run DDL, create roles, or touch other databases on the same Postgres server. Optional and backward-compatible: an unset `APP_DATABASE_URL` falls back to `DATABASE_URL` everywhere, so existing deployments are unaffected until they opt in.
 
-This is deliberately *not* Row-Level Security. The app is single-tenant (no `tenant_id`/`org_id` anywhere) and every authorization decision - including admin overrides - is already fully enforced in Python by the PBAC engine (see [../authorization/architecture/README.md](../authorization/architecture/README.md)) against already-fetched rows, not via SQL predicates. Re-deriving that logic as per-row Postgres policies would duplicate business logic in two places and risk drift, and without a real per-row ownership column to filter on, a row policy would just degenerate into `USING (true)` - no different from a plain table grant, but with the added footgun that a *future* table added without remembering to enable RLS on it is silently wide open rather than protected. What the role split buys instead: a compromised dependency, a bad ad hoc script, or a leaked runtime credential reusing the app's live DB connection can still read/write application data (that's unavoidable - the app needs that access to function), but can no longer drop/alter the schema, create a new role, or read another role's credentials. See [Security Decisions: Infrastructure](../security/decisions-infra.md#least-privilege-app-db-role-instead-of-running-as-postgres-superuser) for the full writeup, including what this does and does not protect against.
+This is deliberately *not* Row-Level Security. The app is single-tenant (no `tenant_id`/`org_id` anywhere) and every authorization decision - including management overrides - is already fully enforced in Python by the PBAC engine (see [../authorization/architecture/README.md](../authorization/architecture/README.md)) against already-fetched rows, not via SQL predicates. Re-deriving that logic as per-row Postgres policies would duplicate business logic in two places and risk drift, and without a real per-row ownership column to filter on, a row policy would just degenerate into `USING (true)` - no different from a plain table grant, but with the added footgun that a *future* table added without remembering to enable RLS on it is silently wide open rather than protected. What the role split buys instead: a compromised dependency, a bad ad hoc script, or a leaked runtime credential reusing the app's live DB connection can still read/write application data (that's unavoidable - the app needs that access to function), but can no longer drop/alter the schema, create a new role, or read another role's credentials. See [Security Decisions: Infrastructure](../security/decisions-infra.md#least-privilege-app-db-role-instead-of-running-as-postgres-superuser) for the full writeup, including what this does and does not protect against.
 
 ---

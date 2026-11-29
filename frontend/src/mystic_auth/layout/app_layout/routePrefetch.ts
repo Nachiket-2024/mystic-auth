@@ -15,6 +15,8 @@ const ROUTE_PREFETCH: Record<string, () => Promise<unknown>> = {
     "/dashboard": () => import("../../dashboard/DashboardPage"),
     "/users": () => import("../../users/UsersPage"),
     "/policies": () => import("../../policies/PoliciesPage"),
+    "/permissions": () => import("../../permissions/PermissionsPage"),
+    "/rate-limits": () => import("../../rate_limits/RateLimitsPage"),
     "/audit-log": () => import("../../audit_log/AuditLogPage"),
     "/account-settings": () => import("../../account_settings/AccountSettingsPage"),
 };

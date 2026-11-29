@@ -5,6 +5,7 @@ from ....audit_log.audit_log_service import USER_ROLE_CHANGED
 from ....authorization.context.request_context_builder import build_authorization_context
 from ....authorization.dependencies.authorization_dependency import require_authorization
 from ....authorization.permissions import Permission
+from ....authorization.privilege_hierarchy import caller_covers_target
 from ....authorization.schemas.bulk_schema import BulkItemResult, BulkResponse, BulkRoleRequest, bulk_error, summarize
 from ....authorization.services.authorization_service import authorization_service
 from ....authorization.services.bulk_notification import log_and_notify_bulk_success
@@ -36,6 +37,7 @@ async def bulk_update_role(
     """
     users_by_email = await user_crud.get_by_emails([item.user_email for item in body.items], db)
     context = build_authorization_context(request)
+    covers_cache: dict = {}
 
     valid_items: list[tuple[User, UserRole]] = []
     error_results: list[BulkItemResult] = []
@@ -58,6 +60,18 @@ async def bulk_update_role(
         if item.user_email == current_user["email"]:
             error_results.append(bulk_error(item.user_email, item.role, "CANNOT_CHANGE_OWN_ROLE"))
             continue
+
+        # Same guard as PATCH /users/{email}/role (see privilege_hierarchy.py).
+        # Uses authorize() rather than the raising require(), so one refused
+        # target reports a per-item error instead of aborting the batch.
+        if not await caller_covers_target(current_user["email"], user.email, db, context=context, cache=covers_cache):
+            allowed = await authorization_service.authorize(
+                current_user["email"], Permission.USERS_MANAGE_PRIVILEGED.value, _RESOURCE_TYPE, db,
+                context=context,
+            )
+            if not allowed:
+                error_results.append(bulk_error(item.user_email, item.role, "INSUFFICIENT_PERMISSIONS"))
+                continue
 
         if role == UserRole.system:
             allowed = await authorization_service.authorize(

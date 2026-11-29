@@ -42,13 +42,9 @@ class Permission(str, enum.Enum):
     # from USERS_ASSIGN_ROLE; granting one does not imply the other.
     USERS_ASSIGN_SYSTEM_ROLE = "users:assign_system_role"
 
-    # Acting on an account that already holds the admin role. Separate from
-    # USERS_UPDATE_ANY / USERS_DEACTIVATE_ANY / USERS_DELETE_ANY /
-    # USERS_REACTIVATE / USERS_ASSIGN_ROLE, like USERS_ASSIGN_SYSTEM_ROLE is
-    # separate from USERS_ASSIGN_ROLE. Otherwise USERS_UPDATE_ANY alone could
-    # take over, demote, deactivate, purge or reactivate any admin. Still PBAC:
-    # the role is only resource metadata here, never the caller's authorization
-    # (see privilege_hierarchy.py).
+    # Acting on an account that has access the caller does not hold (see
+    # privilege_hierarchy.py). Separate from USERS_UPDATE_ANY and the other
+    # management actions, so none of them alone reaches a stronger account.
     USERS_MANAGE_PRIVILEGED = "users:manage_privileged"
 
     # Listing and revoking ANOTHER user's passkeys during incident response

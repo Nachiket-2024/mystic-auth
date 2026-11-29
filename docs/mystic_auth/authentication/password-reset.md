@@ -4,7 +4,7 @@
 *New to a term here? See the [Authentication & Sessions Glossary](../glossary/authentication.md).*
 
 Split out of [Authentication Flows](overview.md). Covers the "forgot password" self-service reset
-flow, plus the two places a password can otherwise change (self-service and a permission-protected account route), which share the
+flow, plus the other place a password can change (self-service), which shares the
 same session-revocation and current-password rules for the same reasons.
 
 ---
@@ -17,7 +17,7 @@ same session-revocation and current-password rules for the same reasons.
 | `backend/mystic_auth/auth/password_reset_request/`, `password_reset_confirm/` | Route-facing handlers for request/confirm |
 | `backend/mystic_auth/auth/password_logic/password_service.py` | `hash_password`, `verify_password`, `validate_password_strength` |
 | `backend/mystic_auth/api/auth_routes/auth_routes.py` | `POST /auth/password-reset/request`, `POST /auth/password-reset/confirm` |
-| `backend/mystic_auth/api/user_routes/user_self_service_routes.py`, `user_management_update_routes.py` | `PUT /users/me`, `PUT /users/{email}` (password change, not just reset) |
+| `backend/mystic_auth/api/user_routes/user_self_service_routes.py` | `PUT /users/me` (password change, not just reset) |
 
 ---
 
@@ -31,11 +31,11 @@ sequenceDiagram
     participant R as Valkey
     participant E as Email
     U->>API: POST /auth/password-reset/request { email }
-    API->>R: SET reset:{token} (single-use, TTL)
+    API->>R: SET password_reset:{jti} (single-use, TTL)
     API->>E: send reset link
     API-->>U: 200 generic response (always, either way)
     U->>API: POST /auth/password-reset/confirm { token, new_password }
-    API->>R: GETDEL reset:{token} (atomic, single-use)
+    API->>R: consume password_reset:{jti} if newest (atomic)
     alt token valid and password strong enough
         API->>API: hash new password, bump account_ver (revoke every session)
         API-->>U: 200
@@ -48,8 +48,8 @@ sequenceDiagram
 ```
 ---
 
-1. **Request** issues a scoped, Valkey-backed single-use token (`GETDEL` pattern, same as email
-   verification), emailed to the address. **Always** the same generic response whether or not the
+1. **Request** issues a scoped, Valkey-backed single-use token, emailed to the address. Only the
+   newest link for an account works. **Always** the same generic response whether or not the
    email is registered, closing the same enumeration gap as signup.
 2. **Confirm** atomically redeems the token, validates the new password's strength (the same rule
    signup enforces), rejects if it matches the current password, and, critically, **bumps
@@ -62,39 +62,38 @@ sequenceDiagram
 
 ---
 
-## Password change (self-service and permission-protected account route)
+## Password change
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["PUT /users/me or PUT /users/{email}"]) --> HasPwField{"Request includes\n a new password field?"}
+    Start(["PUT /users/me"]) --> HasPwField{"Request includes\n a new password field?"}
     HasPwField -- "no" --> Plain["Ordinary profile update\n no session side effects"]
-    HasPwField -- "yes" --> WhoAmI{"Self (/me) or protected account route?"}
-    WhoAmI -- "self" --> ReConfirm{"hashed_password set\n on this account?"}
+    HasPwField -- "yes" --> ReConfirm{"hashed_password set\n on this account?"}
     ReConfirm -- "yes" --> CheckCurrent{"current_password\n matches?"}
-    CheckCurrent -- "no" --> Fail401["401"]
+    CheckCurrent -- "no" --> Fail400["400"]
     CheckCurrent -- "yes" --> ChangeSelf
-    ReConfirm -- "no (OAuth-only,\n first password)" --> ChangeSelf["Hash + store new password"]
+    ReConfirm -- "no (OAuth-only,\n first password)" --> StepUp{"Passkey step-up\n passed?"}
+    StepUp -- "no" --> Fail403["403"]
+    StepUp -- "yes" --> ChangeSelf["Hash + store new password"]
     ChangeSelf --> RevokeSelf["revoke_all_tokens_for_user_except_chain()\n bumps account_ver, exempts caller's own chain"]
     RevokeSelf --> ReissueSelf["Reissue fresh cookies for\n the caller's current session"]
     ReissueSelf --> Done200Self["200, caller stays logged in"]
-    WhoAmI -- "protected route" --> ChangeAdmin["Hash + store new password"]
-    ChangeAdmin --> RevokeAdmin["revoke_all_tokens_for_user()\n bumps account_ver, no exemption"]
-    RevokeAdmin --> Done200Admin["200"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 ---
 
-1. `PUT /users/me` (self) and `PUT /users/{email}` (protected account route) both back onto the same `UserUpdate`
-   schema, so a `password` field is handled identically by both once past the checks below.
+1. **Only the account holder sets a password**: through `PUT /users/me`, or through the reset email above.
+   `PUT /users/{email}` accepts only `name` and answers `422` to a password, because whoever picks
+   someone's password can sign in as them.
 2. **Self-service requests re-confirm the current password.** `PUT /users/me` requires a matching
    `current_password` whenever the request sets a new `password`: proof of the old credential, not
    just a valid session, since a hijacked `access_token` cookie alone would otherwise be enough to
-   lock the real owner out. Skipped only for an OAuth-only account (`hashed_password is None`)
-   setting a password for the first time, since there is no existing password to confirm.
-3. **The protected account route skips that check entirely.** `PUT /users/{email}` authenticates via
-   the caller's `users:update_any` permission, not the target account's old password.
-4. **A successful self-service password change revokes every *other* session on the account, but
+   lock the real account holder out. Skipped only for an OAuth-only account (`hashed_password is None`)
+   setting a password for the first time, since there is no existing password to confirm. That case
+   needs the [passkey step-up](passkeys.md) instead and answers `403 PASSKEY_STEP_UP_REQUIRED`
+   without it.
+3. **A successful self-service password change revokes every *other* session on the account, but
    not the caller's own.** `PUT /users/me` calls
    `refresh_token_service.revoke_all_tokens_for_user_except_chain`, which still bumps
    `account_ver` but exempts the caller's current `chain_id` and reissues fresh cookies for it, so
@@ -104,11 +103,7 @@ flowchart TD
    `revoke_all_tokens_for_user`. The self-service route falls back to the same full,
    no-exemption `revoke_all_tokens_for_user` only if the caller's chain can't be resolved from
    the request's own cookie.
-5. **The protected account route always fully revokes**, with no exemption:
-   `PUT /users/{email}` (`user_management_update_routes.py`) calls
-   `refresh_token_service.revoke_all_tokens_for_user` unconditionally, since the caller performing
-   the change is not the account owner and has no session on that account to preserve. An ordinary
-   profile update with no password field never triggers either revoke path.
+   An update with no password field never revokes anything.
 
 See [Security Decisions: self-service password change requires the current password](../security/decisions-auth.md#self-service-password-change-requires-the-current-password).
 

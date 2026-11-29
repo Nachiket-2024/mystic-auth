@@ -58,6 +58,19 @@ describe('PasskeysCard', () => {
     expect(mock.history.patch[0].data).toBe(JSON.stringify({ name: 'Work laptop' }));
   });
 
+  it('puts the saved name back when a rename fails', async () => {
+    mock.onPatch('/auth/passkeys/7').reply(500);
+    renderCard();
+    const user = userEvent.setup();
+
+    const field = await screen.findByDisplayValue('Personal laptop');
+    await user.clear(field);
+    await user.type(field, 'Work laptop{Enter}');
+
+    await waitFor(() => expect(mock.history.patch).toHaveLength(1));
+    await waitFor(() => expect(field).toHaveValue('Personal laptop'));
+  });
+
   it('requires confirmation before removing a passkey', async () => {
     mock.onDelete('/auth/passkeys/7').reply(200, { detail: 'Passkey removed' });
     renderCard();

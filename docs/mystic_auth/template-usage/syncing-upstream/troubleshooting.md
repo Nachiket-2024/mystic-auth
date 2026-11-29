@@ -11,7 +11,9 @@ flowchart TD
     P["ERROR: the diff said these files\nshould have changed..."]
     C["Conflicts staged above"]
     H["ERROR: multiple alembic heads"]
-    P2["Re-diff without the listed files,\napply, copy them by hand"]
+    M["ERROR: missing parent revision(s)"]
+    M2["Reconnect your migrations,\ngit add, git commit"]
+    P2["Bring in the listed files,\nrecord the baseline"]
     C2["Edit markers, git add,\ngit commit"]
     H2["alembic merge heads,\ngit add, git commit"]
     Re["Rebuild and test"]
@@ -19,9 +21,10 @@ flowchart TD
     Out --> P --> P2 --> Re
     Out --> C --> C2 --> Re
     Out --> H --> H2 --> Re
+    Out --> M --> M2 --> Re
 
     class Out decision
-    class P,C,H caution
+    class P,C,H,M caution
     class Re terminal
     classDef decision fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
     classDef caution fill:#fef9c3,stroke:#ca8a04,color:#713f12
@@ -38,14 +41,31 @@ ERROR: the diff said these files should have changed, but none of them show up a
   screenshots/mystic_auth/dashboard.png
 
 This is the 'silent partial apply' failure mode -- ...
-Work around it by re-diffing with the listed path(s) excluded (':!path' per file), then applying that instead, e.g. for a single file:
-  git diff --binary <sha> upstream/main -- . ':!screenshots/mystic_auth/dashboard.png' | git apply --3way --index -
-Then handle the excluded file(s) by hand (e.g. copy the file straight from upstream's working tree).
+The rest of this sync is already applied, so bring in only the listed file(s). For each one:
+  git diff --binary <sha> upstream/main -- path/to/the/file | git apply --3way --index -
+...
 ```
 
-Nothing is committed when this fires. Run the suggested command to apply everything except the problem file(s), then copy the excluded file(s) over by hand (e.g. `git show upstream/main:screenshots/mystic_auth/dashboard.png > screenshots/mystic_auth/dashboard.png`) before committing. Once resolved, run the sync script again to pick up where you left off.
+Nothing is committed when this fires, and the rest of the sync is already staged:
+
+1. Bring in each listed file with the printed command. If that fails too, the second printed command takes upstream's copy, which replaces your version of that file. On a first sync only the second command is printed.
+2. Run the last printed command. It records the new upstream commit in `.mystic-auth-sync-state` and stages it. The script stopped before doing this itself.
+3. Check the migration history (`scripts/mystic_auth/upstream-sync/check-alembic-heads.sh`), run the checks, then commit.
+
+Do not apply the whole patch again, and do not start another sync before committing. To drop the sync instead, do step 2 and then run `sync-upstream.sh --abort`; without the recorded baseline, `--abort` may not recognise the staged files as a sync.
 
 Note: this template's own screenshots live under `screenshots/mystic_auth/`, following the same `app/`/`mystic_auth/` ownership split used everywhere else in the repo (see [the ownership split](../ownership-split.md)). Put your own project's screenshots in `screenshots/app/` instead: since upstream never touches that folder, a sync can never collide with anything you put there, which is what causes this failure mode in the first place.
+
+---
+
+## If git apply failed outright
+
+On a later sync, `git apply` can refuse the whole patch without leaving conflict markers, usually because upstream moved or deleted a file you customized. Nothing is applied. The script names the paths and prints:
+
+1. A command that applies everything except those paths. It keeps the same exclusions as the sync itself, so your root docs stay as they are. Run it exactly as printed.
+2. A command that records the new upstream commit in `.mystic-auth-sync-state`. Run it too.
+
+Then move your changes to the new location by hand, apply any removals or renames the script says the command leaves out, check the migration history, run the checks and commit. If the script saved your uncommitted work aside, it has already put it back.
 
 ---
 
@@ -100,6 +120,19 @@ See [Resolving a conflict in `main.py` / `App.tsx`](rebuild-and-push.md#resolvin
 
 ---
 
+## If Alembic cannot find a revision
+
+The sync reports `ERROR: missing parent revision(s)` when a migration's `down_revision` names a file that is no longer there. Do not run `alembic merge heads` for this: Alembic cannot load the history and fails with a `KeyError`.
+
+A sync that brings in the [single baseline migration](../../database/migration-baseline.md) removes the older template migrations. Two things need doing, both covered there:
+
+- **Your own migrations** that pointed at a removed revision must be [reconnected to the baseline](../../database/migration-baseline.md#projects-with-their-own-migrations).
+- **Each existing database** must be [moved over](../../database/migration-baseline.md#moving-an-existing-database). Until then `alembic upgrade head` fails with `Can't locate revision identified by '...'` and changes nothing.
+
+Do the first step of that guide (finish the old migrations) **before** you sync a database's code, while the old files still exist.
+
+---
+
 ## If it reports multiple alembic heads
 
 Separately from a git conflict, the script checks whether this sync just produced two alembic migration heads: this app added its own migration on top of the same upstream commit that upstream *also* added a migration on top of. Nothing about a normal git merge would notice this (both files can land with zero conflicts), but `alembic upgrade head` will refuse to run afterward with `Multiple head revisions are present` until it's fixed. You'll see:
@@ -114,8 +147,8 @@ ERROR: multiple alembic heads detected (2):
 
 ...
 
-Not committing -- resolve the alembic branch above first, then:
-  git add backend/alembic/versions/<merge migration file>
+Not committing -- fix the migration history above first, then:
+  git add backend/alembic/versions/
   git commit -m "Sync upstream template updates (mystic-auth@<sha>)"
 ```
 

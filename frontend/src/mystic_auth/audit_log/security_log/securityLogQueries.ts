@@ -32,6 +32,7 @@ export function useSecurityAuditLogQuery(page: number, pageSize: number, filters
         queryKey: [...SECURITY_AUDIT_LOG_QUERY_KEY, page, pageSize, filters],
         queryFn: async () =>
             toPageResult(await getSecurityAuditLogApi({ limit: pageSize, offset: (page - 1) * pageSize, ...filters })),
+        placeholderData: keepPreviousData,
     });
 }
 
@@ -44,6 +45,7 @@ export function useMySecurityAuditLogQuery(
             toPageResult(
                 await getMySecurityAuditLogApi({ limit: pageSize, offset: (page - 1) * pageSize, ...filters })
             ),
+        placeholderData: keepPreviousData,
     });
 }
 

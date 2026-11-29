@@ -17,8 +17,8 @@ describe('Logo', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders the built-in icon + wordmark when no logo URL is configured', async () => {
-    vi.stubEnv('VITE_APP_LOGO_URL', '');
+  it('renders the built-in icon + wordmark when there is no logo file', async () => {
+    vi.stubEnv('APP_LOGO_URL', '');
 
     await renderLogo();
 
@@ -26,12 +26,12 @@ describe('Logo', () => {
     expect(screen.getByText((await import('@/core/settings')).APP_NAME)).toBeInTheDocument();
   });
 
-  it('renders an <img> instead of the built-in mark when VITE_APP_LOGO_URL is set', async () => {
-    vi.stubEnv('VITE_APP_LOGO_URL', 'https://example.com/logo.png');
+  it('renders an <img> instead of the built-in mark when a logo file exists', async () => {
+    vi.stubEnv('APP_LOGO_URL', '/logo.png');
 
     await renderLogo();
 
     const img = screen.getByRole('img');
-    expect(img).toHaveAttribute('src', 'https://example.com/logo.png');
+    expect(img).toHaveAttribute('src', '/logo.png');
   });
 });

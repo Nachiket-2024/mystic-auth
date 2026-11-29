@@ -1,6 +1,6 @@
 # Checks that a client can't spoof its authorization context (IP, time)
 # via headers or request body. Uses POST /authorization/batch-check, which
-# always builds context from the real request, unlike the admin inspection
+# always builds context from the real request, unlike the management inspection
 # endpoint which deliberately accepts caller-supplied context for "what if"
 # simulation.
 #

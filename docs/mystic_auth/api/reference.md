@@ -53,6 +53,7 @@ Every endpoint that returns a list of rows (`GET /users/`, and the audit log end
 | POST | `/auth/passkeys/bulk-remove` | session + step-up | yes | Body `{"ids": [..]}` (1 to 10) or `{"all": true}`; returns `{"removed": n}` |
 | POST | `/auth/passkeys/step-up/password`, `/auth/passkeys/step-up/passkey` | session | yes, plus lockout | Confirms identity for 15 minutes (password, or a passkey belonging to the caller) |
 | GET | `/auth/passkeys/step-up/google` | session | yes (redirects on limit) | Google re-authentication for accounts with no password; returns to `/account-settings?tab=passkeys&stepup=ok` |
+| POST | `/auth/passkeys/step-up/google` | `users:update_own` | yes | Same check for a first password: takes `password`, returns `authorization_url`, and saves the password when Google confirms (`?tab=password&stepup=password_saved`) |
 
 ---
 
@@ -70,20 +71,22 @@ Every endpoint that returns a list of rows (`GET /users/`, and the audit log end
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/users/me` | `users:read_own` | Caller's own account details, backing the Account Settings page |
-| PUT | `/users/me` | `users:update_own` | Accepts an optional `password` field, hashed and renamed before reaching the CRUD layer, see [Database Design](../database/design.md#users). If `password` is set and the account already has one, a matching `current_password` is also required, see [Security Decisions](../security/decisions-auth.md#self-service-password-change-requires-the-current-password). A password change always succeeds (independent of Valkey), but the response's `sessions_revoked` field is `false` if the other-session revoke couldn't be confirmed, see [Session Management: bump failure handling](../authentication/session-management/token-lifecycle.md#bump-failure-handling) |
+| PUT | `/users/me` | `users:update_own` | Accepts an optional `password` field, hashed and renamed before reaching the CRUD layer, see [Database Design](../database/design.md#users). If `password` is set and the account already has one, a matching `current_password` is also required (repeated wrong guesses answer 429 `LOGIN_THROTTLED`, here and on `DELETE /users/me`). Setting a first password needs the [passkey step-up](../authentication/passkeys.md) (403 `PASSKEY_STEP_UP_REQUIRED`), see [Security Decisions](../security/decisions-auth.md#self-service-password-change-requires-the-current-password). A password change always succeeds (independent of Valkey), but the response's `sessions_revoked` field is `false` if the other-session revoke couldn't be confirmed, see [Session Management: bump failure handling](../authentication/session-management/token-lifecycle.md#bump-failure-handling) |
 | DELETE | `/users/me` | `users:update_own` | Self-service delete. Password accounts: soft-deletes synchronously (requires `current_password`). OAuth-only accounts: sends a confirmation email instead, `{"confirmation_required": true}`, nothing deleted yet. See [Account Deletion and Purge](../authentication/account-deletion/README.md) |
 | POST | `/users/me/confirm-delete` | public | Rate-limited. Redeems the OAuth-only-account deletion confirmation link (`token`), single-use; own `account_delete_confirm_lock:` lockout namespace |
 | GET | `/users/stats` | `users:list_all` | Aggregate whole-table counts for the Users page summary card: total, verified, unverified, inactive. Uses the same permission as `/users/` because it is another view of the same user-management data |
 | GET | `/users/` | `users:list_all` | All users; supports `search`/`role`/`is_verified`/`status`/`policy`/`permission`/`permission_source`/`last_login`/`last_login_from`/`last_login_to`/`sort_by`/`sort_dir`, see [List endpoint conventions](#list-endpoint-conventions). `policy` matches users holding that policy by name; `permission` matches an action held either via a policy or a direct grant, narrowed to just one source with `permission_source` (`policy` or `direct`); `last_login` is a relative bucket (`today`/`7d`/`30d`/`90d`/`never`), ignored if `last_login_from`/`last_login_to` (an explicit range) are set instead |
 | GET | `/users/export` | `users:list_all` | CSV export of every user matching the same filters as `GET /users/` above (no `limit`/`offset`: always the whole filtered set). Rejected with `400 EXPORT_TOO_LARGE` if the filtered set exceeds `USER_EXPORT_MAX_ROWS` (`env/mystic_auth/.env.dev.example`, default `50000`); narrow the filters instead |
-| PUT | `/users/{user_email}` | `users:update_any` | System account is excluded via a target-account guard. Same `sessions_revoked` contract as `PUT /users/me` on a password change, see [Session Management: bump failure handling](../authentication/session-management/token-lifecycle.md#bump-failure-handling) |
-| DELETE | `/users/{user_email}` | `users:deactivate_any` | Soft delete, see [Account Lifecycle](../database/design.md#account-lifecycle). The delete always succeeds; an unconfirmed session revoke is recorded in the audit log rather than erroring the request, see [Session Management: bump failure handling](../authentication/session-management/token-lifecycle.md#bump-failure-handling) |
-| DELETE | `/users/{user_email}/purge` | `users:delete_any` | Hard delete, irreversible. Fails closed: returns `503` (`SESSION_REVOCATION_UNAVAILABLE`) and deletes nothing if the pre-delete session revoke can't be confirmed, see [Session Management: bump failure handling](../authentication/session-management/token-lifecycle.md#bump-failure-handling) |
-| PATCH | `/users/{user_email}/reactivate` | `users:reactivate` | Reverses a soft delete |
+| PUT | `/users/{user_email}` | `users:update_any`, plus `users:manage_privileged` if the target [has access you do not](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard) | Accepts only `name`; any other field, including a password, answers 422. System account is excluded via a target-account guard |
+| DELETE | `/users/{user_email}` | `users:deactivate_any`, plus `users:manage_privileged` if the target [has access you do not](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard) | Soft delete, see [Account Lifecycle](../database/design.md#account-lifecycle). The delete always succeeds; an unconfirmed session revoke is recorded in the audit log rather than erroring the request, see [Session Management: bump failure handling](../authentication/session-management/token-lifecycle.md#bump-failure-handling) |
+| DELETE | `/users/{user_email}/purge` | `users:delete_any`, plus `users:manage_privileged` if the target [has access you do not](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard) | Hard delete, irreversible. Fails closed: returns `503` (`SESSION_REVOCATION_UNAVAILABLE`) and deletes nothing if the pre-delete session revoke can't be confirmed, see [Session Management: bump failure handling](../authentication/session-management/token-lifecycle.md#bump-failure-handling) |
+| PATCH | `/users/{user_email}/reactivate` | `users:reactivate`, plus `users:manage_privileged` if the target [has access you do not](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard) | Reverses a soft delete |
 | GET | `/users/{user_email}/passkeys` | `users:manage_passkeys` | Lists a user's passkeys (id, name, created, last used). No credential material |
-| DELETE | `/users/{user_email}/passkeys` | `users:manage_passkeys` | Revokes all of a user's passkeys, audits it and emails the user. Not allowed on your own account or the system account |
-| DELETE | `/users/{user_email}/passkeys/{credential_id}` | `users:manage_passkeys` | Revokes one passkey, same rules |
-| PATCH | `/users/{user_email}/role` | `users:assign_role` or `users:assign_system_role` (depends on target role) | The single, bidirectional role-modification endpoint; there is no separate "promote" path. Assigning `system` role requires the more sensitive action |
+| DELETE | `/users/{user_email}/passkeys` | `users:manage_passkeys`, plus `users:manage_privileged` if the target [has access you do not](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard) | Revokes all of a user's passkeys, audits it and emails the user. Not allowed on your own account or the system account |
+| DELETE | `/users/{user_email}/passkeys/{credential_id}` | `users:manage_passkeys`, plus `users:manage_privileged` if the target [has access you do not](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard) | Revokes one passkey, same rules |
+| PATCH | `/users/{user_email}/role` | `users:assign_role` or `users:assign_system_role` (depends on target role), plus `users:manage_privileged` if the target [has access you do not](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard) | The single, bidirectional role-modification endpoint; there is no separate "promote" path. Assigning `system` role requires the more sensitive action |
+
+All of the privileged-target checks above are the same [Privilege Hierarchy Guard](../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard); `POST /authorization/bulk/users/role` ([full route list](../authorization/architecture/full-route-list.md#full-route-list)) applies it per item instead.
 
 ---
 
@@ -95,12 +98,14 @@ Split across `policies/policy_crud_routes.py`, `policies/policy_history_routes.p
 
 ## Security audit log: `/audit` (`api/audit_log_routes/audit_log_routes.py`)
 
+Audit reads are rate limited per account and per IP: the two table-wide lists (`/audit/security-log`, `/authorization/audit-log`) allow 20 requests a minute; the per-user, own-history and login-trend reads, including `/authorization/audit-log/me` and `/authorization/audit-log/users/{user_email}`, allow 60. Those numbers apply to each account. The per-IP limit is ten times higher (200 and 600), because many accounts can share one address.
+
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | `/audit/security-log` | permission-gated (see route) | Login/logout/signup/OAuth2/lockout/account-lifecycle/session-revoke events, distinct from the PBAC audit log, see [Database Design: why two audit tables](../database/design.md#why-two-audit-tables-not-one). Supports `search`/`event_type`/`ip_address`/`success`/`from`/`to`/`sort_by`/`sort_dir`, see [List endpoint conventions](#list-endpoint-conventions). `from`/`to` filter on `created_at`, both inclusive |
+| GET | `/audit/security-log` | `security_audit:read` | Login/logout/signup/OAuth2/lockout/account-lifecycle/session-revoke events, distinct from the PBAC audit log, see [Database Design: why two audit tables](../database/design.md#why-two-audit-tables-not-one). Supports `search`/`event_type`/`ip_address`/`success`/`from`/`to`/`sort_by`/`sort_dir`, see [List endpoint conventions](#list-endpoint-conventions). `from`/`to` filter on `created_at`, both inclusive |
 | GET | `/audit/security-log/users/{user_email}` | `security_audit:read` | A specific user's security events; same filters as the list above minus `search` (already scoped to one user). Backs the User Access dialog's "Recent access changes" |
 | GET | `/audit/security-log/me` | session | Caller's own security events only; same filters as the broader list above, minus `search` (already scoped to one user) |
-| GET | `/audit/security-log/login-trend` | permission-gated (see route) | Daily login success/failure counts across every user for the last `days` (default 14, max 90), optionally narrowed by `search` (user email substring) and `from`/`to`; backs the Audit Log page's trend chart |
+| GET | `/audit/security-log/login-trend` | `security_audit:read` | Daily login success/failure counts across every user for the last `days` (default 14, max 90), optionally narrowed by `search` (user email substring) and `from`/`to`; backs the Audit Log page's trend chart |
 | GET | `/audit/security-log/me/login-trend` | session | Same trend, scoped to the caller's own login events, no `security_audit:read` required; supports `from`/`to` |
 
 ---
@@ -120,7 +125,7 @@ Split across `policies/policy_crud_routes.py`, `policies/policy_history_routes.p
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/health` | public | Liveness: process is up |
-| GET | `/health/ready` | public | Readiness: confirms Postgres and Valkey connectivity; used by Docker healthchecks, see [Docker Overview](../docker/overview.md) |
+| GET | `/health/ready` | public | Readiness: confirms Postgres and Valkey connectivity; used by Docker healthchecks, see [Docker Overview](../docker/overview.md). The frontend's nginx returns 404 for it, so a public URL behind that nginx cannot reach it |
 
 ---
 

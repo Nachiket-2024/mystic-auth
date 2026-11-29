@@ -11,7 +11,7 @@ import {
     UserRound,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import PageContainer from "../ui/navigation/PageContainer";
 import Card from "../ui/cards/Card";
@@ -108,6 +108,18 @@ const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({ extraTabs }) 
 
     const [activeTab, setActiveTab] = useState(initialTab);
     const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => new Set([initialTab]));
+    // A deep link can arrive while this page is open (command palette), including the same
+    // one twice, so follow each navigation rather than only the first mount.
+    const { key: navigationKey } = useLocation();
+    const [seenNavigationKey, setSeenNavigationKey] = useState(navigationKey);
+    if (navigationKey !== seenNavigationKey) {
+        setSeenNavigationKey(navigationKey);
+        if (deepLinkTab) {
+            setActiveTab(deepLinkTab);
+            setVisitedTabs((prev) => (prev.has(deepLinkTab) ? prev : new Set(prev).add(deepLinkTab)));
+        }
+    }
+
     const handleTabChange = (value: string) => {
         setActiveTab(value);
         setStoredTab({ activeTab: value });
@@ -117,7 +129,7 @@ const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({ extraTabs }) 
 
     return (
         <PageContainer title={t("pageTitle")} icon={Settings} description={t("pageDescription")}>
-            <Tabs key={deepLinkTab} defaultValue={initialTab} onValueChange={handleTabChange}>
+            <Tabs value={activeTab} onValueChange={handleTabChange}>
                 {/* Seven built-in tabs (more with extraTabs) don't fit a phone-width
                     viewport at natural size. Without a scroll container, the
                     tab list shrinks each trigger below its own text width instead

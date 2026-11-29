@@ -1,4 +1,4 @@
-# Unit coverage for GET /audit/security-log/users/{user_email}, the admin
+# Unit coverage for GET /audit/security-log/users/{user_email}, the management
 # counterpart to /security-log/me (see test_audit_log_me_route_unit.py's
 # matching pattern) - scoping logic exercised as a plain function call, no
 # running app or real DB.
@@ -26,7 +26,8 @@ async def test_global_login_trend_passes_exact_range_to_repository(mocker):
     from_ = datetime(2026, 1, 1, tzinfo=UTC)
     to = datetime(2026, 1, 3, tzinfo=UTC)
 
-    result = await get_login_trend(
+    result = await get_login_trend.__wrapped__(
+        request=None,
         days=90,
         search="caller@example.com",
         from_=from_,
@@ -49,7 +50,8 @@ async def test_my_login_trend_remains_caller_scoped_with_exact_range(mocker):
     from_ = datetime(2026, 1, 1, tzinfo=UTC)
     to = datetime(2026, 1, 3, tzinfo=UTC)
 
-    await get_my_login_trend(
+    await get_my_login_trend.__wrapped__(
+        request=None,
         days=90,
         from_=from_,
         to=to,
@@ -65,7 +67,7 @@ async def test_my_login_trend_remains_caller_scoped_with_exact_range(mocker):
 @pytest.mark.asyncio
 async def test_list_user_security_audit_log_scopes_to_target_email(mocker):
     """Must query the repository for the path's user_email, not the caller's
-    own - this is the admin route, unlike /security-log/me."""
+    own - this is the management route, unlike /security-log/me."""
     current_user = {"email": "admin@example.com", "name": "Admin"}
     expected_entries = [object(), object()]
     get_for_user_mock = mocker.patch(
@@ -73,7 +75,8 @@ async def test_list_user_security_audit_log_scopes_to_target_email(mocker):
     )
     mocker.patch(f"{MODULE}.audit_log_repository.count_for_user", new_callable=AsyncMock, return_value=2)
 
-    result = await list_user_security_audit_log(
+    result = await list_user_security_audit_log.__wrapped__(
+        request=None,
         user_email="target@example.com",
         response=Response(),
         limit=50,
@@ -116,7 +119,8 @@ async def test_list_user_security_audit_log_passes_access_change_filter_through(
     )
     mocker.patch(f"{MODULE}.audit_log_repository.count_for_user", new_callable=AsyncMock, return_value=0)
 
-    await list_user_security_audit_log(
+    await list_user_security_audit_log.__wrapped__(
+        request=None,
         user_email="target@example.com",
         response=Response(),
         limit=5,
@@ -158,7 +162,8 @@ async def test_list_user_security_audit_log_sets_total_count_header(mocker):
     count_mock = mocker.patch(f"{MODULE}.audit_log_repository.count_for_user", new_callable=AsyncMock, return_value=17)
     response = Response()
 
-    await list_user_security_audit_log(
+    await list_user_security_audit_log.__wrapped__(
+        request=None,
         user_email="target@example.com",
         response=response,
         limit=5,

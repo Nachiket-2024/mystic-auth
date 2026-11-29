@@ -2,10 +2,9 @@
 // Single source of truth so it only needs changing here.
 export const APP_NAME = import.meta.env.VITE_APP_NAME;
 
-// Optional logo (bundled asset, absolute path, or remote URL) shown instead of the
-// plain-text APP_NAME wherever the brand mark renders (Sidebar, AuthLayout). Unset by
-// default, so forks keep working with the text wordmark until VITE_APP_LOGO_URL is set.
-export const APP_LOGO_URL = import.meta.env.VITE_APP_LOGO_URL || undefined;
+// "/logo.png" when frontend/public/logo.png exists at build time (vite.config.ts), shown
+// instead of the badge and wordmark. The same file is the email logo.
+export const APP_LOGO_URL = import.meta.env.APP_LOGO_URL || undefined;
 
 // Optional browser tab favicon (bundled asset, absolute path, or remote URL). Kept
 // separate from APP_LOGO_URL since a wide logo mark rarely scales down cleanly to a

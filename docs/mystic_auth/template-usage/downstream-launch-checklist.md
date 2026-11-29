@@ -4,7 +4,7 @@
 Use this checklist after copying MysticAuth into a real application. A
 **downstream project** is the new application created from this template. The
 template provides reusable code and a working development environment; this
-checklist covers decisions that only the new application's owner can make.
+checklist covers decisions that only you, building the new application, can make.
 
 Terms used here: **SMTP** is the standard protocol used to send email;
 **OAuth** lets a user sign in with another provider such as Google;
@@ -39,7 +39,8 @@ flowchart LR
 - Keep application code in the `app/` trees and treat `mystic_auth/` as
   upstream-owned. Use the [ownership split](ownership-split.md) and the
   [upstream sync guide](syncing-upstream/README.md).
-- Set the application name, brand color, favicon/logo, support address,
+- Set the application name, brand color, favicon and logo (one file,
+  `frontend/public/logo.png`, covers the app and emails), support address,
   language choices, landing page, and application-owned routes.
 - Add application resources, migrations, policies, permissions, and tests
   using [Building On This Template](customization.md).

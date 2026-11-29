@@ -44,7 +44,7 @@ const PasskeysCard: React.FC<PasskeysCardProps> = ({ hasPassword }) => {
         language,
         now,
         isRenaming: m.rename.isPending,
-        onRename: (id, name) => m.rename.mutate({ id, name }),
+        onRename: (id, name, onFailed) => m.rename.mutate({ id, name }, { onError: onFailed }),
         onRemove: m.setPendingRemoval,
     });
 

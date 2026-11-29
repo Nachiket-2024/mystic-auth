@@ -217,7 +217,7 @@ class AuditLogRepository:
         # regardless of server or DB session timezone.
         if from_ is not None:
             since = from_.astimezone(UTC).date()
-            until = (to or from_).astimezone(UTC).date()
+            until = (to or datetime.now(UTC)).astimezone(UTC).date()
         else:
             since = datetime.now(UTC).date() - timedelta(days=days - 1)
             until = datetime.now(UTC).date()

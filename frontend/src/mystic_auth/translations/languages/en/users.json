@@ -190,6 +190,12 @@
         "pageSelected_other": "All {{count}} users on this page are selected.",
         "selectAllMatching": "Select all {{count}} matching filters",
         "allMatchingSelected_one": "All {{count}} user matching the current filters is selected.",
+        "selectedUsers_one": "{{count}} user selected",
+        "selectedUsers_other": "{{count}} users selected",
+        "searchSelectedUsers": "Search selected users",
+        "noSelectedUsersMatch": "No selected users match your search.",
+        "matchingUsers_one": "{{count}} matching user",
+        "matchingUsers_other": "{{count}} matching users",
         "allMatchingSelected_other": "All {{count}} users matching the current filters are selected."
     },
     "columns": {
@@ -264,6 +270,10 @@
         "allPermissions": "All permissions",
         "permissionViaPolicy": "Source: via policy",
         "permissionDirect": "Source: direct grant",
+        "filterChipSearch": "Search: {{value}}",
+        "filterChipRole": "Role: {{value}}",
+        "filterChipPolicy": "Policy: {{value}}",
+        "filterChipPermission": "Permission: {{value}}",
         "clearFilters": "Clear filters",
         "deactivated": "Deactivated",
         "failedToLoadUsers": "Failed to load users",

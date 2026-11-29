@@ -52,4 +52,15 @@ else
   pass "empty newest backup is rejected"
 fi
 
+echo "=== default limit is twice the 24h Compose interval ==="
+touch_backup mystic_auth
+rm -f "$TEST_DIR/mystic_auth-20260926-130000.dump"
+touch -d '30 hours ago' "$TEST_DIR/mystic_auth-20260926-120000.dump"
+if env -u BACKUP_INTERVAL_HOURS -u BACKUP_MAX_AGE_HOURS POSTGRES_DB=mystic_auth \
+  BACKUP_DATABASES=mystic_auth bash "$SCRIPT" "$TEST_DIR" >/dev/null 2>&1; then
+  pass "a 30h old backup is accepted under the default"
+else
+  fail "a 30h old backup was rejected under the default"
+fi
+
 echo "All backup-freshness checks passed."

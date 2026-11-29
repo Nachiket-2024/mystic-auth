@@ -14,6 +14,11 @@ export const SECURITY_EVENT_TYPES = [
     "session_revoked",
     "signup",
     "oauth2_login_success",
+    "oauth2_state_mismatch",
+    "refresh_token_context_changed",
+    "session_event_connection_limit_exceeded",
+    "account_deleted_self",
+    "user_fields_updated",
     "password_reset_requested",
     "password_reset_confirmed",
     "account_verification_requested",
@@ -53,9 +58,9 @@ export function humanizeSecurityEventType(value: string): string {
  * Order here is the order groups render in.
  */
 export const SECURITY_EVENT_TYPE_GROUPS: Record<string, readonly (typeof SECURITY_EVENT_TYPES)[number][]> = {
-    signIn: ["login", "oauth2_login_success", "login_ip_locked", "login_account_cooldown", "rate_limit_exceeded", "refresh_token_reuse_detected"],
-    sessions: ["logout", "logout_all", "session_revoked"],
-    account: ["signup", "account_verification_requested", "account_verified", "account_locked", "account_deleted", "account_purged", "account_reactivated"],
+    signIn: ["login", "oauth2_login_success", "oauth2_state_mismatch", "login_ip_locked", "login_account_cooldown", "rate_limit_exceeded", "refresh_token_reuse_detected", "refresh_token_context_changed"],
+    sessions: ["logout", "logout_all", "session_revoked", "session_event_connection_limit_exceeded"],
+    account: ["signup", "account_verification_requested", "account_verified", "account_locked", "account_deleted", "account_deleted_self", "account_purged", "account_reactivated", "user_fields_updated"],
     passkeys: ["passkey_login", "passkey_step_up", "passkey_registered", "passkey_registration_failure", "passkey_renamed", "passkey_removed"],
     password: ["password_reset_requested", "password_reset_confirmed"],
     accessChanges: ["policy_assigned", "policy_revoked", "policy_action_revoked", "permission_granted", "permission_revoked", "user_role_changed"],

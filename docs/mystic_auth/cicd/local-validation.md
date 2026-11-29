@@ -11,6 +11,17 @@ Postgres and Valkey services. Compose commands always use both ownership
 overrides and both env files, with MysticAuth first. Never overwrite an
 existing runtime env file to make a check run.
 
+---
+
+## Host tools
+
+Besides the language toolchains, a few checks shell out to host programs:
+
+- **Docker with the Compose plugin** (`docker compose`, not the old `docker-compose`): the Docker image builds and the browser E2E runner (`ci/mystic_auth/frontend-e2e-stack.sh`) start a disposable Compose stack.
+- **`jq`**: the image SBOM validation step in `.github/workflows/ci.yml` uses it to check and summarize each SBOM. GitHub-hosted runners ship with it; on a local machine or a self-hosted runner, install it (for example `sudo apt-get install jq`).
+
+---
+
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
@@ -76,7 +87,7 @@ Run the `tooling-tests` checks through the repository entry point:
 ```bash
 for check in script-paths split-paths platform-wrappers image-digests \
   log-rotation third-party-notices action-pinning readonly-rootfs env-tools upstream-sync \
-  backup-freshness backup-encryption backup-network host-backend e2e-stack; do
+  backup-freshness backup-encryption backup-network backup-cleanup postgres-healthcheck host-backend frontend-csp geoip-profile e2e-stack; do
   ci/mystic_auth/tooling.sh "$check"
 done
 ```
@@ -137,6 +148,7 @@ docker build -f docker/mystic_auth/dockerfiles/db-backup.Dockerfile -t db-backup
 docker build -f docker/mystic_auth/dockerfiles/ngrok.Dockerfile -t ngrok:ci .
 docker build -f docker/mystic_auth/dockerfiles/cloudflared.Dockerfile -t cloudflared:ci .
 docker build -f docker/mystic_auth/dockerfiles/geoipupdate.Dockerfile -t geoipupdate:ci .
+docker build -f docker/mystic_auth/dockerfiles/bugsink.Dockerfile -t bugsink:ci .
 ```
 
 Run Trivy against each image with the pinned CI image and these options:

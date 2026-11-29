@@ -172,7 +172,7 @@ A one-time token emailed to a new account at signup, redeemed via `POST /auth/ve
 
 ## reactivate
 
-Restoring a soft-deleted or deactivated account back to normal, either by a caller with the required permission (for a soft-deleted account still inside its grace period) or by the same account holder in some flows. Distinct from a purge, which is permanent and cannot be undone. See [Account Deletion and Purge](../authentication/account-deletion/README.md).
+Restoring a soft-deleted or deactivated account back to normal, by a caller with `users:reactivate` (for a soft-deleted account, only inside its grace period). A soft-deleted account holder cannot reactivate themselves. Distinct from a purge, which is permanent and cannot be undone. See [Account Deletion and Purge](../authentication/account-deletion/README.md).
 
 ---
 

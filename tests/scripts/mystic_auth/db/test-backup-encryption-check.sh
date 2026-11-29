@@ -43,6 +43,15 @@ else
   pass "plaintext .sql is rejected"
 fi
 
+echo "=== leftover decrypted .verify file fails ==="
+rm -f "$TEST_DIR"/*
+printf 'fixture\n' > "$TEST_DIR/mystic_auth-20260101-000000.dump.verify"
+if bash "$SCRIPT" "$TEST_DIR" >/dev/null 2>&1; then
+  fail "leftover .verify file was accepted"
+else
+  pass "leftover .verify file is rejected"
+fi
+
 echo "=== .dump.enc with no .hmac sidecar fails ==="
 rm -f "$TEST_DIR"/*
 printf 'fixture\n' > "$TEST_DIR/mystic_auth-20260101-000000.dump.enc"
@@ -87,5 +96,16 @@ if bash "$SCRIPT" "$TEST_DIR" >/dev/null; then
 else
   fail "empty backup directory was rejected"
 fi
+
+echo "=== backup scripts name the missing setting when env files are absent ==="
+for name in database-backup/database-backup.sh database-restore/database-restore-drill.sh; do
+  output="$(env -u POSTGRES_USER -u POSTGRES_DB bash "$REPO_ROOT/scripts/mystic_auth/db/$name" \
+    docker-compose.no-such-mode.yml 2>&1 || true)"
+  if [[ "$output" == *"POSTGRES_USER must be set"* ]]; then
+    pass "$name explains the missing setting"
+  else
+    fail "$name exited without explaining the missing setting: '$output'"
+  fi
+done
 
 echo "All backup-encryption checks passed."

@@ -1,3 +1,5 @@
+import asyncio
+import time
 import traceback
 
 from fastapi import Request
@@ -12,6 +14,16 @@ from ..verify_account.account_verification_service import account_verification_s
 from .signup_service import signup_service
 
 logger = get_logger(__name__)
+
+# Floor for the create-account/already-registered branch, measured against the
+# dev stack: an existing email returns in ~75-95ms (hash only), a new one in
+# ~95-135ms (hash plus the user insert, policy assignment, and verification
+# email dispatch). That ~30-40ms gap is a real, reliably measurable
+# enumeration channel since the response body is identical either way.
+# Padding both branches up to this floor removes the signal; set well above
+# the slower branch's measured ceiling so normal load doesn't exceed it and
+# reintroduce the gap.
+_MIN_SIGNUP_RESPONSE_SECONDS = 0.25
 
 
 class SignupHandler:
@@ -28,29 +40,34 @@ class SignupHandler:
         emails have accounts on this site, the same reason
         password_reset_request_handler always returns a generic message too.
         """
+        if not name or not email or not password:
+            return JSONResponse(
+                content={
+                    "detail": "Name, email, and password are required",
+                    "code": "NAME_EMAIL_PASSWORD_REQUIRED",
+                },
+                status_code=400
+            )
+
+        # Runs regardless of whether the email is already registered, so it
+        # carries no enumeration signal: unlike the "email already
+        # registered" case, telling a user their own chosen password is weak
+        # doesn't reveal anything about other accounts.
+        if not await password_service.validate_password_strength(password):
+            return JSONResponse(
+                content={
+                    "detail": "Password does not meet minimum strength requirements",
+                    "code": "PASSWORD_TOO_WEAK",
+                },
+                status_code=400
+            )
+
+        # Timed from here, not from handle_signup's start: the validation
+        # checks above return before touching user_crud and carry no
+        # enumeration signal of their own, so padding them would only slow
+        # down a plain 400 for no reason.
+        started_at = time.monotonic()
         try:
-            if not name or not email or not password:
-                return JSONResponse(
-                    content={
-                        "detail": "Name, email, and password are required",
-                        "code": "NAME_EMAIL_PASSWORD_REQUIRED",
-                    },
-                    status_code=400
-                )
-
-            # Runs regardless of whether the email is already registered, so it
-            # carries no enumeration signal: unlike the "email already
-            # registered" case, telling a user their own chosen password is weak
-            # doesn't reveal anything about other accounts.
-            if not await password_service.validate_password_strength(password):
-                return JSONResponse(
-                    content={
-                        "detail": "Password does not meet minimum strength requirements",
-                        "code": "PASSWORD_TOO_WEAK",
-                    },
-                    status_code=400
-                )
-
             # Role is hardcoded to UserRole.user inside signup_service, not passed here.
             user_created = await signup_service.signup(
                 name=name,
@@ -83,6 +100,13 @@ class SignupHandler:
                 content={"detail": "Internal Server Error", "code": "INTERNAL_SERVER_ERROR"},
                 status_code=500
             )
+
+        finally:
+            # Same floor regardless of which branch above returned, so an
+            # overload/error path can't reopen the timing gap this closes.
+            remaining = _MIN_SIGNUP_RESPONSE_SECONDS - (time.monotonic() - started_at)
+            if remaining > 0:
+                await asyncio.sleep(remaining)
 
 
 signup_handler = SignupHandler()

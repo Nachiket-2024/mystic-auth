@@ -6,14 +6,14 @@
 #   scripts/mystic_auth/deps/compile-lock.sh --check   fail if a lockfile is out of date (CI)
 #   scripts/mystic_auth/deps/compile-lock.sh --upgrade re-resolve to the newest allowed versions
 #
-# Needs `uv` (pip install uv==0.13.7). uv is only used to compile; installs
+# Needs `uv` (pip install uv==0.13.10). uv is only used to compile; installs
 # everywhere still use plain pip with --require-hashes.
 # See docs/mystic_auth/deployment/dependency-locking.md.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 BACKEND="$REPO_ROOT/backend"
-PYTHON_VERSION="3.14"
+PYTHON_VERSION="3.15"
 MODE="write"
 UPGRADE=()
 
@@ -25,7 +25,7 @@ for arg in "$@"; do
   esac
 done
 
-command -v uv >/dev/null 2>&1 || { echo "uv is not installed. Run: pip install uv==0.13.7" >&2; exit 1; }
+command -v uv >/dev/null 2>&1 || { echo "uv is not installed. Run: pip install uv==0.13.10" >&2; exit 1; }
 
 compile() { # <source .in> <output> [extra args]
   local source="$1" output="$2"; shift 2

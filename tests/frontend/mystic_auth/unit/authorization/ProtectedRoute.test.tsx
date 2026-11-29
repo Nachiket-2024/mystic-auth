@@ -162,7 +162,7 @@ describe('ProtectedRoute', () => {
   });
 
   it('stays on the page (no navigation at all) when the follow-up refetch shows the permission was never actually lost', () => {
-    // The exact bug this guards against: an admin changes some OTHER,
+    // The exact bug this guards against: a manager changes some OTHER,
     // unrelated permission for this user elsewhere. The SSE push still
     // fires (it carries no detail on what changed), zeroing this tab's
     // permissions and dropping isAllowed to false for an instant - but the

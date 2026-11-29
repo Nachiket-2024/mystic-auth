@@ -2,7 +2,7 @@
 
 ---
 
-*Part of [Using This Repository as a Template](overview.md). One-line "when to run this" for every script in the template, so you don't have to re-read each one's own doc page to remember what it's for. Each command shown is the `.sh` (Git Bash/WSL/Linux/macOS) form; swap `.sh` for `.ps1` (PowerShell) or `.cmd` (Command Prompt) - same arguments, same behavior. A `make` (or, on native Windows, `make.ps1`) target exists for the most common ones too - see [Makefile shortcuts](#makefile-shortcuts) below.*
+*Part of [Using This Repository as a Template](overview.md). One-line "when to run this" for the scripts you run by hand, so you don't have to re-read each one's own doc page to remember what it's for. Each command shown is the `.sh` (Git Bash/WSL/Linux/macOS) form; swap `.sh` for `.ps1` (PowerShell) or `.cmd` (Command Prompt) - same arguments, same behavior. A `make` (or, on native Windows, `make.ps1`) target exists for the most common ones too - see [Makefile shortcuts](#makefile-shortcuts) below.*
 
 ---
 
@@ -26,8 +26,9 @@
 | `./scripts/mystic_auth/env-tools/rotate-secrets/rotate-secrets.sh` | Rotate `SECRET_KEY`/`BUGSINK_SECRET_KEY` (or your own `env/app/` fields listed in a copied `scripts/app/env-tools/rotate-secrets/fields.env.example`) in an existing env file. Logs everyone out; see the script's own header for what it deliberately does *not* rotate. |
 | `./scripts/mystic_auth/env-tools/copy-env-values/copy-env-values.sh OLD NEW` | Carrying real values (OAuth secret, SMTP password) from an old env file into a freshly regenerated one, without ever printing them. |
 | `docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev exec -it backend python -m mystic_auth.scripts.create_system_user` | One-time: bootstrap or promote the reserved system superuser account. See [System Superuser](../authentication/system-superuser/README.md). |
-| `./scripts/mystic_auth/docker/dev/backend-exec.sh <command>` | Run a one-off command inside the running `backend` container (tests, `alembic heads`, a shell), with the Windows/Linux path-handling workarounds already applied. |
+| `./scripts/mystic_auth/docker/dev/backend-exec.sh <command>` | Run a one-off command inside the running `backend` container (`alembic heads`, a shell, or tests, which first need [the test image and `DATABASE_URL`](../docker/dev-workflow.md#running-pytest-in-the-backend-container)), with the Windows/Linux path-handling workarounds already applied. |
 | `./scripts/mystic_auth/db/database-backup/database-backup.sh [compose-file]` | Dump the app database and the Bugsink database to timestamped, encrypted `.dump.enc` files (each with a `.hmac` tamper-evidence tag) under `backups/`. |
+| `./scripts/mystic_auth/deps/compile-lock.sh [--check or --upgrade]` (`.sh` only) | After editing `backend/requirements.in` or `requirements-dev.in`: rewrite the hashed lockfiles. `--check` only verifies them. Needs `uv`; see [Dependency Locking](../deployment/dependency-locking.md). |
 | `./scripts/mystic_auth/db/backup-verification/backup-freshness-check.sh [backup-dir] [max-age-hours]` | Fail if the required database backups are missing, empty, or older than the configured age. |
 | `./scripts/mystic_auth/db/database-restore/database-restore.sh <backup-file> [compose-file]` | Restore a `.dump.enc`, `.dump` or legacy `.sql` backup. Destructive: asks for confirmation unless you pass `-y`. |
 
@@ -41,6 +42,9 @@
 | `./scripts/mystic_auth/docker/local-prod-cloudflare/local-prod-cloudflare-up.sh` | Production-shaped stack behind a Cloudflare Named Tunnel, for testing prod locally without your own public IP. For a temporary development URL to a local HTTP service, Quick Tunnel remains available via `cloudflared tunnel --url http://localhost:<port>`; see [Cloudflare tunnel choices](../deployment/local-prod/README.md#which-tunnel-do-i-want). |
 | `./scripts/mystic_auth/docker/local-prod-ngrok/local-prod-ngrok-up.sh` | Same, behind an ngrok tunnel. |
 | `./scripts/mystic_auth/docker/local-prod-tailscale/local-prod-tailscale-up.sh` | Same, behind Tailscale Funnel. See [Local-Prod: which tunnel do I want?](../deployment/local-prod/README.md#which-tunnel-do-i-want) to pick one. |
+| `./scripts/mystic_auth/ntfy/ntfy-setup.sh [compose-file] [phone-user]` | Once, after the stack is up: create the self-hosted ntfy accounts that carry security alerts to your phone. See [ntfy alerts](../error-monitoring/ntfy-alerts.md). |
+| `./scripts/mystic_auth/monitoring/cert-expiry-check.sh <host> [warn-days] [port]` (`.sh` only) | Daily from the production host's cron: warn when the TLS certificate is close to expiring. |
+| `python scripts/mystic_auth/load-test/load_test.py --base-url <url>` | By hand against a local-prod or staging stack before a release, to see how many requests per second it sustains. |
 
 ---
 
@@ -60,7 +64,7 @@
 | Command | When to run it |
 |---|---|
 | `tests/scripts/mystic_auth/env-tools/test-env-tooling.sh` | After touching any `env-tools/` script. Regression suite against a throwaway copy of `env/`, never touches your real files. Runs in CI too. |
-| `tests/scripts/mystic_auth/upstream-sync/test-sync-upstream.sh` | After touching `sync-upstream.sh` or any of its review, apply, or finalize stages. Regression suite against throwaway fake repos. Runs in CI too. |
+| `tests/scripts/mystic_auth/upstream-sync/test-sync-upstream.sh` | After touching `sync-upstream.sh` or any `sync-upstream-*.sh` file beside it. Regression suite against throwaway fake repos. Runs in CI too. |
 | `tests/scripts/mystic_auth/lint/check-script-paths.sh` | After any rename/restructure. Checks every CI, script, and doc path reference actually resolves. Runs through `ci/mystic_auth/tooling.sh` in CI too. |
 | `tests/scripts/mystic_auth/lint/check-split-paths.sh` | After any rename/restructure. Checks for a stale pre-split `docker/`/`env/`/`scripts/` path reference (one that's missing its `mystic_auth/`/`app/` segment) anywhere in source, scripts, or docs. Runs in CI too. |
 | `tests/scripts/mystic_auth/lint/check-log-rotation.sh`, `check-ci-action-pinning.sh`, `check-readonly-rootfs.sh`, `check-platform-wrappers.sh` | After editing a Compose file, a workflow, or an operator-facing script. They check, in order, that every Compose service sets log rotation, every third-party Action is pinned by commit SHA, every production-shaped service has a read-only root filesystem, and every operator script has `.sh`, `.ps1` and `.cmd` entry points. Run in CI through `ci/mystic_auth/tooling.sh` (`log-rotation`, `action-pinning`, `readonly-rootfs`, `platform-wrappers`). |

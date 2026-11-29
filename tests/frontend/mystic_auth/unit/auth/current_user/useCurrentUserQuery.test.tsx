@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { ReactNode } from 'react';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MockAdapter from 'axios-mock-adapter';
 
@@ -121,5 +121,37 @@ describe('useAuthSession: syncs the currentUser query into the auth store', () =
     const state = useAuthStore.getState();
     expect(state.name).toBeNull();
     expect(state.permissions).toEqual([]);
+  });
+});
+
+describe('useAuthSession: a server that cannot answer is not a sign-out', () => {
+  beforeEach(() => {
+    mock.reset();
+    useAuthStore.setState(initialAuthState, true);
+  });
+
+  const PROFILE = { name: 'Test User', email: 'test@example.com', role: 'user', permissions: [] };
+
+  it.each([502, 429, 'network'] as const)('keeps a signed-in session when the background check fails (%s)', async (failure) => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mock.onGet('/auth/me').replyOnce(200, PROFILE);
+    if (failure === 'network') mock.onGet('/auth/me').networkError();
+    else mock.onGet('/auth/me').reply(failure);
+    renderHook(() => useAuthSession(), {
+      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+    });
+    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
+
+    await act(() => queryClient.refetchQueries());
+    await waitFor(() => expect(queryClient.getQueryState(['currentUser'])?.status).toBe('error'));
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(useAuthStore.getState().name).toBe('Test User');
+  });
+
+  it('still shows signed out when the very first check cannot reach the server', async () => {
+    mock.onGet('/auth/me').reply(502);
+    renderHook(() => useAuthSession(), { wrapper });
+    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(false));
   });
 });

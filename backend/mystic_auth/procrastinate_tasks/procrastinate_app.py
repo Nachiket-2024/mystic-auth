@@ -21,11 +21,14 @@ from procrastinate.middleware import WorkerMiddleware, compose
 from procrastinate.retry import BaseRetryStrategy, RetryDecision
 
 from ..core.settings import settings
+from ..logging.logging_config import get_worker_logger
 
 # Procrastinate logs each job's full call args at INFO - for send_email_task
 # that's the rendered body, which embeds a raw token. WARNING keeps failure
 # visibility (still ERROR) while dropping that from stdout.
 logging.getLogger("procrastinate").setLevel(logging.WARNING)
+
+logger = get_worker_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -96,7 +99,7 @@ async def _task_lifecycle_middleware(call_next, context: JobContext, worker):
                     job_id=event.job_id,
                 )
             except Exception:
-                logging.getLogger(__name__).exception(
+                logger.exception(
                     "Could not redact completed email job payload for job %s", event.job_id
                 )
         if outcome == "failed":
@@ -107,7 +110,7 @@ async def _task_lifecycle_middleware(call_next, context: JobContext, worker):
                 if result is not None:
                     await result
             except Exception:
-                logging.getLogger(__name__).exception(
+                logger.exception(
                     "Task lifecycle listener failed for job %s", event.job_id
                 )
 
@@ -131,7 +134,7 @@ async def _alert_job_failure(event: TaskLifecycleEvent) -> None:
             },
         )
     except Exception:
-        logging.getLogger(__name__).exception("Could not alert on failed job %s", event.job_id)
+        logger.exception("Could not alert on failed job %s", event.job_id)
 
 
 def _load_dotted_callable(path: str) -> Callable[..., Any]:
@@ -174,16 +177,16 @@ class ExponentialBackoffWithJitter(BaseRetryStrategy):
         if job.attempts >= self.max_attempts:
             return None
         delay = min(self.base_delay * (2**job.attempts), self.max_delay)
-        delay += random.uniform(0, self.jitter)  # nosec B311 - retry backoff jitter, not security/crypto use
+        # Retry backoff jitter, not a security or crypto use.
+        delay += random.uniform(0, self.jitter)  # nosec B311
         return RetryDecision(retry_in={"seconds": delay})
 
 
 # Procrastinate needs a bare postgresql:// DSN, not SQLAlchemy's
 # postgresql+asyncpg:// one. settings.procrastinate_worker_database_url converts
 # it and prefers the least-privilege APP_DATABASE_URL role (the worker needs no
-# DDL). Migration a4c1e8f2b6d3 uses procrastinate_database_url instead, which
-# stays on the DDL role; see that property's docstring. This connector opens its
-# own psycopg pool, separate from the SQLAlchemy engine.
+# DDL). This connector opens its own psycopg pool, separate from the SQLAlchemy
+# engine.
 connector = PsycopgConnector(
     conninfo=settings.procrastinate_worker_database_url,
     min_size=1,

@@ -6,6 +6,9 @@ from sqlalchemy.sql import func
 
 from ..database.base import Base
 
+# How long after login a session counts as recently confirmed (passkey step-up).
+FRESH_LOGIN_WINDOW_SECONDS = 900
+
 
 class UserSession(Base):
     """

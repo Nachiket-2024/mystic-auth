@@ -223,4 +223,32 @@ pass "copy-env-values: blank old backup hook preserves new default"
 rm -f env/mystic_auth/.env.prod.old-default-test env/mystic_auth/.env.prod.new-default-test /tmp/copy-env-default-test.log
 
 echo ""
+
+echo "=== typed and copied values with sed/awk special characters stay verbatim ==="
+rm -f env/mystic_auth/.env.dev
+printf '%s\n\nn\nn\n' 'Tom & Jerry | A\B' | scripts/mystic_auth/env-tools/setup-env/setup-env.sh >/dev/null
+grep -qxF 'APP_NAME=Tom & Jerry | A\B' env/mystic_auth/.env.dev || fail "setup-env: changed an app name with special characters"
+pass "setup-env: keeps special characters in the app name"
+
+special='CMD=printf "a\n" \\ x & y'
+printf 'CMD=\n' > special.env
+scripts/mystic_auth/env-tools/set-env-field/set-env-field.sh "$special" special.env >/dev/null
+grep -qxF "$special" special.env || fail "set-env-field: changed backslashes in a value"
+pass "set-env-field: keeps backslashes in a value"
+
+printf '%s\n' "$special" > special-old.env
+printf 'CMD=\n' > special.env
+scripts/mystic_auth/env-tools/copy-env-values/copy-env-values.sh special-old.env special.env >/dev/null
+grep -qxF "$special" special.env || fail "copy-env-values: changed backslashes in a value"
+pass "copy-env-values: keeps backslashes in a value"
+
+echo "=== check-env: Windows line endings do not hide production problems ==="
+printf 'ENVIRONMENT=production\r\nSECRET_KEY=change_me_in_production_generate_your_own_random_32plus_char_key\r\n' > crlf.env
+chmod 600 crlf.env
+if output="$(scripts/mystic_auth/env-tools/check-env/check-env.sh crlf.env 2>&1)"; then
+  fail "check-env: accepted a placeholder secret in a file with Windows line endings"
+fi
+grep -qF 'SECRET_KEY is still the shipped placeholder' <<<"$output" || fail "check-env: did not name SECRET_KEY"
+pass "check-env: finds placeholder secrets despite Windows line endings"
+
 echo "All env-tooling regression checks passed."

@@ -30,7 +30,7 @@ describe("CopyLinkButton", () => {
         Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
         const { container } = render(<CopyLinkButton buildParams={() => ({ scope: "mine" })} />);
 
-        fireEvent.click(screen.getByRole("button", { name: /copy link to this view/i }));
+        await act(async () => { fireEvent.click(screen.getByRole("button", { name: /copy link to this view/i })); });
         expect(container.querySelector(".lucide-check")).toBeInTheDocument();
 
         act(() => vi.advanceTimersByTime(1500));

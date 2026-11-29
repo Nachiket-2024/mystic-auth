@@ -18,6 +18,13 @@ destroy one. Both permission-protected routes reject the system account and the 
 (a caller purging themselves through this route would be an unrecoverable lockout);
 self-service delete has no such guard, since acting on your own account is the entire point.
 
+All three routes above additionally require `users:manage_privileged` when the target has access
+the caller does not: see [PBAC Architecture: Component
+Responsibilities, Privilege Hierarchy
+Guard](../../authorization/architecture/component-responsibilities.md#privilege-hierarchy-guard).
+The permission column lists only the base action; the privileged-target check is conditional on the
+target, not a second permission every caller needs up front.
+
 ---
 
 ## Purge: manual and scheduled

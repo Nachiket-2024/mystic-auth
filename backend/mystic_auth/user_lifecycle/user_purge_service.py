@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..audit_log.audit_log_service import ACCOUNT_PURGED, log_security_event
 from ..auth.refresh_token_logic.refresh_token_service import refresh_token_service
 from ..authorization.caching.authorization_cache_service import authorization_cache_service
+from ..database.connection import database
 from ..logging.logging_config import get_logger
 from ..user.user_crud_collector import user_crud
 from .account_lifecycle_events import build_account_lifecycle_event
@@ -73,23 +74,26 @@ async def purge_user_account(
         raise AccountNoLongerEligibleForPurgeError(user_email)
     user = locked_user
 
-    revoked_count = await refresh_token_service.revoke_all_tokens_for_user(user_email, db)
+    # Revocation and the audit write both commit, so they get their own
+    # session: a commit on `db` would release the row lock before the delete.
+    async with database.async_session() as side_db:
+        revoked_count = await refresh_token_service.revoke_all_tokens_for_user(user_email, side_db)
 
-    # security_audit_log/authorization_audit_log keep this account's email/IP on
-    # every historical row, unanonymized: deleting an account must never erase
-    # the trail of what it did. Both tables are append-only for the app role
-    # (mystic_auth_app has no UPDATE or DELETE, see Alembic migration 9c3e7f1a4b8d
-    # and the one that dropped the anonymize write access), so a compromised
-    # account or permission holder cannot undo it. See
-    # docs/mystic_auth/security/decisions-infra.md.
-    await log_security_event(
-        ACCOUNT_PURGED,
-        db,
-        user_email=user_email,
-        success=True,
-        request=request,
-        metadata={"purged_by": purged_by, "sessions_revoked": revoked_count},
-    )
+        # security_audit_log/authorization_audit_log keep this account's email/IP on
+        # every historical row, unanonymized: deleting an account must never erase
+        # the trail of what it did. Both tables are append-only for the app role
+        # (mystic_auth_app has no UPDATE or DELETE, see
+        # database/baseline_schema/app_role.py), so a compromised
+        # account or permission holder cannot undo it. See
+        # docs/mystic_auth/security/decisions-infra.md.
+        await log_security_event(
+            ACCOUNT_PURGED,
+            side_db,
+            user_email=user_email,
+            success=True,
+            request=request,
+            metadata={"purged_by": purged_by, "sessions_revoked": revoked_count},
+        )
 
     lifecycle_event = build_account_lifecycle_event(
         "purged",

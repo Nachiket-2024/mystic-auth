@@ -128,6 +128,7 @@ async def test_create_session_does_nothing_without_database(mocker):
 @pytest.mark.asyncio
 async def test_rotate_session_backfills_missing_legacy_row(mocker):
     mocker.patch(f"{MODULE}.session_repository.rotate", new_callable=AsyncMock, return_value=None)
+    mocker.patch(f"{MODULE}.session_repository.rotate_by_chain_id", new_callable=AsyncMock, return_value=None)
     mocker.patch(f"{MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=SimpleNamespace(id=9))
     create_mock = mocker.patch(f"{MODULE}.session_repository.create", new_callable=AsyncMock)
     mocker.patch(f"{MODULE}.get_client_ip", return_value="203.0.113.5")

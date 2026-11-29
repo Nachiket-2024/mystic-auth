@@ -1,6 +1,6 @@
-# Real-concurrency regressions for policy CRUD/assignment: two admins
+# Real-concurrency regressions for policy CRUD/assignment: two managers
 # editing the same policy at once, an update racing a delete, and two
-# admins concurrently revoking each other's system_superuser assignment.
+# managers concurrently revoking each other's system_superuser assignment.
 import asyncio
 
 import pytest
@@ -33,7 +33,7 @@ __all__ = ["cleanup_test_policies"]
 async def test_concurrent_updates_to_the_same_policy_do_not_lose_writes_or_corrupt_history(
     client, created_emails
 ):
-    """Regression: two admins editing the same policy concurrently used to
+    """Regression: two managers editing the same policy concurrently used to
     both read the same pre-update row, so the second commit could silently
     discard the first's change. Fires two concurrent PUTs and asserts both
     changes land and history chains correctly."""
@@ -120,13 +120,13 @@ async def test_concurrent_update_racing_a_delete_of_the_same_policy_returns_404_
 @pytest.mark.asyncio
 async def test_concurrent_bulk_removes_cannot_jointly_strip_every_superuser_holder(created_emails):
     """Regression for a TOCTOU race in the "can't remove the last
-    system_superuser" lockout guard: two admins who are the only two
+    system_superuser" lockout guard: two managers who are the only two
     holders could concurrently revoke each other's access, each pre-check
     only sees itself removing one of two, so both commit and every holder
     gets stripped.
 
     Uses two independent authenticated clients firing concurrently, like
-    two admins in two browser tabs."""
+    two managers in two browser tabs."""
     holder_a = unique_email("holder-a")
     holder_b = unique_email("holder-b")
 

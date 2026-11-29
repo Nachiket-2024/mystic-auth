@@ -105,6 +105,15 @@
                 "passkeys": "પાસકી"
             },
             "eventLabels": {
+                "passkey_login_success": "પાસકી વડે સાઇન ઇન કર્યું",
+                "passkey_login_failure": "પાસકી સાઇન-ઇન નિષ્ફળ",
+                "passkey_step_up_success": "ઓળખની પુષ્ટિ થઈ (સ્ટેપ-અપ)",
+                "passkey_step_up_failure": "ઓળખની પુષ્ટિ નિષ્ફળ (સ્ટેપ-અપ)",
+                "oauth2_state_mismatch": "OAuth2 સાઇન-ઇન નકારાયું (સ્ટેટ મેળ ખાતું નથી)",
+                "refresh_token_context_changed": "નવા ઉપકરણ અથવા નેટવર્કથી સત્ર રિફ્રેશ થયું",
+                "session_event_connection_limit_exceeded": "ઘણા બધા લાઇવ સત્ર કનેક્શન",
+                "account_deleted_self": "ખાતાધારકે ખાતું કાઢી નાખ્યું",
+                "user_fields_updated": "વપરાશકર્તાની વિગતો અપડેટ થઈ",
                 "login": "સાઇન ઇન કર્યું",
                 "oauth2_login_success": "સાઇન ઇન કર્યું (OAuth2)",
                 "refresh_token_reuse_detected": "રિફ્રેશ ટોકન પુનઃઉપયોગ મળ્યો",
@@ -136,6 +145,30 @@
                 "passkey_renamed": "પાસકીનું નામ બદલાયું",
                 "passkey_removed": "પાસકી દૂર કરાઈ"
             }
+        },
+        "attemptedActions": {
+            "change_password": "પાસવર્ડ બદલવો",
+            "delete_account": "ખાતું કાઢી નાખવું",
+            "confirm_identity": "ઓળખની પુષ્ટિ કરવી"
+        },
+        "metadataLabels": {
+            "attempted_action": "કરવાનો પ્રયાસ",
+            "action": "ક્રિયા",
+            "assigned_by": "કોણે સોંપ્યું",
+            "changed_by": "કોણે બદલ્યું",
+            "deleted_by": "કોણે કાઢી નાખ્યું",
+            "granted_by": "કોણે આપ્યું",
+            "new_role": "નવી ભૂમિકા",
+            "old_role": "જૂની ભૂમિકા",
+            "policy_name": "નીતિ",
+            "purged_by": "કોણે કાયમી કાઢ્યું",
+            "reactivated_by": "કોણે ફરી સક્રિય કર્યું",
+            "reason": "કારણ",
+            "resource_type": "રિસોર્સ પ્રકાર",
+            "retained_actions": "જાળવેલી ક્રિયાઓ",
+            "revoked_by": "કોણે રદ કર્યું",
+            "sessions_revoked": "રદ કરેલા સત્રો",
+            "sessions_revoked_confirmed": "સત્ર રદ થયાની પુષ્ટિ"
         },
         "columns": {
             "when": "ક્યારે",

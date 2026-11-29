@@ -34,6 +34,7 @@ class PolicyAssignmentRepository:
         if cached is not None:
             return cached
 
+        stamp = await authorization_cache_service.read_stamp(user_email)
         stmt = (
             select(Policy)
             .join(UserPolicy, UserPolicy.policy_id == Policy.id)
@@ -43,7 +44,7 @@ class PolicyAssignmentRepository:
         result = await db.execute(stmt)
         policies = list(result.scalars().all())
 
-        await authorization_cache_service.set_user_policies(user_email, policies)
+        await authorization_cache_service.set_user_policies(user_email, policies, stamp)
         return policies
 
     @staticmethod
@@ -63,10 +64,8 @@ class PolicyAssignmentRepository:
     @staticmethod
     async def count_assignments(policy_id: int, db: AsyncSession) -> int:
         """How many users currently hold this policy, regardless of the
-        policy's own is_active flag. Used by the revoke endpoint to refuse
-        removing the last remaining holder of system_superuser: deleting
-        the policy row is already blocked, but revoking every assignment
-        would leave the system equally unrecoverable."""
+        policy's own is_active flag. A lockout guard must use
+        get_holder_emails_for_update instead: this count takes no lock."""
         result = await db.execute(
             select(func.count()).select_from(UserPolicy).where(UserPolicy.policy_id == policy_id)
         )
@@ -117,7 +116,7 @@ class PolicyAssignmentRepository:
         UserPolicy assignment of this policy before returning holders.
 
         Used by the route-level "can't remove the last system_superuser
-        assignment" guard: without a lock, two concurrent bulk-remove
+        assignment" guards: without a lock, two concurrent removal
         requests targeting different holder subsets could each read the
         same pre-removal count, each pass the guard individually, and
         together strip every assignment (full account lockout). Locking up

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { getUserStatsApi, listUsersApi } from "../../api/users_api";
 import type { ManagedUserRead } from "../../api/users_api";
@@ -50,6 +50,7 @@ export function useUsersQuery(page: number, pageSize: number, filters: UsersFilt
         // Keeps the current page's rows on screen while the next page loads
         // (same as securityLogQueries.ts), avoiding a loading-skeleton flash and
         // page-height shift on navigation.
+        placeholderData: keepPreviousData,
         // CommandPalette reuses this hook to search users on-demand and
         // needs to skip the request entirely while its query is empty,
         // rather than fetching (and caching) an unfiltered first page.

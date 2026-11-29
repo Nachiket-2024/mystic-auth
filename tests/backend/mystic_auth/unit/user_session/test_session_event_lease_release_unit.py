@@ -1,6 +1,7 @@
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
+import anyio
 import pytest
 
 import backend.mystic_auth.user_session.session_events as module
@@ -61,6 +62,37 @@ async def test_the_lease_is_released_when_the_client_disconnects_mid_stream(mock
     await stream.aclose()
 
     release.assert_awaited_once_with("u@example.com", "1.2.3.4", "tok")
+
+
+@pytest.mark.asyncio
+async def test_the_lease_is_released_when_a_cancel_scope_ends_the_stream(mocker):
+    # Starlette cancels a disconnected stream through an anyio cancel scope,
+    # which also cancels every later await unless the cleanup is shielded.
+    pubsub = _fake_pubsub(blocking=True)
+
+    async def _yield_to_loop(*_args):
+        await asyncio.sleep(0)
+
+    pubsub.unsubscribe = AsyncMock(side_effect=_yield_to_loop)
+    mocker.patch(f"{MODULE}.valkey_client.pubsub", return_value=pubsub)
+    released = []
+
+    async def _release(*args):
+        await asyncio.sleep(0)
+        released.append(args)
+
+    mocker.patch(f"{MODULE}.release_session_event_lease", _release)
+
+    async def _consume():
+        async for _ in session_event_stream("u@example.com", "1.2.3.4", lease_token="tok"):
+            pass
+
+    async with anyio.create_task_group() as group:
+        group.start_soon(_consume)
+        await asyncio.sleep(0.05)
+        group.cancel_scope.cancel()
+
+    assert released == [("u@example.com", "1.2.3.4", "tok")]
 
 
 @pytest.mark.asyncio

@@ -1,7 +1,7 @@
 # Regression guard for email-casing normalization: `User@Example.com` and
 # `user@example.com` must resolve to the same account. UserEmailCRUD is the
 # single choke point every lookup in the app goes through (login,
-# current-user, admin routes, OAuth2), so normalizing here, rather than
+# current-user, management routes, OAuth2), so normalizing here, rather than
 # trusting every caller to normalize first, is what makes casing
 # consistent everywhere without touching each call site.
 from unittest.mock import AsyncMock, MagicMock

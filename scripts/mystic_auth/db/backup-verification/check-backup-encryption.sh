@@ -2,7 +2,8 @@
 # Check that no plaintext dump remains and every encrypted dump has a valid
 # HMAC sidecar. Set BACKUP_ENCRYPTION_KEY to verify tags cryptographically.
 #
-# Fails if it finds any bare .dump/.sql file (older plaintext) or a .dump.enc
+# Fails if it finds any bare .dump/.sql file (older plaintext), a .verify file
+# (a decrypted copy an interrupted run left behind), or a .dump.enc
 # with a missing or malformed .dump.enc.hmac sidecar. With BACKUP_ENCRYPTION_KEY
 # set, it also verifies each tag against the ciphertext.
 #
@@ -25,7 +26,7 @@ FAILURES=0
 while IFS= read -r -d '' plaintext_file; do
   echo "FAIL: unencrypted backup artifact with no .enc counterpart: $plaintext_file" >&2
   FAILURES=$((FAILURES + 1))
-done < <(find "$BACKUP_DIR" -maxdepth 1 -type f \( -name '*.dump' -o -name '*.sql' \) -print0)
+done < <(find "$BACKUP_DIR" -maxdepth 1 -type f \( -name '*.dump' -o -name '*.sql' -o -name '*.verify' \) -print0)
 
 while IFS= read -r -d '' enc_file; do
   hmac_file="${enc_file}.hmac"

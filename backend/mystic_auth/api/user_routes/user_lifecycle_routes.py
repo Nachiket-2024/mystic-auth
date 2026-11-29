@@ -73,8 +73,8 @@ async def delete_any_user(
     # The frontend disables this action against the caller's own row, but
     # that's UI-only: without a server-side check here, anyone holding
     # users:deactivate_any could soft-delete themselves, revoking their own
-    # sessions immediately and, for the only account with the admin role, with no other such account left
-    # to reactivate the account.
+    # sessions immediately, possibly with nobody left who can reactivate
+    # the account.
     if user_email == current_user["email"]:
         raise AppError(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -83,8 +83,8 @@ async def delete_any_user(
         )
 
     # See privilege_hierarchy.py: the narrowest grant of users:deactivate_any
-    # must not be enough to take an account with the admin role offline.
-    await guard_privileged_target(current_user, user.role, request, db)
+    # must not be enough to take a privileged account offline.
+    await guard_privileged_target(current_user, user_email, request, db)
 
     lifecycle_event = build_account_lifecycle_event(
         "soft_deleted", user, actor=current_user["email"], source="management"
@@ -161,8 +161,8 @@ async def purge_user(
         )
 
     # See privilege_hierarchy.py: the narrowest grant of users:delete_any
-    # must not be enough to permanently remove an account with the admin role.
-    await guard_privileged_target(current_user, user.role, request, db)
+    # must not be enough to permanently remove a privileged account.
+    await guard_privileged_target(current_user, user_email, request, db)
 
     # Shared with the scheduled grace-period purge job so both use the same
     # revoke -> audit -> delete sequence.
@@ -207,9 +207,13 @@ async def reactivate_user(
             detail="User is not deleted"
         )
 
-    # See privilege_hierarchy.py: restoring a deactivated account that holds
-    # the admin role is just as sensitive as deactivating one in the first place.
-    await guard_privileged_target(current_user, user.role, request, db)
+    # See privilege_hierarchy.py: restoring a deactivated privileged account
+    # is just as sensitive as deactivating one in the first place.
+    await guard_privileged_target(current_user, user_email, request, db)
+
+    # A purge may have removed the row since it was read. The lock holds one
+    # off until the reactivation commits.
+    await get_or_404(user_crud.lock_by_id(user.id, db), "User not found", code="USER_NOT_FOUND")
 
     # Policy assignments were never touched by soft delete, so access returns
     # exactly as it was, so no re-granting needed.

@@ -36,14 +36,18 @@ Even a sync that applied with zero conflicts can quietly change how the app beha
 Before starting the stack, review database image major-version changes in
 the synced Compose files. The sync script only applies files; it does not
 upgrade a data volume. If the database major version changed, follow its
-documented migration procedure first. For PostgreSQL 15 to 18, use the
-[encrypted dump-and-restore upgrade](../../deployment/database-migrations.md#postgresql-15-to-18-data-volume-upgrade)
+documented migration procedure first. For a new PostgreSQL major, use the
+[encrypted dump-and-restore upgrade](../../deployment/database-migrations.md#postgresql-major-version-data-volume-upgrade)
 and keep the old project and volume available until acceptance is complete.
 
+A sync can also raise the Python or Node version. The containers pick it up on rebuild, but your own code must work on it, and anything you run directly on your machine needs the versions that `.github/workflows/ci.yml` pins.
+
 ```bash
-docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev up -d --build
-scripts/mystic_auth/docker/dev/backend-exec.sh python -m pytest tests/backend/mystic_auth/unit tests/backend/mystic_auth/integration tests/backend/mystic_auth/security
+BACKEND_BUILD_TARGET=test docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev up -d --build
+scripts/mystic_auth/docker/dev/backend-exec.sh sh -c 'export DATABASE_URL=$(sed -n s/^DATABASE_URL=//p env/mystic_auth/.env.dev); python -m pytest tests/backend/'
 ```
+
+`BACKEND_BUILD_TARGET=test` adds pytest to the backend image. For PowerShell and for returning to the normal image, see [Running pytest in the backend container](../../docker/dev-workflow.md#running-pytest-in-the-backend-container).
 
 `scripts/mystic_auth/docker/dev/backend-exec.sh` wraps `docker compose exec --user root -w /repo backend` with the two workarounds it needs to actually work everywhere: `--user root` (native Linux only, or pytest-cov's coverage output crashes with a permission error) and `MSYS_NO_PATHCONV=1` (Windows Git Bash only, or this fails with `Cwd must be an absolute path`). Both are no-ops on platforms that don't need them, so the one wrapped command is safe to run as-is regardless of what you're on. See [Docker Overview: running a one-off command inside a container](../../docker/dev-workflow.md#running-a-one-off-command-inside-a-container) for the full explanation of both, if you ever need to run something the wrapper doesn't cover.
 
@@ -59,15 +63,15 @@ The sync never commits by itself: its result is staged, waiting for you. Once th
 
 ## How it stays fast and accurate even after 20+ syncs
 
-Behind the scenes, the script keeps a small tracked file, `.mystic-auth-sync-state`, containing the exact upstream commit you last synced to. It updates that file automatically every time you sync and stages it with the rest of the result, so it lands in the same commit. Each new sync uses that file to look at only what changed upstream *since then*, rather than re-checking your entire codebase from scratch every time. That's what keeps the "what's new" list accurate and keeps unrelated files from ever being flagged, no matter how many releases you've already pulled in. You never read or edit this file yourself; just don't delete it. If it ever does go missing, the next sync safely falls back to checking everything from scratch (same as a first sync) rather than breaking.
+Behind the scenes, the script keeps a small tracked file, `.mystic-auth-sync-state`, containing the exact upstream commit you last synced to. It updates that file automatically every time you sync and stages it with the rest of the result, so it lands in the same commit. Each new sync uses that file to look at only what changed upstream *since then*, rather than re-checking your entire codebase from scratch every time. That's what keeps the "what's new" list accurate and keeps unrelated files from ever being flagged, no matter how many releases you've already pulled in. You never read or edit this file yourself; just don't delete it. If it ever goes missing, the next sync behaves like a first sync, which stops if you have customized seeded files. Restore the file from your git history before syncing.
 
-`scripts/mystic_auth/upstream-sync/sync-upstream.sh` and its adjacent `sync-upstream-review.sh`, `sync-upstream-apply.sh`, and `sync-upstream-finalize.sh` stages are upstream-owned, same rule as [the rest of `mystic_auth/`](../ownership-split.md): don't hand-edit them in a downstream project. Keep the entry point and all three stages together. If you're contributing a change to the sync mechanism, `tests/scripts/mystic_auth/upstream-sync/test-sync-upstream.sh` regression-tests it end-to-end against throwaway fake repos, without touching this repo's own history. Run it after changing any stage.
+`scripts/mystic_auth/upstream-sync/sync-upstream.sh` and the `sync-upstream-*.sh` files beside it (abort, ownership, review, apply and finalize) are upstream-owned, same rule as [the rest of `mystic_auth/`](../ownership-split.md): don't hand-edit them in a downstream project. Keep them all together. If you're contributing a change to the sync mechanism, `tests/scripts/mystic_auth/upstream-sync/test-sync-upstream.sh` regression-tests it end-to-end against throwaway fake repos, without touching this repo's own history. Run it after changing any of them.
 
 `sync-upstream.ps1`/`sync-upstream.cmd` are thin platform entry points, not a second implementation: they locate Git Bash and run the real `sync-upstream.sh` through it, so there's no separate logic for `test-sync-upstream.sh` to cover and nothing to keep in sync by hand. They only need touching if the real script's invocation contract changes (its arguments, or what it expects on stdin for the `y/N` prompt).
 
 That test suite also asserts every `scripts/**/*.sh` is tracked as mode `755` in this repo's own git index. This repo runs with `core.filemode=false` (common on Windows), so a plain local `chmod +x` never shows up as a diff. If you add a script and forget to make it executable, fix it with `git update-index --chmod=+x path/to/script.sh` instead.
 
-**As a downstream user, you don't need to do anything about this.** A script under `scripts/**/*.sh` can occasionally land non-executable after a sync, for the same `core.filemode=false` reason. `sync-upstream.sh` checks for this and restores it automatically before deciding whether to commit; you'd only notice from a line in the sync output (`Restoring the executable bit on scripts that lost it during this sync:`), never from a script failing to run.
+**As a downstream user, you don't need to do anything about this.** A script under `scripts/**/*.sh` can occasionally land non-executable after a sync, for the same `core.filemode=false` reason. `sync-upstream.sh` checks for this and restores it automatically before deciding whether to commit; you'd only notice from a line in the sync output (`Restoring the executable bit on files that lost it during this sync:`), never from a script failing to run.
 
 ---
 

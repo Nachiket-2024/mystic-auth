@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +29,12 @@ export default defineConfig(({ mode }) => {
   const apiOrigin = new URL(configuredApiUrl).origin;
 
   return {
+    define: {
+      // Adding or removing the file needs a rebuild, or a dev server restart.
+      'import.meta.env.APP_LOGO_URL': JSON.stringify(
+        existsSync(path.resolve(dirname, 'public/logo.png')) ? '/logo.png' : '',
+      ),
+    },
     plugins: [
       react(),
       tailwindcss(),

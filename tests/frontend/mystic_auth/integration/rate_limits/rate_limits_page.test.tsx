@@ -18,7 +18,7 @@ function seed(permissions: string[], email = 'admin@example.com') {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Test Admin',
+    name: 'Test Manager',
     email,
     role: 'admin',
     permissions,
@@ -262,5 +262,30 @@ describe('RateLimitsPage', () => {
 
     expect(await screen.findByText('reset failed')).toBeInTheDocument();
     expect(screen.getByText('203.0.113.5')).toBeInTheDocument();
+  });
+
+  it('goes back to the last page when counters expire from under the current one', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let total = 11;
+    mock.onGet('/rate-limits/summary').reply(200, { total: 11, at_limit: 0, login_lockouts: 0, by_scope: {} });
+    mock.onGet('/rate-limits/').reply((config) => [200, {
+      entries: config.params.page === 1 ? [IP_ENTRY] : total > 10 ? [ACCOUNT_ENTRY] : [],
+      total,
+      truncated: false,
+    }]);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter><RateLimitsPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await screen.findByText('203.0.113.5');
+    await user.click(screen.getAllByRole('button', { name: /2/ })[0]);
+    await screen.findByText('victim@example.com');
+
+    total = 1;
+    await act(async () => { await queryClient.invalidateQueries(); });
+
+    expect(await screen.findByText('203.0.113.5')).toBeInTheDocument();
   });
 });

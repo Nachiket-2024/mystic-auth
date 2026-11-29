@@ -116,7 +116,8 @@ const UserAccessDialog: React.FC<UserAccessDialogProps> = ({
             }
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="sticky top-0 z-30 flex items-center gap-2 bg-bg-canvas pb-2">
+            {/* A margin, not padding: the row's background must not cover the close button. */}
+            <div className="sticky top-0 z-30 flex items-center gap-2 bg-bg-canvas pb-2 mr-8 sm:mr-0">
               <div
                 role="tablist"
                 aria-label={t("users:accessDialog.tabDetails")}
@@ -134,14 +135,14 @@ const UserAccessDialog: React.FC<UserAccessDialogProps> = ({
                   onClick={() => activateTab("details")}
                   onKeyDown={(event) => handleTabKeyDown(event, "details")}
                   className={cn(
-                    "inline-flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-[var(--duration-hover)] ease-[var(--easing-hover)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-solid focus-visible:outline-offset-[-2px]",
+                    "inline-flex h-9 min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 px-1 sm:flex-1 sm:gap-2 sm:px-3 text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow] duration-[var(--duration-hover)] ease-[var(--easing-hover)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-solid focus-visible:outline-offset-[-2px]",
                     state.tab === "details"
                       ? "bg-brand-tile-subtle text-brand-fg shadow-[inset_0_0_0_2px_var(--brand-solid)]"
                       : "text-fg-muted hover:bg-brand-subtle hover:text-brand-fg",
                   )}
                 >
-                  <UserIcon size={16} aria-hidden="true" />
-                  {t("users:accessDialog.tabDetails")}
+                  <UserIcon size={16} aria-hidden="true" className="hidden sm:block" />
+                  <span className="truncate">{t("users:accessDialog.tabDetails")}</span>
                 </button>
                 {state.canSeePolicies && (
                   <button
@@ -156,14 +157,14 @@ const UserAccessDialog: React.FC<UserAccessDialogProps> = ({
                     onClick={() => activateTab("policies")}
                     onKeyDown={(event) => handleTabKeyDown(event, "policies")}
                     className={cn(
-                      "inline-flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 border-l border-border-strong px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-[var(--duration-hover)] ease-[var(--easing-hover)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-solid focus-visible:outline-offset-[-2px]",
+                      "inline-flex h-9 min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 border-l border-border-strong px-1 sm:flex-1 sm:gap-2 sm:px-3 text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow] duration-[var(--duration-hover)] ease-[var(--easing-hover)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-solid focus-visible:outline-offset-[-2px]",
                       state.tab === "policies"
                         ? "bg-brand-tile-subtle text-brand-fg shadow-[inset_0_0_0_2px_var(--brand-solid)]"
                         : "text-fg-muted hover:bg-brand-subtle hover:text-brand-fg",
                     )}
                   >
-                    <Shield size={16} aria-hidden="true" />
-                    {t("users:accessDialog.tabPolicies")}
+                    <Shield size={16} aria-hidden="true" className="hidden sm:block" />
+                    <span className="truncate">{t("users:accessDialog.tabPolicies")}</span>
                     <span
                       className={cn(
                         "min-w-5 rounded-full px-1.5 text-center text-xs",
@@ -192,14 +193,14 @@ const UserAccessDialog: React.FC<UserAccessDialogProps> = ({
                       handleTabKeyDown(event, "permissions")
                     }
                     className={cn(
-                      "inline-flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 border-l border-border-strong px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-[var(--duration-hover)] ease-[var(--easing-hover)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-solid focus-visible:outline-offset-[-2px]",
+                      "inline-flex h-9 min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 border-l border-border-strong px-1 sm:flex-1 sm:gap-2 sm:px-3 text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow] duration-[var(--duration-hover)] ease-[var(--easing-hover)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-brand-solid focus-visible:outline-offset-[-2px]",
                       state.tab === "permissions"
                         ? "bg-brand-tile-subtle text-brand-fg shadow-[inset_0_0_0_2px_var(--brand-solid)]"
                         : "text-fg-muted hover:bg-brand-subtle hover:text-brand-fg",
                     )}
                   >
-                    <Key size={16} aria-hidden="true" />
-                    {t("users:accessDialog.tabPermissions")}
+                    <Key size={16} aria-hidden="true" className="hidden sm:block" />
+                    <span className="truncate">{t("users:accessDialog.tabPermissions")}</span>
                     <span
                       className={cn(
                         "min-w-5 rounded-full px-1.5 text-center text-xs",

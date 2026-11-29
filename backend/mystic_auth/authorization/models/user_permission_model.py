@@ -18,7 +18,7 @@ class UserPermission(Base):
 
     Reuses Policy.conditions' exact shape (see policy_evaluator.py):
     at evaluation time these rows get normalized into transient
-    Policy-shaped objects (AuthorizationService._get_effective_policies),
+    Policy-shaped objects (AuthorizationService.get_effective_policies),
     so both flow through identical matching logic.
 
     No name/description: unlike a Policy, this isn't shareable or

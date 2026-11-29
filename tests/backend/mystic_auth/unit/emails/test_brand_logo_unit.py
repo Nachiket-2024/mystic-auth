@@ -63,7 +63,9 @@ def test_template_shows_the_logo_beside_the_app_name_in_the_accent_color(monkeyp
 
 
 @pytest.mark.asyncio
-async def test_sender_attaches_the_logo_inline_when_the_body_references_it(mocker):
+async def test_sender_attaches_the_logo_inline_when_the_body_references_it(mocker, tmp_path):
+    # No custom logo, even if this checkout has its own frontend/public/logo.png.
+    mocker.patch("backend.mystic_auth.emails.email_logo.LOGO_PATH", tmp_path / "logo.png")
     send = mocker.patch(f"{MODULE}.aiosmtplib.send", new_callable=AsyncMock)
     mocker.patch(f"{MODULE}.settings.BRAND_COLOR", "#112233")
 

@@ -11,6 +11,7 @@
     "memberSince": "सदस्य झाल्यापासून",
     "previousLogin": "मागील लॉगिन",
     "noPreviousLogin": "यापूर्वी कोणतेही नाही",
+    "previousLoginRateLimited": "एका मिनिटाने पुन्हा प्रयत्न करा",
     "activeSession": "सक्रिय सत्र",
     "activeSessions": "सक्रिय सत्रे",
     "goToActiveSessions_one": "{{count}} सक्रिय सत्र, सत्रांच्या यादीवर जा",

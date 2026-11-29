@@ -146,7 +146,7 @@ async def test_login_or_create_user_rejects_deactivated_existing_user(mocker):
 async def test_login_or_create_user_rejects_soft_deleted_user_with_distinct_code(mocker):
     # A soft-deleted account also has is_active=False, but should surface a
     # more accurate "deleted" message rather than "deactivated", since the
-    # two are distinct admin actions (see user_lifecycle_crud.py).
+    # two are distinct management actions (see user_lifecycle_crud.py).
     from datetime import UTC, datetime
 
     mocker.patch(
@@ -288,3 +288,22 @@ async def test_login_or_create_user_normalizes_google_email_casing_for_new_accou
 
     args, _ = create_mock.call_args
     assert args[0]["email"] == "new.user@example.com"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("google_name", "stored"),
+    [("x" * 150, "x" * 100), ("   ", "Unknown"), ("", "Unknown"), (None, "Unknown"), ("  Ada  ", "Ada")],
+)
+async def test_google_name_is_held_to_the_signup_limits(mocker, google_name, stored):
+    mocker.patch(f"{MODULE}.user_crud.get_by_email", return_value=None)
+    create_mock = mocker.patch(f"{MODULE}.user_crud.create", return_value=_FakeUser())
+    mocker.patch(f"{MODULE}.policy_repository.get_by_name", return_value=_FakePolicy())
+    mocker.patch(f"{MODULE}.policy_repository.assign_policy_to_user", new_callable=AsyncMock)
+    mocker.patch(f"{MODULE}.jwt_service.create_access_token", return_value="access-token")
+    mocker.patch(f"{MODULE}.jwt_service.create_refresh_token", return_value="refresh-token")
+    mocker.patch(f"{MODULE}.assign_app_default_policies", new_callable=AsyncMock)
+
+    await oauth2_service.login_or_create_user(db=None, user_info={"email": "new@example.com", "name": google_name})
+
+    assert create_mock.call_args.args[0]["name"] == stored

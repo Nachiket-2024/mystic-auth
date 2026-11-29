@@ -20,7 +20,7 @@ function seed(permissions: string[], email = 'admin@example.com') {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Test Admin',
+    name: 'Test Manager',
     email,
     role: 'admin',
     permissions,
@@ -45,7 +45,7 @@ function renderPage() {
 const SAMPLE_USERS = [
   {
     id: 1,
-    name: 'Admin User',
+    name: 'Manager User',
     email: 'admin@example.com',
     role: 'admin',
     is_verified: true,
@@ -78,7 +78,7 @@ describe('UsersPage stats card', () => {
 
     renderPage();
 
-    await screen.findByText('Admin User');
+    await screen.findByText('Manager User');
     // Each tile's aria-label ("Filter users: X") is unique, unlike its
     // visible label text - "Verified"/"Deactivated" also appear as status
     // badges in the table below, so a plain screen.getByText('Verified')
@@ -97,7 +97,7 @@ describe('UsersPage stats card', () => {
 
     renderPage();
 
-    await screen.findByText('Admin User');
+    await screen.findByText('Manager User');
     // UserStatsCard renders nothing at all on error (see its own isError
     // guard), rather than a broken/half-loaded row of tiles.
     expect(screen.queryByRole('button', { name: /Total users$/ })).toBeNull();
@@ -124,7 +124,7 @@ describe('UsersPage stats card', () => {
     await user.click(verifiedTile);
 
     await waitFor(() => expect(screen.queryByText('Regular User')).toBeNull());
-    expect(screen.getByText('Admin User')).toBeInTheDocument();
+    expect(screen.getByText('Manager User')).toBeInTheDocument();
     expect(verifiedTile).toHaveAttribute('aria-pressed', 'true');
     // The Verified select mirrors the tile's own filter, same as clicking
     // it through the filter bar directly.

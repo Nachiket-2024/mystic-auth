@@ -182,7 +182,8 @@ All published to `localhost` for direct access:
 - Source code is bind-mounted (`./backend:/app`, `frontend/`), not baked
   into the image. Edits take effect immediately.
 - `backend` runs with `--reload`.
-- No `restart:` policy beyond Postgres/Valkey. You restart manually.
+- Only Postgres, Valkey, Bugsink, and the optional GeoIP updater have a restart policy. You restart
+  the app services manually.
 - No `alembic: service_completed_successfully` gate on `backend` startup.
 - No tunnel, no Caddy: everything is `localhost`-only, no public
   entrypoint.

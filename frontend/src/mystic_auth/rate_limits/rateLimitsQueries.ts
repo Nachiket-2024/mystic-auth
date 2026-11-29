@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
 import { listRateLimitsApi } from "../api/rate_limits_api";
 
@@ -35,5 +35,6 @@ export function useRateLimitsQuery(page: number, pageSize: number, filters: Rate
             return res.data;
         },
         refetchInterval: POLL_INTERVAL_MS,
+        placeholderData: keepPreviousData,
     });
 }

@@ -150,16 +150,16 @@ def _patch_editable_path(mocker, system_user, policy):
 @pytest.mark.asyncio
 async def test_assign_app_policy_to_system_user_is_allowed_and_still_escalation_checked(mocker):
     system_user = _make_system_user()
-    policy = _make_policy(name="billing_admin")
+    policy = _make_policy(name="billing_manager")
     guard_mock = _patch_editable_path(mocker, system_user, policy)
     assign_mock = mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.assign_policy_to_user", new_callable=AsyncMock)
 
     result = await assign_policy_to_user(
-        system_user.email, PolicyAssignmentRequest(policy_name="billing_admin"),
+        system_user.email, PolicyAssignmentRequest(policy_name="billing_manager"),
         request=MagicMock(), current_user=CALLER, db="fake-db",
     )
 
-    assert "billing_admin" in result["detail"]
+    assert "billing_manager" in result["detail"]
     guard_mock.assert_awaited_once()
     assign_mock.assert_awaited_once()
     assert assign_mock.await_args.kwargs["user_id"] == system_user.id
@@ -168,7 +168,7 @@ async def test_assign_app_policy_to_system_user_is_allowed_and_still_escalation_
 @pytest.mark.asyncio
 async def test_remove_app_policy_from_system_user_is_allowed(mocker):
     system_user = _make_system_user()
-    policy = _make_policy(name="billing_admin")
+    policy = _make_policy(name="billing_manager")
     guard_mock = _patch_editable_path(mocker, system_user, policy)
     mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.user_holds_policy", new_callable=AsyncMock, return_value=True)
     remove_mock = mocker.patch(
@@ -176,10 +176,10 @@ async def test_remove_app_policy_from_system_user_is_allowed(mocker):
     )
 
     result = await remove_policy_from_user(
-        system_user.email, "billing_admin", request=MagicMock(), current_user=CALLER, db="fake-db",
+        system_user.email, "billing_manager", request=MagicMock(), current_user=CALLER, db="fake-db",
     )
 
-    assert "billing_admin" in result["detail"]
+    assert "billing_manager" in result["detail"]
     guard_mock.assert_awaited_once()
     remove_mock.assert_awaited_once()
 
@@ -189,14 +189,14 @@ async def test_assign_app_policy_to_system_user_is_refused_when_caller_lacks_its
     # The escalation guard still applies: allowing app policies on the system
     # user must not let a caller hand out actions they do not hold.
     system_user = _make_system_user()
-    policy = _make_policy(name="billing_admin")
+    policy = _make_policy(name="billing_manager")
     guard_mock = _patch_editable_path(mocker, system_user, policy)
     guard_mock.side_effect = HTTPException(status_code=403, detail="cannot grant")
     assign_mock = mocker.patch(f"{ASSIGNMENT_ROUTES_MODULE}.policy_repository.assign_policy_to_user", new_callable=AsyncMock)
 
     with pytest.raises(HTTPException):
         await assign_policy_to_user(
-            system_user.email, PolicyAssignmentRequest(policy_name="billing_admin"),
+            system_user.email, PolicyAssignmentRequest(policy_name="billing_manager"),
             request=MagicMock(), current_user=CALLER, db="fake-db",
         )
 

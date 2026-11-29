@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 
 import { getToasts, markToastInteraction, subscribeToasts, toaster, type AppToast } from "./toasterInstance";
+import translations from "../../translations/translations";
 
 const icons = { success: CircleCheckIcon, error: OctagonXIcon, warning: TriangleAlertIcon, info: InfoIcon, loading: Loader2Icon };
 const toastStyles = { success: "app-toast-success", error: "app-toast-error", warning: "app-toast-warning", info: "app-toast-info", loading: "app-toast-loading" };
@@ -25,7 +26,7 @@ function Toast({ toast }: { toast: AppToast }) {
           toast.action?.onClick();
         }}>{toast.action.label}</button>
       )}
-      <button type="button" className="app-toast-close" aria-label="Dismiss notification" onClick={() => toaster.dismiss(toast.id)}>
+      <button type="button" className="app-toast-close" aria-label={translations.t("ui_text:dismissNotification")} onClick={() => toaster.dismiss(toast.id)}>
         <XIcon aria-hidden="true" />
       </button>
     </div>
@@ -41,7 +42,7 @@ export const Toaster = () => {
   // Without it, an open dialog marks this global portal aria-hidden and
   // makes visible Undo actions inaccessible to assistive technology.
   return createPortal(
-    <div className="app-toaster" role="region" aria-label="Notifications" aria-live="polite">
+    <div className="app-toaster" role="region" aria-label={translations.t("ui_text:notifications")} aria-live="polite">
       {toastList.map((toast) => <Toast key={toast.id} toast={toast} />)}
     </div>,
     document.body,

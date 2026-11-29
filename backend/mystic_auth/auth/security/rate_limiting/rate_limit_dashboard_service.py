@@ -46,6 +46,8 @@ class RateLimitDashboardService:
                 if key_scope in ("ip", "account_ip")
                 else settings.MAX_FAILED_LOGIN_ATTEMPTS
             )
+        if key_scope == "ip" and endpoint_name in RateLimiterService.IP_LIMIT_OVERRIDES:
+            return RateLimiterService.IP_LIMIT_OVERRIDES[endpoint_name]
         override = RateLimiterService.ENDPOINT_OVERRIDES.get(endpoint_name)
         return override[0] if override else RateLimiterService.MAX_REQUESTS_PER_WINDOW
 

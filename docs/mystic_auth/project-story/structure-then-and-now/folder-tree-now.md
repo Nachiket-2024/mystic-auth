@@ -2,16 +2,15 @@
 
 ---
 
-This selected repository tree reflects the structure as of 24 November, 2026. It highlights the
-`app/` and `mystic_auth/` ownership split, recent extension points, deployment modes, and notable
-files; it is not an exhaustive listing of every tracked file. Generated files, local secrets,
-build output, and caches are omitted too.
+This selected repository tree reflects the structure as of 30 November, 2026. It highlights the
+`app/` and `mystic_auth/` ownership split, extension points, deployment modes, and notable files.
+It omits other tracked files, generated files, local secrets, build output, and caches.
 
 ```text
 mystic-auth/
   backend/
     alembic/
-      versions/                  # token revocation, refresh, lifecycle, and PBAC migrations
+      versions/                  # one baseline migration; later changes stack on it
     app/                        # thin, project-owned shell
       main.py
       sdk.py
@@ -59,7 +58,8 @@ mystic-auth/
       core/
         secret_provider.py         # downstream secret-provider boundary
       database/
-      emails/                    # templates, sender, brand_logo.py, email_logo.py (EMAIL_LOGO_PATH)
+        baseline_schema/          # tables, job queue, app role and seed policies for the baseline
+      emails/                    # templates, sender, brand_logo.py, email_logo.py (uses frontend/public/logo.png)
       error_monitoring/
       logging/                   # logging config, per-request correlation id context
       middleware/                # origin check, security headers, correlation id, access logging
@@ -211,7 +211,7 @@ mystic-auth/
           check-platform-wrappers.sh
           check-third-party-notices.sh
         docker/
-          test-backend-host-run.sh / test-frontend-e2e-stack.sh
+          test-backend-host-run.sh / test-frontend-e2e-stack.sh / test-frontend-csp.sh / test-geoip-profile.sh / .ps1
         env-tools/
           test-setup-env.ps1
   agent-prompts/
@@ -227,6 +227,7 @@ mystic-auth/
     mystic_auth/                 # upstream scripts
       db/
         invoke-bash.ps1
+        migration-baseline/schema-fingerprint.sql  # compares an existing database with the baseline
         database-backup/
           database-backup.sh / .ps1 / .cmd
           database-backup-failure-alert.sh / .ps1 / .cmd
@@ -240,15 +241,17 @@ mystic-auth/
         backup-upload/
           backup-upload.sh / .ps1 / .cmd
       docker/
+        lib/geoip-profile.sh / .ps1   # shared by the *-up scripts
         dev/
           backend-host-run.sh
           backend-host-run.ps1
           backend-host-run.cmd
       env-tools/
       load-test/
-      testing/                   # disposable test-account seeding (e.g. accessibility scans)
       upstream-sync/
         sync-upstream.sh                 # orchestration entry point
+        sync-upstream-abort.sh
+        sync-upstream-ownership.sh
         sync-upstream-review.sh
         sync-upstream-apply.sh
         sync-upstream-finalize.sh
@@ -296,6 +299,7 @@ mystic-auth/
         ngrok.Dockerfile
         cloudflared.Dockerfile
         geoipupdate.Dockerfile
+        bugsink.Dockerfile
       cloudflared/
         cloudflared-entrypoint.go / cloudflared-healthcheck.go (+ tests)
       ngrok/
@@ -305,9 +309,10 @@ mystic-auth/
   screenshots/
     app/                         # project-owned screenshots
     mystic_auth/                 # upstream screenshots
-  .github/workflows/
-    ci.yml
-    codeql.yml
+  .github/
+    PULL_REQUEST_TEMPLATE.md
+    workflows/
+      ci.yml / codeql.yml
   ci/
     app/                          # project-owned CI entry points and checks
       backend.sh / frontend.sh / frontend-e2e.sh
@@ -315,7 +320,6 @@ mystic-auth/
       backend.sh / frontend-e2e.sh / frontend-e2e-stack.sh
       tooling.sh / tooling.ps1
       trivy-ngrok.ignore.yaml
-    PULL_REQUEST_TEMPLATE.md
   makefiles/
     app/                         # project-owned make/make.ps1 targets, ships empty
       Makefile
@@ -326,16 +330,12 @@ mystic-auth/
   env/
     app/                         # project-owned env fields; default-policy hook included
       .env.dev.example
-      .env.local-prod-cloudflare.example
-      .env.local-prod-ngrok.example
-      .env.local-prod-tailscale.example
+      .env.local-prod-{cloudflare,ngrok,tailscale}.example
       .env.prod.example
     mystic_auth/                 # upstream env fields
       .cloudflare-tunnel-token.example
       .env.dev.example
-      .env.local-prod-cloudflare.example
-      .env.local-prod-ngrok.example
-      .env.local-prod-tailscale.example
+      .env.local-prod-{cloudflare,ngrok,tailscale}.example
       .env.prod.example
   README.md
   SECURITY.md

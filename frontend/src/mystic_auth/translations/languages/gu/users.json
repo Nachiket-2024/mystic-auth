@@ -183,6 +183,12 @@
         "pageSelected_other": "આ પેજ પરના બધા {{count}} વપરાશકર્તાઓ પસંદ થયેલા છે.",
         "selectAllMatching": "ફિલ્ટર્સ સાથે મેળ ખાતા બધા {{count}} પસંદ કરો",
         "allMatchingSelected_one": "હાલના ફિલ્ટર્સ સાથે મેળ ખાતો {{count}} વપરાશકર્તા પસંદ થયેલ છે.",
+        "selectedUsers_one": "{{count}} વપરાશકર્તા પસંદ કરેલ",
+        "selectedUsers_other": "{{count}} વપરાશકર્તાઓ પસંદ કરેલ",
+        "searchSelectedUsers": "પસંદ કરેલા વપરાશકર્તાઓ શોધો",
+        "noSelectedUsersMatch": "તમારી શોધ સાથે કોઈ પસંદ કરેલ વપરાશકર્તા મેળ ખાતો નથી.",
+        "matchingUsers_one": "{{count}} મેળ ખાતો વપરાશકર્તા",
+        "matchingUsers_other": "{{count}} મેળ ખાતા વપરાશકર્તાઓ",
         "allMatchingSelected_other": "હાલના ફિલ્ટર્સ સાથે મેળ ખાતા બધા {{count}} વપરાશકર્તાઓ પસંદ થયેલા છે."
     },
     "columns": {
@@ -272,6 +278,10 @@
         "allPermissions": "બધી પરવાનગીઓ",
         "permissionViaPolicy": "સ્ત્રોત: નીતિ દ્વારા",
         "permissionDirect": "સ્ત્રોત: સીધી પરવાનગી",
+        "filterChipSearch": "શોધ: {{value}}",
+        "filterChipRole": "ભૂમિકા: {{value}}",
+        "filterChipPolicy": "નીતિ: {{value}}",
+        "filterChipPermission": "પરવાનગી: {{value}}",
         "clearFilters": "ફિલ્ટર્સ સાફ કરો",
         "deactivated": "નિષ્ક્રિય",
         "failedToLoadUsers": "વપરાશકર્તાઓ લોડ કરવામાં નિષ્ફળ",

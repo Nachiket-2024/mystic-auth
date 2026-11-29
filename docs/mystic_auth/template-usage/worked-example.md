@@ -75,12 +75,20 @@ Alembic only sees models that were imported when it starts. Import yours in the 
 from .projects.project_model import Project  # noqa: F401
 ```
 
-Then generate and apply it:
+Then, with the dev stack running and the database at the current head, generate and apply it through the one-shot `alembic` service (run from the repo root in bash):
 
 ```bash
-alembic -c backend/alembic.ini revision --autogenerate -m "add projects table"
-alembic -c backend/alembic.ini upgrade head
+dc() {
+  docker compose \
+    -f docker/mystic_auth/compose/docker-compose.dev.yml \
+    -f docker/app/compose/docker-compose.dev.yml \
+    --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev "$@"
+}
+dc run --rm --user "$(id -u):$(id -g)" --entrypoint alembic alembic revision --autogenerate -m "add projects table"
+dc run --rm alembic
 ```
+
+`--user` keeps the new file editable by you on Linux and WSL; leave it out in PowerShell. A plain host `alembic` cannot resolve the `postgres` hostname, and `backend-exec` cannot do this either because the `backend` container has no `DATABASE_URL`.
 
 See [Database Design: migrations](../database/design.md#migrations). No `create_all()`, ever.
 

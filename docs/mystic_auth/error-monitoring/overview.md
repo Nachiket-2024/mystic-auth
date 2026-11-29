@@ -58,7 +58,7 @@ No external account or sign-up is involved anywhere in this path: Bugsink is ent
 
 ---
 
-3. **That's it: no manual project/DSN setup.** Once `bugsink` reports healthy, the one-shot `bugsink-seed` service (`docker-compose.dev.yml`) runs automatically: it creates a "MysticAuth" team and project via Bugsink's Django ORM (idempotent: safe to run on every `up`), then computes both DSN forms itself and writes them to a small shared Docker volume that `backend`/`frontend` read from at their own startup:
+3. **That's it: no manual project/DSN setup.** Once `bugsink` reports healthy, the one-shot `bugsink-seed` service (`docker-compose.dev.yml`) runs automatically: it creates a team and project named after `APP_NAME` via Bugsink's Django ORM (idempotent: safe to run on every `up`), then computes both DSN forms itself and writes them to a small shared Docker volume that `backend`/`frontend` read from at their own startup:
 
    ```
    SENTRY_DSN=http://<key>@bugsink:8000/<id>        # backend: reaches Bugsink over the Docker network
@@ -71,9 +71,11 @@ No external account or sign-up is involved anywhere in this path: Bugsink is ent
 
    **`backend` has a second layer for exactly that case**: `error_monitoring/sentry_service.py`'s `watch_for_late_dsn()`, started as a background task from `main.py`'s lifespan, keeps polling the same file with no fixed assumption about how long Bugsink takes, and picks it up whenever it actually appears. `frontend` doesn't have this second layer. Vite's dev server reads `VITE_*` at process start with no clean hot-reload path, so a fresh boot can genuinely leave frontend monitoring off until the container's next restart; lower stakes than backend missing it, since it's dev-only and a page reload after that restart picks it up.
 
-   You can still log in at `http://localhost:8010` with the superuser credentials from step 1 to browse the "MysticAuth" project's Issues list directly.
+   You can still log in at `http://localhost:8010` with the superuser credentials from step 1 to browse that project's Issues list directly.
 
    **In production-style Compose files, this same auto-wiring exists for `backend` only, not `frontend`.** `bugsink-seed` and the shared `bugsink_dsn` volume are present there too, and `backend`'s DSN is auto-wired identically: it's a container-to-container address (`bugsink:8000`) either way, so nothing about it changes between dev and prod. `frontend` is different: `VITE_SENTRY_DSN` is baked into the static bundle as a Docker build arg (see [Deployment overview](../deployment/README.md)), not read at container startup, and it needs whatever address *publicly* reaches Bugsink in production: a reverse-proxy route you set up deliberately (see [Security notes](#security-notes) below), which `bugsink-seed` has no way to know in advance. Set `VITE_SENTRY_DSN` manually in that mode's `env/mystic_auth/.env.local-prod-*`/`env/mystic_auth/.env.prod` before building the matching production-style Compose file once you know that address; there's no auto-wiring to wait for on the frontend side in production.
+
+   The bundled nginx Content-Security-Policy is `connect-src 'self'`. When the frontend image is built with `VITE_SENTRY_DSN`, the build adds only that DSN's origin to it (`docker/mystic_auth/nginx/csp-allow-sentry.sh`), so you do not edit the policy. A value that is not a plain `http(s)://<key>@<host>/<project-id>` DSN fails the build. The browser must be able to reach that address, and an HTTPS site cannot send reports to an `http://` one. Changing the DSN needs a frontend rebuild.
 
 ---
 
@@ -138,11 +140,11 @@ Written for whoever's never touched Bugsink (or Sentry, or any error tracker lik
 
 ## Direct security-alert webhook
 
-The direct webhook is an optional second notification route for operators who
-already have an incident gateway or alerting service that accepts authenticated
-HTTP webhooks. It is not required for normal operation. If it is left blank,
-the application still writes the durable audit event and still sends the
-security event to Bugsink/Sentry when `SENTRY_DSN` is configured.
+The direct webhook is a second notification route, to the bundled ntfy server
+or to your own alerting service. With `ENVIRONMENT=production` the backend
+refuses to start without `SECURITY_ALERT_WEBHOOK_URL`. In development it may
+be blank: the application still writes the durable audit event and still sends
+the security event to Bugsink/Sentry when `SENTRY_DSN` is configured.
 
 ### What it detects
 
@@ -160,6 +162,9 @@ events:
   User-Agent snapshots.
 - `session_event_connection_limit_exceeded`: an account or client IP reached
   the maximum number of live session-event (SSE) connections.
+- `login_account_cooldown`: failed logins for one account, counted across all
+  source IPs, crossed the cool-down threshold. See [the account
+  cool-down](../security/hardening-abuse-prevention.md).
 - `login_ip_locked`: failed logins for one normalized account/source-IP pair
   crossed its lockout threshold. The application emits one alert when the
   threshold is crossed; repeated requests while that pair is locked are
@@ -203,10 +208,10 @@ Slack signing secret, database password, JWT secret, or user password in
 `SECURITY_ALERT_WEBHOOK_TOKEN`. It must be the bearer credential expected by
 the receiving HTTP endpoint.
 
-If you do not already have an incident gateway, leave all three settings at
-their shipped empty/default values. This repository does not create a webhook
-endpoint or provision an account with PagerDuty, Slack, Opsgenie, or another
-provider.
+If you do not already have an incident gateway, keep the production-shaped
+examples' default, which points at the bundled ntfy server (next section). This
+repository does not provision an account with PagerDuty, Slack, Opsgenie, or
+another provider.
 
 ### Using ntfy for alerts
 

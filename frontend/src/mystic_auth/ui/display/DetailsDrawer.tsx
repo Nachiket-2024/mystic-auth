@@ -38,6 +38,8 @@ const DetailsDrawer: React.FC<DetailsDrawerProps> = ({
     useEffect(() => {
         if (!isOpen) return;
         const handleKeyDown = (e: KeyboardEvent) => {
+            // Shortcuts such as Ctrl/Cmd+K (command palette) are not drawer navigation.
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
             const target = e.target as HTMLElement;
             // Never hijack navigation while the user is typing in a field or editing text
             // inside the drawer. Buttons remain navigable with arrows because the drawer's

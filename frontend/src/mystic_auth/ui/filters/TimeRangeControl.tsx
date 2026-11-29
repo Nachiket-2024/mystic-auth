@@ -20,8 +20,11 @@ interface TimeRangeControlProps {
     className?: string;
 }
 
+/** The viewer's own calendar day, which toISOString (UTC) is not. */
 function todayIso(): string {
-    return new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const pad = (value: number) => String(value).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /**

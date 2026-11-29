@@ -27,6 +27,8 @@ produce a misleading `403` in an otherwise valid integration test.
   audit-log querying, pagination, sorting, and scope restrictions.
 - `audit_log/test_audit_log_query_edge_cases_integration.py` verifies empty
   results, malformed filters, boundary dates, and unusual pagination inputs.
+- `audit_log/test_audit_read_rate_limits_integration.py` verifies that the six
+  per-user and trend audit reads reject the 61st request in a minute.
 - `audit_log/test_email_job_payload_retention_integration.py` verifies
   completed email-job payloads are scrubbed after delivery.
 - `audit_log/test_security_audit_log_global_queries.py` covers global security-log
@@ -39,6 +41,8 @@ produce a misleading `403` in an otherwise valid integration test.
 
 ## Authentication
 
+- `auth/test_first_password_step_up_integration.py` verifies that setting a
+  first password needs a recent identity check.
 - `auth/test_login_integration.py` verifies the complete login request,
   password check, token issuance, cookie state, and audit outcome.
 - `auth/test_login_lockout_race_integration.py` verifies concurrent failed
@@ -103,6 +107,10 @@ produce a misleading `403` in an otherwise valid integration test.
   update, deletion, validation, and audit history through the API.
 - `authorization/test_policy_list_integration.py` verifies policy listing,
   filtering, pagination, and authorization boundaries.
+- `authorization/test_policy_rename_grant_scope_security_integration.py`
+  verifies that renaming a policy alone requires the caller to already hold
+  every action the policy currently grants, the same escalation guard that
+  already applied to changing its actions/resource_type/conditions.
 - `authorization/test_purge_cache_invalidation_integration.py` verifies user
   purge removes authorization cache state and stale grants.
 
@@ -136,14 +144,20 @@ produce a misleading `403` in an otherwise valid integration test.
   reactivation, and lifecycle permissions across persisted state.
 - `user/test_user_management_lifecycle_valkey_outage_integration.py` verifies safe
   permission-protected lifecycle behavior when Valkey is unavailable.
+- `user/test_management_password_refused_integration.py` verifies that the user
+  management route accepts only a name and refuses a password for any account.
 - `user/test_user_management_listing_integration.py` verifies permission-protected listing,
   filtering, pagination, and effective access data.
 - `user/test_user_management_crud_integration.py` verifies permission-protected profile,
   role, status, and permission-management operations.
+- `user/test_stripping_access_to_reach_an_account_security_integration.py` verifies that no route which takes access away (single or bulk revoke, carving out one action, deactivating, narrowing, rolling back or deleting a policy) lets a caller remove access they do not hold at least as widely, so an account's protection cannot be stripped first.
 - `user/test_user_privilege_hierarchy_security_integration.py` verifies that
-  managing an account with admin role requires the separate
-  `users:manage_privileged` action across update, role, deactivate, purge, and
-  reactivate routes.
+  acting on an account with access the caller lacks requires
+  `users:manage_privileged` (update, deactivate, purge, reactivate), that a
+  wider scope counts as more access, and that the role label changes nothing.
+- `user/test_bulk_role_privilege_hierarchy_security_integration.py` verifies
+  the same guard for the bulk role route (`POST
+  /authorization/bulk/users/role`) and for `system_superuser` holders.
 - `user/test_user_export_integration.py` verifies authorized export contents,
   filtering, and data handling.
 - `user/test_user_list_and_update_integration.py` verifies user listing and
@@ -173,7 +187,26 @@ produce a misleading `403` in an otherwise valid integration test.
 ## Additional integration modules
 
 - `tests/backend/mystic_auth/integration/core/test_migration_round_trip_integration.py` verifies upgrade, full downgrade and upgrade again on a database of its own.
+- `tests/backend/mystic_auth/integration/core/test_migration_baseline_integration.py` verifies what the [baseline migration](../database/migration-baseline.md) builds (seeded policies, the app role's limited access), that a database on a removed revision is adopted by `alembic stamp --purge` with its data kept, and that the schema comparison script notices a missing default, an extra grant and a changed seeded policy.
 - `tests/backend/mystic_auth/integration/test_finished_job_cleanup_integration.py` verifies the worker deletes succeeded jobs, the sweep keeps recent failures and removes old ones, and a job left `doing` by a dead worker is requeued while a live worker's job is not.
+
+---
+
+## Further regression modules
+
+- `audit_log/test_login_trend_open_range_integration.py`: a sign-in trend with a start and no end covers every day up to today.
+- `auth/test_passkey_rejection_paths_integration.py`: rejected passkey registration, sign-in, and rename cases, including another account's credential and a deactivated account.
+- `auth/test_token_revocation_migration_safety_integration.py`: the identifier migration's dry run changes nothing, and an unreadable legacy key aborts its batch unchanged.
+- `authorization/test_authorization_cache_race_security_integration.py`: an in-flight read cannot re-cache a revoked grant or an old policy definition.
+- `authorization/test_bulk_permission_duplicate_item_integration.py`: a duplicate item in one batch does not fail the others.
+- `authorization/test_last_superuser_race_integration.py`: concurrent removals cannot strip every superuser holder.
+- `authorization/test_mixed_case_user_path_integration.py`: inspection routes ignore email casing.
+- `authorization/test_policy_update_null_fields_integration.py`: `null` conditions removes them; `null` for a required field is a `422`.
+- `user/test_current_password_lockout_integration.py`: repeated wrong current passwords lock out even the right one, and the audit entry records the attempted action.
+- `user/test_profile_input_guards_integration.py`: an explicit `null` name is invalid input.
+- `user/test_purge_batch_and_reactivate_errors_integration.py`: one failing account does not stop a purge batch, and reactivating a just-purged account is a `404`.
+- `user/test_purge_reactivate_race_integration.py`: purge and reactivation of the same account cannot interleave.
+- `user_session/test_session_row_recovery_security_integration.py`: a rebuilt session row stays single, keeps its login time, and never counts as a fresh login.
 
 ---
 
@@ -182,7 +215,6 @@ produce a misleading `403` in an otherwise valid integration test.
 - [Backend Test Map](backend.md)
 - [Backend Unit Tests](backend-unit.md)
 - [Backend Security and Performance](backend-security-performance.md)
-- [Backend Test Map](backend.md)
 - [Testing Overview](overview.md)
 
 ---

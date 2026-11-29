@@ -37,7 +37,7 @@ export { default as CommandPalette } from "../mystic_auth/layout/command_palette
 export type { SearchItem } from "../mystic_auth/layout/command_palette/searchItems";
 
 // Brand mark: icon badge + wordmark (falls back to /favicon.svg + APP_NAME
-// unless VITE_APP_LOGO_URL is set). Use instead of hand-rolling your own
+// unless public/logo.png exists). Use instead of hand-rolling your own
 // heading/image pair on pages outside AppLayout, so a logo change updates
 // everywhere.
 export { default as Logo } from "../mystic_auth/layout/app_layout/Logo";

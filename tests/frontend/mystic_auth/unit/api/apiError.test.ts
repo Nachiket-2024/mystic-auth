@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { extractApiErrorMessage, translateErrorCode } from '@/api/apiError';
+import { extractApiErrorMessage, listErrorMessage, translateErrorCode } from '@/api/apiError';
 
 function makeAxiosError(data: unknown): AxiosError {
   return new AxiosError('Request failed', undefined, undefined, undefined, {
@@ -50,6 +50,8 @@ describe('extractApiErrorMessage', () => {
     });
 
     it('still returns the raw English detail instead of a blank/broken message', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
       expect(
         extractApiErrorMessage(makeAxiosError({ detail: 'Some new error', code: 'SOME_UNMAPPED_CODE' }), 'fallback')
       ).toBe('Some new error');
@@ -75,8 +77,8 @@ describe('translateErrorCode', () => {
   });
 
   it('interpolates params into the translated message', () => {
-    expect(translateErrorCode('POLICY_NAME_EXISTS', { policyName: 'admin-policy' })).toBe(
-      "A policy named 'admin-policy' already exists"
+    expect(translateErrorCode('POLICY_NAME_EXISTS', { policyName: 'billing-policy' })).toBe(
+      "A policy named 'billing-policy' already exists"
     );
   });
 
@@ -91,5 +93,22 @@ describe('translateErrorCode', () => {
     expect(translateErrorCode('SOME_UNMAPPED_CODE')).toBeNull();
 
     expect(spy).toHaveBeenCalledWith(expect.stringContaining('SOME_UNMAPPED_CODE'));
+  });
+});
+
+describe('listErrorMessage', () => {
+  const withStatus = (status: number) =>
+    new AxiosError('Request failed', undefined, undefined, undefined, {
+      data: {}, status, statusText: '', headers: {}, config: { headers: new AxiosHeaders() },
+    });
+
+  it('explains a rate limit instead of leaving the generic table message', () => {
+    expect(listErrorMessage(withStatus(429), 'forbidden text')).toBe('Too many requests. Wait a minute, then try again.');
+  });
+
+  it('keeps the caller\'s 403 text and stays silent for other failures', () => {
+    expect(listErrorMessage(withStatus(403), 'forbidden text')).toBe('forbidden text');
+    expect(listErrorMessage(withStatus(403))).toBeUndefined();
+    expect(listErrorMessage(withStatus(500), 'forbidden text')).toBeUndefined();
   });
 });

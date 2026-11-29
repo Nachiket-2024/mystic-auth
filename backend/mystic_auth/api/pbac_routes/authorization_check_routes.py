@@ -45,7 +45,8 @@ async def check_user_authorization(
     if" simulation tool for operators, not a real access decision, so
     there's nothing to forge here.
     """
-    await get_or_404(user_crud.get_by_email(user_email, db), "User not found", code="USER_NOT_FOUND")
+    user = await get_or_404(user_crud.get_by_email(user_email, db), "User not found", code="USER_NOT_FOUND")
+    user_email = user.email
 
     decision = await authorization_service.authorize_detailed(
         user_email, check.action, check.resource_type, db,

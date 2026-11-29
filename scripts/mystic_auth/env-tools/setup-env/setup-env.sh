@@ -34,6 +34,11 @@ sed_inplace() {
   sed "$1" "$2" > "$tmp" && mv "$tmp" "$2"
 }
 
+# Typed values go into a sed replacement, where \ & and | are special.
+sed_escape() {
+  printf '%s' "$1" | sed 's/[\\&|]/\\&/g'
+}
+
 env_value_from_file() {
   local file="$1" key="$2"
   [ -f "$file" ] || return 0
@@ -127,25 +132,25 @@ for pair in "${PAIRS[@]}"; do
   cp "$src" "$dst"
 
   # App name / brand color, backend and frontend spellings.
-  sed_inplace "s|^APP_NAME=.*|APP_NAME=${APP_NAME_INPUT}|" "$dst"
-  sed_inplace "s|^BRAND_COLOR=.*|BRAND_COLOR=${BRAND_COLOR_INPUT}|" "$dst"
-  sed_inplace "s|^VITE_APP_NAME=.*|VITE_APP_NAME=${APP_NAME_INPUT}|" "$dst"
-  sed_inplace "s|^VITE_BRAND_COLOR=.*|VITE_BRAND_COLOR=${BRAND_COLOR_INPUT}|" "$dst"
+  sed_inplace "s|^APP_NAME=.*|APP_NAME=$(sed_escape "${APP_NAME_INPUT}")|" "$dst"
+  sed_inplace "s|^BRAND_COLOR=.*|BRAND_COLOR=$(sed_escape "${BRAND_COLOR_INPUT}")|" "$dst"
+  sed_inplace "s|^VITE_APP_NAME=.*|VITE_APP_NAME=$(sed_escape "${APP_NAME_INPUT}")|" "$dst"
+  sed_inplace "s|^VITE_BRAND_COLOR=.*|VITE_BRAND_COLOR=$(sed_escape "${BRAND_COLOR_INPUT}")|" "$dst"
 
   # Only if you answered the OAuth/email prompts above - never overwrites
   # with a blank, so an unanswered prompt leaves the shipped placeholder
   # in place for you to fill in by hand later.
   if [ -n "$GOOGLE_CLIENT_ID_INPUT" ] && grep -q '^GOOGLE_CLIENT_ID=' "$dst"; then
-    sed_inplace "s|^GOOGLE_CLIENT_ID=.*|GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID_INPUT}|" "$dst"
+    sed_inplace "s|^GOOGLE_CLIENT_ID=.*|GOOGLE_CLIENT_ID=$(sed_escape "${GOOGLE_CLIENT_ID_INPUT}")|" "$dst"
   fi
   if [ -n "$GOOGLE_CLIENT_SECRET_INPUT" ] && grep -q '^GOOGLE_CLIENT_SECRET=' "$dst"; then
-    sed_inplace "s|^GOOGLE_CLIENT_SECRET=.*|GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET_INPUT}|" "$dst"
+    sed_inplace "s|^GOOGLE_CLIENT_SECRET=.*|GOOGLE_CLIENT_SECRET=$(sed_escape "${GOOGLE_CLIENT_SECRET_INPUT}")|" "$dst"
   fi
   if [ -n "$FROM_EMAIL_INPUT" ] && grep -q '^FROM_EMAIL=' "$dst"; then
-    sed_inplace "s|^FROM_EMAIL=.*|FROM_EMAIL=${FROM_EMAIL_INPUT}|" "$dst"
+    sed_inplace "s|^FROM_EMAIL=.*|FROM_EMAIL=$(sed_escape "${FROM_EMAIL_INPUT}")|" "$dst"
   fi
   if [ -n "$GMAIL_APP_PASSWORD_INPUT" ] && grep -q '^GMAIL_APP_PASSWORD=' "$dst"; then
-    sed_inplace "s|^GMAIL_APP_PASSWORD=.*|GMAIL_APP_PASSWORD=${GMAIL_APP_PASSWORD_INPUT}|" "$dst"
+    sed_inplace "s|^GMAIL_APP_PASSWORD=.*|GMAIL_APP_PASSWORD=$(sed_escape "${GMAIL_APP_PASSWORD_INPUT}")|" "$dst"
   fi
 
   # Distinct generated secrets, only for fields that ship a shared

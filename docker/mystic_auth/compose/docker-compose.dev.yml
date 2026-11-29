@@ -22,7 +22,7 @@ services:
 
   postgres:
     <<: *logging_defaults
-    image: chainguard/postgres@sha256:9cc085289d7ef0174f35f2ff1e514624c3305c4a26215d8e89e3e277e3377d03
+    image: chainguard/postgres@sha256:2925585236f328b696d7bb0e12d70e82c0b7a0143fb6af0b268ba71bf42ccd79
     restart: always
     env_file:
       - ../../../env/mystic_auth/.env.dev
@@ -43,14 +43,16 @@ services:
       # fork on this machine uses the same value.
       - "127.0.0.1:${POSTGRES_HOST_PORT}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # -h forces TCP. First-start setup runs a socket-only server, which a
+      # socket check would report as ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 5
 
   valkey:
     <<: *logging_defaults
-    image: valkey/valkey:9.2.0-alpine@sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    image: valkey/valkey:9.2.1-alpine@sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742
     restart: always
     # Empty VALKEY_PASSWORD (local-dev default) makes the generated
     # requirepass line a no-op (Valkey treats an empty value as no
@@ -123,6 +125,8 @@ services:
       alembic:
         condition: service_completed_successfully   # don't serve traffic on an unmigrated schema
     volumes:
+      # frontend/public/logo.png is also the email logo.
+      - ../../../frontend/public:/frontend/public:ro
       - ../../../backend:/app
       # Docker-managed so /app/logs gets image-owned permissions, not the
       # host checkout's.
@@ -229,6 +233,8 @@ services:
       alembic:
         condition: service_completed_successfully   # don't process jobs against an unmigrated schema
     volumes:
+      # frontend/public/logo.png is also the email logo.
+      - ../../../frontend/public:/frontend/public:ro
       - ../../../backend:/app
       - backend_logs:/app/logs
     # This container serves no HTTP, so `procrastinate healthchecks` checks
@@ -269,6 +275,23 @@ services:
     volumes:
       - ../../../backend:/app
 
+  # One-shot: a geoip_data volume first used while the updater ran as root is
+  # root-owned, and the non-root updater below cannot write to it. The numbers
+  # are the user and group set in geoipupdate.Dockerfile.
+  geoipupdate-init:
+    image: alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    <<: *logging_defaults
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_READ_SEARCH]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    network_mode: none
+    profiles: ["geoip"]
+    command: ["chown", "-R", "100:101", "/usr/share/GeoIP"]
+    volumes:
+      - geoip_data:/usr/share/GeoIP
+    restart: "no"
+
   # Optional: provision the GeoLite2-City database for dev session-location
   # testing. dev-up enables this profile automatically when GEOIP_DB_PATH is
   # non-empty; raw Compose users should pass --profile geoip themselves.
@@ -282,6 +305,9 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs: [/tmp]
+    depends_on:
+      geoipupdate-init:
+        condition: service_completed_successfully
     profiles: ["geoip"]
     environment:
       GEOIPUPDATE_ACCOUNT_ID: ${GEOIPUPDATE_ACCOUNT_ID:-}
@@ -303,7 +329,9 @@ services:
   # actually turns error reporting on, independent of this container running.
   bugsink:
     <<: *logging_defaults
-    image: bugsink/bugsink:2@sha256:d19378dc3ad8fac46b2d554019540e84d607c176b3e0774a10c55458f1288fa0
+    build:
+      context: ../../..
+      dockerfile: docker/mystic_auth/dockerfiles/bugsink.Dockerfile
     restart: always
     env_file:
       - ../../../env/mystic_auth/.env.dev
@@ -385,7 +413,9 @@ services:
   # manual "create a project, copy the DSN" step.
   bugsink-seed:
     <<: *logging_defaults
-    image: bugsink/bugsink:2@sha256:d19378dc3ad8fac46b2d554019540e84d607c176b3e0774a10c55458f1288fa0
+    build:
+      context: ../../..
+      dockerfile: docker/mystic_auth/dockerfiles/bugsink.Dockerfile
     # Root, since Docker creates a fresh named volume root-owned and the
     # non-root "bugsink" user can't write the DSN file into it otherwise.
     user: root

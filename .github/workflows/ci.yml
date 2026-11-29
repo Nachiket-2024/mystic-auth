@@ -33,7 +33,7 @@ jobs:
       postgres:
         # GitHub-hosted runners are exempt from Docker Hub's anonymous-pull
         # rate limit; Public ECR's shared anonymous data quota can be exhausted.
-        image: docker.io/library/postgres:18@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+        image: docker.io/library/postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -41,7 +41,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d mystic_auth_ci"
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d mystic_auth_ci"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 5
@@ -49,7 +49,7 @@ jobs:
       valkey:
         # Use the same pinned Valkey image as the Compose environments. Docker
         # Hub is reliable for public images on GitHub-hosted runners.
-        image: docker.io/valkey/valkey:9.2.0-alpine@sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+        image: docker.io/valkey/valkey:9.2.1-alpine@sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742
         ports:
           - 6379:6379
         options: >-
@@ -70,8 +70,8 @@ jobs:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: mystic_auth_ci
 
-      # Least-privilege role created by alembic migration
-      # b1e6a9f3c7d2_add_least_privilege_app_role.py. Runs the app/tests
+      # Least-privilege role created by the baseline migration
+      # (database/baseline_schema/app_role.py). Runs the app/tests
       # under that role instead of the postgres superuser above, so CI
       # actually exercises it.
       APP_DB_PASSWORD: ci-test-app-db-password
@@ -135,11 +135,11 @@ jobs:
       PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14.10"
+          python-version: "3.15.2"
           cache: pip
           cache-dependency-path: backend/requirements.txt
 
@@ -148,7 +148,7 @@ jobs:
 
       - name: Check the backend lockfiles are up to date
         run: |
-          pip install --no-cache-dir uv==0.13.7
+          pip install --no-cache-dir uv==0.13.10
           scripts/mystic_auth/deps/compile-lock.sh --check
 
       - name: Audit Python dependencies for known vulnerabilities
@@ -208,9 +208,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # The locked frontend tooling requires Node 22.22.2 or newer.
           node-version: "22.22.2"
@@ -249,13 +249,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # gitleaks scans history, not just the working tree.
           fetch-depth: 0
 
       - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@dcedce43c6f43de0b836d1fe38946645c9c638dc # v2
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -271,7 +271,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check every ci/scripts/local-scripts path reference resolves
         run: ci/mystic_auth/tooling.sh script-paths
@@ -312,8 +312,20 @@ jobs:
       - name: Check production backup network isolation
         run: ci/mystic_auth/tooling.sh backup-network
 
+      - name: Check Postgres healthchecks use TCP
+        run: ci/mystic_auth/tooling.sh postgres-healthcheck
+
+      - name: Check scheduled backups leave no unencrypted dump
+        run: ci/mystic_auth/tooling.sh backup-cleanup
+
       - name: Run host-backend port derivation regression suite
         run: ci/mystic_auth/tooling.sh host-backend
+
+      - name: Run frontend CSP build-step regression suite
+        run: ci/mystic_auth/tooling.sh frontend-csp
+
+      - name: Run GeoIP profile and volume wiring regression suite
+        run: ci/mystic_auth/tooling.sh geoip-profile
 
       - name: Run E2E stack isolation regression suite
         run: ci/mystic_auth/tooling.sh e2e-stack
@@ -323,9 +335,9 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run PowerShell setup-env regression test
+      - name: Run PowerShell tooling regression tests
         shell: pwsh
         run: ./ci/mystic_auth/tooling.ps1
 
@@ -338,7 +350,7 @@ jobs:
     # is handled by docker-full-suite.
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Uses the *.example files only to satisfy each compose file's own
       # env_file reference (env/mystic_auth/.env.dev + env/app/.env.dev, and the
@@ -382,7 +394,7 @@ jobs:
         run: docker build --target production -f docker/mystic_auth/dockerfiles/frontend.Dockerfile -t frontend:ci .
 
       # The backup container has its own dependency surface (rclone, curl,
-      # the Wolfi runtime and PostgreSQL 18.6 client) that drifts independently of backend/frontend -
+      # the Wolfi runtime and PostgreSQL 19.0 client) that drifts independently of backend/frontend -
       # it has carried Critical/High CVEs while backend/frontend scanned
       # clean, entirely unnoticed because nothing built or scanned it in CI.
       # Build and scan it too.
@@ -397,6 +409,9 @@ jobs:
 
       - name: Build geoipupdate image
         run: docker build -f docker/mystic_auth/dockerfiles/geoipupdate.Dockerfile -t geoipupdate:ci .
+
+      - name: Build Bugsink image
+        run: docker build -f docker/mystic_auth/dockerfiles/bugsink.Dockerfile -t bugsink:ci .
 
       - name: Verify shipped dependency notices
         run: |
@@ -447,7 +462,7 @@ jobs:
 
       - name: Scan built images for known-critical/high vulnerabilities (Trivy)
         run: |
-          for image in backend:ci frontend:ci db-backup:ci ngrok:ci cloudflared:ci geoipupdate:ci; do
+          for image in backend:ci frontend:ci db-backup:ci ngrok:ci cloudflared:ci geoipupdate:ci bugsink:ci; do
             echo "::group::Trivy - $image"
             ignore_args=()
             if [ "$image" = ngrok:ci ]; then
@@ -474,7 +489,7 @@ jobs:
         run: mkdir -p sbom
 
       - name: Generate backend runtime SBOM (SPDX JSON)
-        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: backend:ci
           format: spdx-json
@@ -485,7 +500,7 @@ jobs:
           syft-version: v1.52.0
 
       - name: Generate frontend runtime SBOM (SPDX JSON)
-        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: frontend:ci
           format: spdx-json
@@ -496,7 +511,7 @@ jobs:
           syft-version: v1.52.0
 
       - name: Generate db_backup runtime SBOM (SPDX JSON)
-        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: db-backup:ci
           format: spdx-json
@@ -507,7 +522,7 @@ jobs:
           syft-version: v1.52.0
 
       - name: Generate ngrok runtime SBOM (SPDX JSON)
-        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: ngrok:ci
           format: spdx-json
@@ -518,7 +533,7 @@ jobs:
           syft-version: v1.52.0
 
       - name: Generate Cloudflare Tunnel runtime SBOM (SPDX JSON)
-        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: cloudflared:ci
           format: spdx-json
@@ -529,7 +544,7 @@ jobs:
           syft-version: v1.52.0
 
       - name: Generate geoipupdate runtime SBOM (SPDX JSON)
-        uses: anchore/sbom-action@8e94d75ddd33f69f691467e42275782e4bfefe84
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           image: geoipupdate:ci
           format: spdx-json
@@ -573,7 +588,7 @@ jobs:
             }}' > sbom/manifest.json
 
       - name: Upload image SBOMs
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: image-sboms-${{ github.sha }}
           path: sbom/
@@ -615,9 +630,9 @@ jobs:
             run_app_e2e: false
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.22.2"
           cache: npm
@@ -685,7 +700,7 @@ jobs:
 
       - name: Upload browser test traces on failure
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: browser-test-results-${{ github.run_id }}-${{ matrix.project }}
           path: frontend/test-results/
@@ -709,7 +724,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Same CI-only Bugsink DSN shortcut as the browser-e2e stack helper.
       # BACKEND_BUILD_TARGET=test builds the backend from the Dockerfile's

@@ -19,7 +19,7 @@ export interface PolicyCreatePayload {
     description?: string;
     actions: string[];
     resource_type: string;
-    conditions?: Record<string, unknown>;
+    conditions?: Record<string, unknown> | null;
 }
 
 export interface PolicyUpdatePayload {
@@ -27,7 +27,7 @@ export interface PolicyUpdatePayload {
     description?: string;
     actions?: string[];
     resource_type?: string;
-    conditions?: Record<string, unknown>;
+    conditions?: Record<string, unknown> | null;
     is_active?: boolean;
     change_reason?: string;
 }

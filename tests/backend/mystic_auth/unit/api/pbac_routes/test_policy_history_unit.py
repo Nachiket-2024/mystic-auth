@@ -284,11 +284,11 @@ async def test_rollback_policy_rejects_entry_belonging_to_another_policy(mocker)
     assert exc_info.value.status_code == 404
 
 
-def testdefinition_for_entry_falls_back_to_previous_when_deleted():
+def test_definition_for_entry_falls_back_to_previous_when_deleted():
     deleted_entry = _make_history_entry(new_definition=None, previous_definition={"name": "self_service"})
     assert definition_for_entry(deleted_entry) == {"name": "self_service"}
 
 
-def testdefinition_for_entry_uses_new_definition_when_present():
+def test_definition_for_entry_uses_new_definition_when_present():
     entry = _make_history_entry(new_definition={"name": "x"}, previous_definition={"name": "y"})
     assert definition_for_entry(entry) == {"name": "x"}

@@ -124,7 +124,7 @@ Everything from the browser is untrusted, including cookies, headers, the `Origi
 | Threat | Control |
 |---|---|
 | Missing authorization on a route | Deny by default, `require_authorization` on each route |
-| Acting on a more privileged account | `users:manage_privileged` is required when the target holds the admin role; generic profile, role, and password routes protect the system account, while authorization routes allow app grants but preserve its three baseline policies |
+| Acting on a more privileged account | `users:manage_privileged` is required when the target has any access the caller does not (the role label is not consulted); generic profile and role routes protect the system account, while authorization routes allow app grants but preserve its three baseline policies |
 | Using a narrow permission to reach a broad one | Grant guard, policy history rollback checks, resource-type repointing checks |
 | Over-privileged database access | Application connects with a least-privilege role, tested in `test_least_privilege_db_role.py` |
 | Compromised dependency | `pip-audit`, `npm audit`, `trivy`, SBOM, manual batched upgrades |

@@ -102,13 +102,12 @@ async def test_purge_job_revokes_sessions_of_purged_accounts(client, created_ema
 
 @pytest.mark.asyncio
 async def test_purge_job_never_anonymizes_past_history(client, created_emails, mocker):
-    """Account deletion (self-service or admin purge) must never erase an
+    """Account deletion (self-service or management purge) must never erase an
     account's own audit trail: that's the most predictable thing a user who
     just did something malicious does next, and the easiest way for a
-    compromised/malicious admin to cover their own tracks via the purge
+    compromised/malicious manager to cover their own tracks via the purge
     route. Both security_audit_log and authorization_audit_log are
-    append-only for mystic_auth_app (no UPDATE, no DELETE - see Alembic
-    migrations 9c3e7f1a4b8d/4b8d1f6e9c2a), so this isn't just an application
+    append-only for mystic_auth_app (no UPDATE, no DELETE), so this isn't just an application
     policy, it's enforced at the database grant level. The account's
     pre-purge history (e.g. its login event) and the ACCOUNT_PURGED row the
     purge itself writes must both still carry the real email afterward."""

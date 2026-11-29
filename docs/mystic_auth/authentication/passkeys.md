@@ -62,7 +62,7 @@ blocked action is retried after the user confirms.
 
 ```mermaid
 flowchart TD
-    Action[Add / remove passkey] --> Fresh{Login under 15 min old?}
+    Action[Add / remove passkey, or set a first password] --> Fresh{Login under 15 min old?}
     Fresh -- yes --> Do[Run the action]
     Fresh -- no --> Marker{Valkey marker for this token chain?}
     Marker -- yes --> Do
@@ -78,14 +78,21 @@ sequenceDiagram
     participant B as Browser
     participant A as API
     participant G as Google
-    B->>A: GET /auth/passkeys/step-up/google
-    A->>A: store state + step-up context (Valkey)
-    A-->>B: redirect to Google (prompt=login)
+    alt Passkeys tab
+        B->>A: GET /auth/passkeys/step-up/google
+        A->>A: store state + step-up context (Valkey)
+        A-->>B: redirect to Google (prompt=login)
+    else Password tab, with the typed password
+        B->>A: POST /auth/passkeys/step-up/google
+        A->>A: check it, store state + context with its hash (Valkey)
+        A-->>B: Google URL (prompt=login)
+    end
     B->>G: re-enter Google credentials
     G-->>B: redirect to the shared OAuth callback
     B->>A: GET /auth/oauth2/callback/google
     A->>A: state has step-up context, email must match, set marker
-    A-->>B: redirect /account-settings?tab=passkeys&stepup=ok
+    A->>A: Password tab: recheck permission, account and session, save the password
+    A-->>B: redirect /account-settings with stepup=ok or password_saved
 ```
 
 ## Security behavior
@@ -98,23 +105,35 @@ sequenceDiagram
 - The verifier checks the challenge, relying-party ID, exact allowed origin, signature, and user
   verification. Unexpected or missing origins fail closed. Credential IDs are unique across the
   deployment; a credential cannot be attached to a second account.
-- Adding or removing a passkey needs a recent identity check ("step-up", like GitHub's sudo
-  mode). A login in the last 15 minutes counts. Otherwise the API answers `403` with code
-  `PASSKEY_STEP_UP_REQUIRED` and the Passkeys tab shows a dialog: confirm with the account
+- Adding or removing a passkey, or setting an account's first password, needs a recent identity check ("step-up", like GitHub's sudo
+  mode). A login in the last 15 minutes counts (not a session record rebuilt later, whose login time is
+  unknown). Otherwise the API answers `403` with code
+  `PASSKEY_STEP_UP_REQUIRED` and the tab shows a dialog: confirm with the account
   password (`POST /auth/passkeys/step-up/password`) or an existing passkey
   (`POST /auth/passkeys/step-up/passkey`). Success stores a marker in Valkey for the current token
   chain for 15 minutes and the blocked action is retried. The user is never signed out. The
   marker dies with the session, and if Valkey is unavailable the check fails closed.
+- The first password is covered because it would otherwise unlock this same check. Such an account has no
+  password to type, so it confirms with a passkey or Google. Changing an existing password asks for
+  the current one instead.
 - Failed confirmations share the per-account and source-IP lockout, `Retry-After`, and alert path
   used by password login. A passkey confirmation must belong to the signed-in account.
-- Accounts without a password can confirm with Google. The dialog's **Continue with Google**
-  button navigates to `GET /auth/passkeys/step-up/google`, which sends the user to Google with
+- Accounts without a password can confirm with Google. On the Passkeys tab, **Continue with Google**
+  navigates to `GET /auth/passkeys/step-up/google`, which sends the user to Google with
   `prompt=login` so Google asks again even if its own session is warm. The shared OAuth callback
   recognises the stored step-up context, requires a verified Google email equal to the account's
   email, unlocks that exact token chain for 15 minutes, and returns to
   `/account-settings?tab=passkeys&stepup=ok` (or `stepup=<error code>`). It never logs in, creates,
-  or links an account, and the state is single use (cancelling also consumes it). The blocked action
-  is not replayed after the redirect; the user repeats it and it now succeeds.
+  or links an account, and the state is single use (cancelling also consumes it). A blocked passkey
+  action is not replayed after the redirect; the user repeats it and it now succeeds.
+- A first password is saved by that same confirmation, so it is typed once. The Password tab sends it
+  to `POST /auth/passkeys/step-up/google` before leaving, because the redirect clears the page. The
+  server applies the usual password rules and keeps only the Argon2 hash with the single-use state,
+  which expires if unused; nothing goes into browser storage. After Google confirms, it rechecks
+  `users:update_own`, that the account is active and still has no password, and that the session is
+  live, then saves with the same effects as `PUT /users/me` (other sessions signed out, audit entry).
+  The result is `tab=password&stepup=password_saved` (`password_saved_sessions_kept` if the other
+  sessions could not be signed out).
 - Listing and renaming are account-scoped and do not need step-up because they cannot grant
   access. Removal only deletes the caller's own credential. Management requests are rate limited
   and audited, including `passkey_step_up_success` and `passkey_step_up_failure`.
@@ -125,8 +144,13 @@ sequenceDiagram
 - Rate limits and lockouts show in the **Rate Limits** dashboard under `passkey_login`,
   `passkey_management`, `passkey_step_up`, `passkey_step_up_google`, and `login_lock`. Failed
   passkey sign-ins are counted per source IP (`login_lock:ip:<keyed digest>`); failed step-up
-  confirmations per account and IP (`login_lock:account_ip:<keyed digest>`). Raw IPs and emails
+  confirmations per account and IP (`login_lock:account_ip:<keyed digest>`), a counter shared with
+  the current-password check on `PUT /users/me` and `DELETE /users/me`. Raw IPs and emails
   are never stored in the key.
+- Because those checks are shared, a failed or locked-out one is logged with `attempted_action` in
+  its details: `change_password`, `delete_account`, or `confirm_identity` (the step-up dialog and
+  Google confirmation). A failed password change or deletion therefore also shows as
+  `passkey_step_up_failure`, and the **Security Log** details drawer says which it was.
 - Repeated failed passkey sign-ins from one source IP trigger the same temporary lockout (HTTP 429
   with `Retry-After`) and security alert used by password login. Success clears the counter.
 - The browser-reported `transports` list is filtered to known WebAuthn transport names before it
@@ -191,20 +215,20 @@ the exact frontend origin, since that's the origin browsers include in WebAuthn 
    passkey's name is edited in place and saves on Enter or when the field loses focus (Escape
    cancels), so there is no separate Rename button.
 
-5. **Notices.** The account owner is emailed whenever a passkey is added or removed, so a passkey
+5. **Notices.** The account holder is emailed whenever a passkey is added or removed, so a passkey
    added to a hijacked account is not silent. The email is best effort and never fails the change.
 6. **Incident response.** A caller holding `users:manage_passkeys` can list another user's passkeys
    (`GET /users/{email}/passkeys`, metadata only) and revoke one or all
    (`DELETE /users/{email}/passkeys[/{id}]`). It can never add a passkey or read credential
    material. It is refused for the caller's own account (use the step-up flow above), for the system
-   account, and for a target holding the admin role unless the caller also holds
-   `users:manage_privileged` (the role is only target metadata, the decision is still the permission).
+   account, and for a target with access the caller does not have, unless the
+   caller also holds `users:manage_privileged`.
    Each revoke is a `passkey_removed` audit event whose metadata includes `removed_by`, and the user
-   is emailed. The action is seeded into `system_superuser` by migration `5a7c9e1b3d2f`. In the UI it is
+   is emailed. The action is seeded into `system_superuser`. In the UI it is
    the **Manage passkeys** item in a user's row menu on the Users page, offered only to holders of the
    permission and never on your own row.
 
-The schema is added by Alembic revision `9f1a2c3d4e5f`. Normal deployments apply it through the
+The tables are part of the [baseline migration](../database/migration-baseline.md). Normal deployments apply it through the
 existing migration service before the backend starts.
 
 ## See also

@@ -30,6 +30,9 @@ class RateLimiterService:
     # dashboard reports the threshold actually enforced, not always the
     # global one. An endpoint that never overrides is simply absent here.
     ENDPOINT_OVERRIDES: dict[str, tuple[int, int]] = {}
+    # endpoint_name -> per-IP max_requests, for routes that allow one source more
+    # than one account (see rate_limited's ip_max_requests).
+    IP_LIMIT_OVERRIDES: dict[str, int] = {}
     REGISTERED_ENDPOINTS: set[str] = set()
 
     @staticmethod
@@ -94,8 +97,13 @@ class RateLimiterService:
         redirect_url: str | None = None,
         max_requests: int | None = None,
         window_seconds: int | None = None,
+        ip_max_requests: int | None = None,
     ) -> Callable[[Callable[..., Awaitable[Any]]], Callable[..., Awaitable[Any]]]:
         """
+        ip_max_requests sets a different per-IP threshold, so that many signed-in
+        accounts behind one address do not block each other while max_requests
+        still bounds each account. Use it only together with account_key_func.
+
         max_requests/window_seconds override the global
         MAX_REQUESTS_PER_WINDOW/REQUEST_WINDOW_SECONDS defaults for this one
         endpoint - e.g. a rarely-hit route like password-reset-request
@@ -134,6 +142,11 @@ class RateLimiterService:
         self.REGISTERED_ENDPOINTS.add(endpoint_name)
         if max_requests is not None or window_seconds is not None:
             self.ENDPOINT_OVERRIDES[endpoint_name] = (effective_max, effective_window)
+        if ip_max_requests is not None:
+            if account_key_func is None:
+                raise TypeError("ip_max_requests needs account_key_func, or one account could use the whole IP limit")
+            self.IP_LIMIT_OVERRIDES[endpoint_name] = ip_max_requests
+        ip_max = ip_max_requests if ip_max_requests is not None else effective_max
 
         def decorator(func: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
             # Without a Request the limiter cannot see the caller's IP and every
@@ -171,7 +184,7 @@ class RateLimiterService:
 
                 ip_key = f"{endpoint_name}:ip:{ip_address}"
 
-                allowed = await self.record_request(ip_key, effective_max, effective_window)
+                allowed = await self.record_request(ip_key, ip_max, effective_window)
 
                 if not allowed:
                     await self._audit_denial(request, endpoint_name, "ip", ip_key, effective_window)

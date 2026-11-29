@@ -3,7 +3,7 @@
 
 *New to a term here? See the [Testing Glossary](../glossary/testing.md).*
 
-These 109 MysticAuth Vitest modules, plus three app-wrapper modules, isolate one frontend rule, API client, hook, store,
+These 133 MysticAuth Vitest modules isolate one frontend rule, API client, hook, store,
 component, or helper. They are intentionally narrower than page integration
 tests. A passing unit test means the named client-side contract works with
 controlled inputs; it does not mean that the backend accepted a request.
@@ -138,6 +138,9 @@ controlled inputs; it does not mean that the backend accepted a request.
   visibility and confirmation requirements.
 - `authorization/grantability.test.ts` verifies which permissions/policies a
   caller may grant based on effective authority.
+- `authorization/permissionsMirrorBackend.test.ts` fails when the frontend
+  permission list or the browser-test system profile differs from the backend
+  `Permission` enum.
 - `authorization/useAuthorization.test.tsx` verifies hook loading, decisions,
   and decision refresh behavior.
 - `authorization/useCan.test.tsx` verifies the small permission-check hook.
@@ -147,6 +150,8 @@ controlled inputs; it does not mean that the backend accepted a request.
   status, and permission-derived controls.
 - `policies/policyListHelpers.test.ts` verifies policy filtering, sorting, and
   display helpers.
+- `policies/bulkMutationFailureRefetch.test.tsx` verifies that a bulk change
+  failing after its first batch still marks cached data stale.
 - `policies/selfPermissionMutationGuardArming.test.tsx` verifies the client
   guard that warns before removing the current user's protective access.
 
@@ -199,7 +204,7 @@ controlled inputs; it does not mean that the backend accepted a request.
 Status-page tests read the configured frontend `APP_NAME` rather than asserting
 the template's default `MysticAuth` label. They accept either the configured
 wordmark text or the accessible custom-logo image, so downstream branding and
-`VITE_APP_LOGO_URL` remain valid test configurations.
+a `public/logo.png` remain valid test configurations.
 
 ---
 
@@ -261,6 +266,20 @@ wordmark text or the accessible custom-logo image, so downstream branding and
 - `tests/frontend/mystic_auth/unit/a11y/screen_reader_public_pages.test.tsx` walks public pages with a virtual screen reader to check labels, headings and focus after a result.
 - `tests/frontend/mystic_auth/unit/auth/signup_success_page.test.tsx` verifies the signup card shows only the "check your email" result afterward.
 - `tests/frontend/mystic_auth/unit/auth/verify_account/verify_account_page_prefill.test.tsx` verifies the resend field is prefilled from the link fragment and nothing is decided from it client-side.
+- `tests/frontend/mystic_auth/unit/audit_log/audit_detail_drawers.test.tsx` verifies the audit drawers show stored values as readable text and confirm only a copy that worked.
+- `tests/frontend/mystic_auth/unit/audit_log/security_log/securityAccessChangeDetails.test.ts` verifies how each access change is described, including missing values.
+- `tests/frontend/mystic_auth/unit/auth/login/useLoginMutation.test.tsx` verifies failed logins keep a useful message without an error code.
+- `tests/frontend/mystic_auth/unit/auth/session_lifecycle/crossTabRefreshLease.test.ts` verifies the storage lease used without Web Locks: one tab rotates, and a failed or crashed tab does not block others.
+- `tests/frontend/mystic_auth/unit/layout/command_palette/commandPaletteExtensions.test.tsx` verifies app-added pages and search entries follow permission rules.
+- `tests/frontend/mystic_auth/unit/permissions/permissionDetailsDialog.test.tsx` verifies loading, unavailable, and unused holder data stay distinct, and links follow permissions.
+- `tests/frontend/mystic_auth/unit/policies/policyDetailsDialog.test.tsx` verifies readable conditions and that protected or unpermitted policies cannot be edited.
+- `tests/frontend/mystic_auth/unit/store/blocked_storage.test.ts` verifies the app still works when the browser blocks site data.
+- `tests/frontend/mystic_auth/unit/theme/applyBrandCssVars.test.ts` verifies project theme overrides, the user colour pick, and dark mode.
+- `tests/frontend/mystic_auth/unit/ui/shared_ui_edge_cases.test.tsx` verifies shortcut, URL, clipboard, and countdown edge cases.
+- `tests/frontend/mystic_auth/unit/users/accessResourceCards.test.tsx` verifies the grouped access list and its keyboard controls.
+- `tests/frontend/mystic_auth/unit/users/useUsersPageStateActions.test.tsx` verifies refused user actions show an error and keep their confirmation open.
+- `tests/frontend/mystic_auth/unit/users/userAccessDialogHandlers.test.ts` verifies access changes, their error messages, and that Undo sends the reverse change.
+- `tests/frontend/mystic_auth/unit/users/usersFilterBar.test.tsx` verifies each filter chip and that access filters need permission.
 - `tests/frontend/mystic_auth/unit/policies/policyDialogTabs.test.tsx` verifies the Edit tab is disabled for protected, baseline and system policies.
 - `tests/frontend/mystic_auth/unit/store/authStore.test.ts` verifies `isSystemSuperuser` defaults to false, is copied from the profile, and is cleared when permissions are dropped, on logout and on `clearProfile`.
 - `tests/frontend/mystic_auth/unit/system_user_seeding/systemUserSeeding.test.ts` verifies the browser E2E database helpers (`seedBrowserSystemUser`, `deleteBrowserSystemUser`, `ageBrowserSessions`, `seedBrowserPasskeyRows`) handle `docker` correctly. A fake `docker` on a temporary `PATH` (or none) exercises the real missing-binary and non-zero-exit behavior through a child process.

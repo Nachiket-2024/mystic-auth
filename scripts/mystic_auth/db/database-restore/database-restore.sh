@@ -69,14 +69,15 @@ ENV_FILES=("$ENV_FILE" "$APP_ENV_FILE")
 # some values (e.g. GMAIL_APP_PASSWORD) have unquoted spaces that break
 # `source` but are fine for python-dotenv/pydantic. Checked in app/ then
 # mystic_auth/ so a fork's override wins.
+# "|| true": a missing file or key must reach the clear message below, not exit silently.
 if [ -z "${POSTGRES_USER:-}" ]; then
-  POSTGRES_USER="$(grep -hm1 '^POSTGRES_USER=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2-)"
+  POSTGRES_USER="$(grep -hm1 '^POSTGRES_USER=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- || true)"
 fi
 if [ -z "${POSTGRES_DB:-}" ]; then
-  POSTGRES_DB="$(grep -hm1 '^POSTGRES_DB=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2-)"
+  POSTGRES_DB="$(grep -hm1 '^POSTGRES_DB=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- || true)"
 fi
 if [ -z "${BACKUP_ENCRYPTION_KEY:-}" ]; then
-  BACKUP_ENCRYPTION_KEY="$(grep -hm1 '^BACKUP_ENCRYPTION_KEY=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2-)"
+  BACKUP_ENCRYPTION_KEY="$(grep -hm1 '^BACKUP_ENCRYPTION_KEY=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- || true)"
   export BACKUP_ENCRYPTION_KEY
 fi
 
@@ -133,8 +134,10 @@ case "$BACKUP_FILE" in
     ;;
   *)
     docker compose "${DC_ARGS[@]}" exec -T postgres \
-      psql -U "$POSTGRES_USER" "$TARGET_DB" < "$BACKUP_FILE"
+      psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$TARGET_DB" < "$BACKUP_FILE"
     ;;
 esac
 
 echo "Restore complete."
+# Pooled connections still hold query plans for the replaced tables.
+echo "Now restart the backend and procrastinate_worker services; until then some requests can fail."

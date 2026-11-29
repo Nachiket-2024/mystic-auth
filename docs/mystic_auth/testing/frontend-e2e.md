@@ -3,7 +3,7 @@
 
 *New to a term here? See the [Testing Glossary](../glossary/testing.md).*
 
-These 29 Playwright specs exercise the application in a real browser. “Mocked”
+These 30 Playwright specs exercise the application in a real browser. “Mocked”
 means the browser receives deterministic route fixtures. “Real disposable
 account” means the test creates or uses a short-lived account against the local
 stack. “Real seeded accounts” means the test depends on the PBAC matrix seeded
@@ -164,13 +164,16 @@ remove it from the local database when it is no longer needed.
 
 ## Authorization matrix
 
-- `authorization/permission_matrix_browser.spec.ts` exercises nine mocked
+- `authorization/permission_matrix_browser.spec.ts` exercises ten mocked
   permission profiles across protected routes, controls, dialogs, focus
   restoration, and fail-closed states. It proves broad frontend gating with
   synthetic `/auth/me` responses.
+- `authorization/permission_gated_controls_browser.spec.ts` checks each
+  permission-gated link, tile, button and menu item both ways: hidden with every
+  permission except its own, offered with only its own plus page access.
 - `authorization/permission_matrix_real_accounts_browser.spec.ts` exercises
   the seeded real-account matrix in Chromium desktop. It checks exact
-  `/auth/me` permission sets, route gates, authorization-log “All users”
+  `/auth/me` permission sets, sidebar links, route gates, authorization-log “All users”
   visibility, and the Security Events “All users” tab for
   `security_audit:read`. The seed currently creates 40 role/policy/direct-grant
   combinations, of which 32 verified-active buckets are selected for browser

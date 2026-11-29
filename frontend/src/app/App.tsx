@@ -67,6 +67,9 @@ const App: React.FC = () => {
 
     // isAuthenticated is null until the session check resolves; showing a
     // loading screen until then avoids a flash of unauthenticated content.
+    // A session that ends with the palette open must not reopen it after the next sign-in.
+    if (!isAuthenticated && isPaletteOpen) setIsPaletteOpen(false);
+
     if (isAuthenticated === null) {
         // The static boot shell covers this state until the first route
         // commits. Keeping the React tree empty here avoids showing a second
@@ -89,7 +92,7 @@ const App: React.FC = () => {
                 flag, visible regardless of which page/dialog is on screen. */}
             <OfflineBanner />
 
-            <CommandPalette isOpen={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} />
+            <CommandPalette isOpen={isPaletteOpen && isAuthenticated} onClose={() => setIsPaletteOpen(false)} />
 
             {/* react-router wraps navigation in React.startTransition, so a
                 click to a not-yet-loaded lazy route defers instead of

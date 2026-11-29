@@ -1,6 +1,6 @@
 # Compiles native extensions into a venv so build tools never ship in the
 # runtime image.
-FROM python:3.14-alpine@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67 AS builder
+FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS builder
 
 WORKDIR /app
 
@@ -36,10 +36,9 @@ RUN pip install --no-cache-dir --require-hashes -r requirements-dev.txt
 # The one image dev, local-prod, and prod all deploy from. Named so the
 # `test` stage can build on it explicitly; still the default target.
 #
-# Alpine over Debian for the CVE count: Trivy found python:3.14-alpine at
-# 0 High/Critical on this app's built image vs. python:3.14-slim at 50+,
-# all unpatched Debian OS packages unrelated to app code.
-FROM python:3.14-alpine@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67 AS runtime
+# Alpine over Debian for the CVE count: the Debian slim image had many more
+# High/Critical findings, in unpatched OS packages unrelated to app code.
+FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS runtime
 
 WORKDIR /app
 
@@ -47,7 +46,7 @@ WORKDIR /app
 # protocol itself, and psycopg[binary] bundles its own libpq - verified
 # neither links against a system one. `apk upgrade` pulls in any Alpine
 # security patches released since this base image tag was built, rather
-# than waiting for the next `python:3.14-alpine` republish - re-run on
+# than waiting for the next `python:3.15-alpine` republish - re-run on
 # every rebuild since it isn't pinned to a snapshot.
 RUN apk upgrade --no-cache
 
@@ -59,11 +58,13 @@ ENV PATH="/opt/venv/bin:$PATH"
 # vendored bundled copies of third-party code are a pure attack-surface/CVE
 # liability with no runtime upside, so they're stripped from both the venv
 # and the base image's own system site-packages.
-RUN /opt/venv/bin/python -m pip uninstall --yes pip setuptools \
+RUN /opt/venv/bin/python -m pip uninstall --yes pip \
     && rm -rf /usr/local/lib/python*/site-packages/pip* \
               /usr/local/lib/python*/site-packages/setuptools*
 
 COPY backend/ .
+# frontend/public/logo.png, if present, is also the email logo (emails/email_logo.py).
+COPY frontend/public/ /frontend/public/
 COPY THIRD_PARTY_NOTICES/backend/ /usr/share/licenses/mystic-auth/backend/
 
 # backend, procrastinate_worker, and alembic share this image and don't

@@ -10,6 +10,8 @@ export const ALL_PERMISSIONS = [
   "users:deactivate_any",
   "users:assign_role",
   "users:assign_system_role",
+  "users:manage_privileged",
+  "users:manage_passkeys",
   "users:delete_any",
   "users:reactivate",
   "policies:read",
@@ -119,7 +121,7 @@ export const policies = [
   },
   {
     id: 2,
-    name: "policy_admin",
+    name: "policy_manager",
     description: "Manage policies safely",
     actions: ["policies:read", "policies:create", "policies:update"],
     resource_type: "policies",
@@ -272,7 +274,7 @@ function userListRoute(route: Route) {
   const policy = url.searchParams.get("policy");
   const policyHolders: Record<string, number[]> = {
     self_service: [1, 2, 3],
-    policy_admin: [1],
+    policy_manager: [1],
   };
   const rows = users.filter((user) => {
     if (search && !`${user.name} ${user.email}`.toLowerCase().includes(search)) return false;

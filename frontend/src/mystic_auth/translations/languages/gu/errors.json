@@ -42,6 +42,7 @@
     "CANNOT_PURGE_OWN_ACCOUNT": "તમે આ ક્રિયા દ્વારા તમારું પોતાનું ખાતું કાયમી રીતે દૂર કરી શકતા નથી",
     "USER_NOT_DELETED": "આ વપરાશકર્તાને કાઢવામાં આવ્યો નથી",
     "PASSWORD_MUST_DIFFER_FROM_CURRENT": "નવો પાસવર્ડ વર્તમાન પાસવર્ડથી અલગ હોવો જોઈએ",
+    "FIRST_PASSWORD_ALREADY_SET": "આ એકાઉન્ટમાં પહેલેથી પાસવર્ડ છે",
     "CURRENT_PASSWORD_INCORRECT": "વર્તમાન પાસવર્ડ ખોટો છે",
     "NAME_EMAIL_PASSWORD_REQUIRED": "નામ, ઈમેલ અને પાસવર્ડ જરૂરી છે",
     "NO_REFRESH_TOKEN_COOKIE": "કોઈ સક્રિય સત્ર મળ્યું નથી",
@@ -56,7 +57,7 @@
     "OAUTH_STATE_INVALID": "તમારો સાઇન-ઇન પ્રયાસ સમાપ્ત થઈ ગયો અથવા ચકાસી શકાયો નહીં. કૃપા કરી ફરીથી પ્રયાસ કરો",
     "OAUTH_EMAIL_NOT_VERIFIED": "તમારા Google ખાતાનું ઈમેલ સરનામું ચકાસાયેલ નથી. કૃપા કરી તેને Google સાથે ચકાસો અને ફરીથી પ્રયાસ કરો",
     "OAUTH_CANCELLED": "Google સાથે સાઇન-ઇન રદ કરવામાં આવ્યું",
-    "PASSKEY_STEP_UP_REQUIRED": "પાસકી બદલવા માટે તમારી ઓળખની પુષ્ટિ કરો",
+    "PASSKEY_STEP_UP_REQUIRED": "ચાલુ રાખવા માટે તમારી ઓળખની પુષ્ટિ કરો",
     "PASSKEY_STEP_UP_FAILED": "Google પુષ્ટિ આ એકાઉન્ટ સાથે મેળ ખાતી નથી. તમે જે Google એકાઉન્ટથી સાઇન અપ કર્યું હતું તેનો ઉપયોગ કરો",
     "PASSKEY_STEP_UP_PASSWORD_UNAVAILABLE": "આ એકાઉન્ટમાં પાસવર્ડ નથી. તેના બદલે પાસકીથી પુષ્ટિ કરો"
 }

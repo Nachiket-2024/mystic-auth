@@ -113,8 +113,7 @@ export function useUsersPageState() {
     // to it, with the emails snapshotted at that moment in
     // allMatchingEmails since selectedUserIds can only ever hold ids of
     // rows actually rendered.
-    const [selectAllMatching, setSelectAllMatching] = useState(false);
-    const [allMatchingEmails, setAllMatchingEmails] = useState<string[]>([]);
+    const [allMatching, setAllMatching] = useState<{ key: string; emails: string[] } | null>(null);
     const [isSelectingAllMatching, setIsSelectingAllMatching] = useState(false);
     const [bulkDialog, setBulkDialog] = useState<"policy" | "permission" | "role" | null>(null);
     // Off by default: clicking a row only selects it once the permission holder turns
@@ -129,8 +128,13 @@ export function useUsersPageState() {
     if (selectionResetKey !== prevSelectionKey) {
         setPrevSelectionKey(selectionResetKey);
         setSelectedUserIds(new Set());
-        setSelectAllMatching(false);
+        setAllMatching(null);
     }
+
+    // Tied to the page and filters it was requested for: a reply that arrives
+    // after they changed must not select users who are no longer listed.
+    const selectAllMatching = allMatching?.key === selectionResetKey;
+    const allMatchingEmails = selectAllMatching ? allMatching.emails : [];
 
     const selectedUserEmails = selectAllMatching
         ? allMatchingEmails
@@ -141,7 +145,7 @@ export function useUsersPageState() {
 
     const clearSelection = () => {
         setSelectedUserIds(new Set());
-        setSelectAllMatching(false);
+        setAllMatching(null);
     };
 
     // Any manual checkbox change (row or header "select all") drops back to
@@ -149,7 +153,7 @@ export function useUsersPageState() {
     // matching" is active would silently do nothing, since selectedUserEmails
     // ignores selectedUserIds entirely in that mode.
     const handleSelectionChange: typeof setSelectedUserIds = (update) => {
-        setSelectAllMatching(false);
+        setAllMatching(null);
         setSelectedUserIds(update);
     };
 
@@ -157,8 +161,7 @@ export function useUsersPageState() {
         setIsSelectingAllMatching(true);
         try {
             const emails = await fetchAllMatchingUserEmails(activeFilters);
-            setAllMatchingEmails(emails);
-            setSelectAllMatching(true);
+            setAllMatching({ key: selectionResetKey, emails });
         } catch (error) {
             toaster.create({
                 title: error instanceof Error ? error.message : t("users:page.selectAllMatchingFailed"),

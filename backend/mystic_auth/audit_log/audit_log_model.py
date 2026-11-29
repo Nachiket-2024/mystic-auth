@@ -24,9 +24,8 @@ class AuditLog(Base):
 
     __tablename__ = "security_audit_log"
     __table_args__ = (
-        # Declared explicitly so alembic's autogenerate matches the composite
-        # index migration e7a2c4d8f1b3 already created via raw SQL (needed
-        # for exact column-direction control). Required by
+        # Declared explicitly so alembic's autogenerate matches this composite
+        # index, including its column directions. Required by
         # AuditLogRepository.get_for_user's `WHERE user_email = ... ORDER BY
         # created_at DESC, id DESC` to avoid a sort step.
         Index(

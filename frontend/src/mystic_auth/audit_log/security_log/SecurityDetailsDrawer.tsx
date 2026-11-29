@@ -34,45 +34,33 @@ interface SecurityDetailsDrawerProps {
  * Request (request id, event id), Metadata (readable labels, or a note when there is none). Every
  * field already comes back from GET /audit/security-log - this only lays it out.
  */
-const METADATA_LABELS: Record<string, string> = {
-    action: "Action",
-    assigned_by: "Assigned by",
-    changed_by: "Changed by",
-    deleted_by: "Deleted by",
-    granted_by: "Granted by",
-    new_role: "New role",
-    old_role: "Old role",
-    policy_name: "Policy",
-    purged_by: "Purged by",
-    reactivated_by: "Reactivated by",
-    reason: "Reason",
-    resource_type: "Resource type",
-    retained_actions: "Retained actions",
-    revoked_by: "Revoked by",
-    sessions_revoked: "Sessions revoked",
-    sessions_revoked_confirmed: "Sessions revoked",
-};
-
-function metadataLabel(key: string): string {
-    return METADATA_LABELS[key] ?? key
+function titleCase(key: string): string {
+    return key
         .split("_")
         .filter(Boolean)
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
         .join(" ");
 }
 
-function metadataValue(value: unknown): string {
+interface MetadataText {
+    label: (key: string) => string;
+    yes: string;
+    no: string;
+}
+
+function metadataValue(value: unknown, text: MetadataText): string {
+    const format = (item: unknown) => metadataValue(item, text);
     if (value === null || value === undefined) return "-";
-    if (typeof value === "boolean") return value ? "Yes" : "No";
+    if (typeof value === "boolean") return value ? text.yes : text.no;
     if (Array.isArray(value)) {
         if (value.length === 0) return "-";
         return value.every((item) => ["string", "number", "boolean"].includes(typeof item))
-            ? value.map(metadataValue).join(", ")
-            : value.map(metadataValue).join("\n");
+            ? value.map(format).join(", ")
+            : value.map(format).join("\n");
     }
     if (typeof value === "object") {
         return Object.entries(value as Record<string, unknown>)
-            .map(([key, nestedValue]) => `${metadataLabel(key)}: ${metadataValue(nestedValue)}`)
+            .map(([key, nestedValue]) => `${text.label(key)}: ${format(nestedValue)}`)
             .join("\n");
     }
     return String(value);
@@ -86,18 +74,33 @@ function humanizeIdentifier(value: string): string {
 const SecurityDetailsDrawer: React.FC<SecurityDetailsDrawerProps> = ({
     entry, onClose, index, total, onPrevious, onNext, canGoPrevious, canGoNext, language, onFilterUser, onFilterIp, onFilterEvent,
 }) => {
-    const { t } = useTranslation("audit_log");
+    const { t } = useTranslation(["audit_log", "ui_text"]);
     const [copiedField, setCopiedField] = useState<string | null>(null);
 
     if (!entry) return null;
+    const metadataText: MetadataText = {
+        label: (key) => t(`security.metadataLabels.${key}`, { defaultValue: titleCase(key) }),
+        yes: t("ui_text:yes"),
+        no: t("ui_text:no"),
+    };
     const accessChangeDetails = securityAccessChangeDetails(entry, t);
     const accessChangeSummary = securityAccessChangeSummary(entry, t);
     const metadataEntries = Object.entries(entry.event_metadata ?? {});
+    // This one stores a code, so show its translated wording.
+    const entryValue = (key: string, value: unknown) =>
+        key === "attempted_action" && typeof value === "string"
+            ? t(`security.attemptedActions.${value}`, { defaultValue: humanizeIdentifier(value) })
+            : metadataValue(value, metadataText);
 
     const copy = (field: string, value: string) => {
-        navigator.clipboard.writeText(value);
-        setCopiedField(field);
-        setTimeout(() => setCopiedField((f) => (f === field ? null : f)), 1500);
+        // The clipboard is missing on plain HTTP and can refuse; only a real copy shows the tick.
+        void navigator.clipboard?.writeText(value).then(
+            () => {
+                setCopiedField(field);
+                setTimeout(() => setCopiedField((f) => (f === field ? null : f)), 1500);
+            },
+            () => {},
+        );
     };
 
     return (
@@ -145,7 +148,7 @@ const SecurityDetailsDrawer: React.FC<SecurityDetailsDrawerProps> = ({
                         )}
                     </dd>
                     <dt className="text-fg-muted">{t("security.columns.event")}</dt>
-                    <dd className="min-w-0 break-words">{humanizeIdentifier(entry.event_type)}</dd>
+                    <dd className="min-w-0 break-words">{t(`security.filterBar.eventLabels.${entry.event_type}`, { defaultValue: humanizeIdentifier(entry.event_type) })}</dd>
                     <dt className="text-fg-muted">{t("security.columns.user")}</dt>
                     <dd className="min-w-0 break-words">{entry.user_email ?? <span className="text-fg-muted">{t("security.columns.unknownUser")}</span>}</dd>
                     <dt className="text-fg-muted">{t("security.columns.when")}</dt>
@@ -210,8 +213,8 @@ const SecurityDetailsDrawer: React.FC<SecurityDetailsDrawerProps> = ({
                     <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-start gap-x-3 gap-y-2 [&>dt]:whitespace-nowrap">
                         {metadataEntries.map(([key, value]) => (
                             <React.Fragment key={key}>
-                                <dt className="text-fg-muted">{metadataLabel(key)}</dt>
-                                <dd className="min-w-0 whitespace-pre-wrap break-words">{metadataValue(value)}</dd>
+                                <dt className="text-fg-muted">{metadataText.label(key)}</dt>
+                                <dd className="min-w-0 whitespace-pre-wrap break-words">{entryValue(key, value)}</dd>
                             </React.Fragment>
                         ))}
                     </dl>

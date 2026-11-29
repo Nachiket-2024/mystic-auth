@@ -183,6 +183,12 @@
         "pageSelected_other": "इस पेज के सभी {{count}} उपयोगकर्ता चयनित हैं।",
         "selectAllMatching": "फ़िल्टर से मेल खाने वाले सभी {{count}} चुनें",
         "allMatchingSelected_one": "वर्तमान फ़िल्टर से मेल खाने वाला {{count}} उपयोगकर्ता चयनित है।",
+        "selectedUsers_one": "{{count}} उपयोगकर्ता चयनित",
+        "selectedUsers_other": "{{count}} उपयोगकर्ता चयनित",
+        "searchSelectedUsers": "चयनित उपयोगकर्ता खोजें",
+        "noSelectedUsersMatch": "आपकी खोज से कोई चयनित उपयोगकर्ता मेल नहीं खाता।",
+        "matchingUsers_one": "{{count}} मेल खाता उपयोगकर्ता",
+        "matchingUsers_other": "{{count}} मेल खाते उपयोगकर्ता",
         "allMatchingSelected_other": "वर्तमान फ़िल्टर से मेल खाने वाले सभी {{count}} उपयोगकर्ता चयनित हैं।"
     },
     "columns": {
@@ -272,6 +278,10 @@
         "allPermissions": "सभी अनुमतियां",
         "permissionViaPolicy": "स्रोत: नीति के माध्यम से",
         "permissionDirect": "स्रोत: सीधी अनुमति",
+        "filterChipSearch": "खोज: {{value}}",
+        "filterChipRole": "भूमिका: {{value}}",
+        "filterChipPolicy": "नीति: {{value}}",
+        "filterChipPermission": "अनुमति: {{value}}",
         "clearFilters": "फ़िल्टर साफ़ करें",
         "deactivated": "निष्क्रिय",
         "failedToLoadUsers": "उपयोगकर्ता लोड करने में विफल",

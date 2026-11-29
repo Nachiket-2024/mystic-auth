@@ -249,6 +249,11 @@ export function saveConditions(params: {
     } catch {
       return t("users:permissionsDialog.invalidConditionsJson");
     }
+    // null, an array or a bare value is valid JSON but not a conditions
+    // object, and null would silently remove the existing conditions.
+    if (typeof conditions !== "object" || conditions === null || Array.isArray(conditions)) {
+      return t("users:permissionsDialog.invalidConditionsJson");
+    }
   }
   grantMutation.mutate(
     { userEmail, action, resource_type: resourceType, conditions },

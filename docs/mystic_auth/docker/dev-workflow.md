@@ -49,8 +49,8 @@ scripts\mystic_auth\docker\dev\dev-up.cmd
 ### First-run startup time
 
 On a fresh clone or Docker installation, the first run can take several
-minutes. Compose must pull `chainguard/postgres`, `valkey/valkey:9.2.0-alpine`, and `bugsink/bugsink:2`,
-build the local backend/worker/frontend images, create the named volumes, and
+minutes. Compose must pull `chainguard/postgres`, `valkey/valkey:9.2.1-alpine`, and the `bugsink/bugsink:2` base image,
+build the local Bugsink/backend/worker/frontend images, create the named volumes, and
 wait for Postgres, Bugsink, migrations, and the worker/backend healthchecks.
 The exact duration depends mostly on Docker Hub connectivity, Docker Desktop's
 network path, and whether the image build layers are already cached.
@@ -165,11 +165,33 @@ This is specific to Git Bash's own path handling: PowerShell, Command Prompt, an
 
 ---
 
-**Running `pytest` specifically needs `--user root`, on native Linux.** `pytest.ini` writes coverage output (`.coverage`, `htmlcov/`) to the current working directory: `/repo`, the whole-repo bind mount: and that directory's actual ownership on disk is whatever owns the host's checkout, not the container's own non-root `app` user (same root cause as [why `/app/logs` is a named volume](#why-applogs-is-a-named-volume-not-part-of-the-backendapp-bind-mount), just for coverage's output files instead of the app's own log directory, and not something a single named-volume mount can carve out the way `/app/logs` could, since coverage's output isn't confined to one fixed path). Invisible on Docker Desktop for the same reason as always; a hard `PermissionError`/`INTERNALERROR` on native Linux otherwise:
+## Running pytest in the backend container
 
-```text
-docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev exec --user root -w /repo backend pytest tests/backend/
-```
+Running the tests from your own machine is the usual way ([Testing Overview](../testing/overview.md)). To run them inside the Docker network instead, two things differ from a normal one-off command:
+
+1. The default backend image has no pytest. Rebuild it from the Dockerfile's `test` stage:
+
+   ```bash
+   BACKEND_BUILD_TARGET=test docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev up -d --build backend
+   ```
+
+   In PowerShell, run `$env:BACKEND_BUILD_TARGET = 'test'` first, then the same command without the prefix, and `Remove-Item Env:BACKEND_BUILD_TARGET` afterwards.
+
+2. The `backend` container sets `DATABASE_URL` to an empty value, so pass the migration role's URL to the test command only (bash or PowerShell):
+
+   ```bash
+   scripts/mystic_auth/docker/dev/backend-exec.sh sh -c 'export DATABASE_URL=$(sed -n s/^DATABASE_URL=//p env/mystic_auth/.env.dev); python -m pytest tests/backend/'
+   ```
+
+   The tests use a separate `mystic_auth_test` database, not your dev data.
+
+To return to the normal image, run the command in step 1 without `BACKEND_BUILD_TARGET`.
+
+---
+
+**Running `pytest` needs `--user root`, on native Linux.** `pytest.ini` writes coverage output (`.coverage`, `htmlcov/`) to the current working directory: `/repo`, the whole-repo bind mount: and that directory's actual ownership on disk is whatever owns the host's checkout, not the container's own non-root `app` user (same root cause as [why `/app/logs` is a named volume](#why-applogs-is-a-named-volume-not-part-of-the-backendapp-bind-mount), just for coverage's output files instead of the app's own log directory, and not something a single named-volume mount can carve out the way `/app/logs` could, since coverage's output isn't confined to one fixed path). Invisible on Docker Desktop for the same reason as always; a hard `PermissionError`/`INTERNALERROR` on native Linux otherwise:
+
+`backend-exec` already adds it.
 
 Running as root here is scoped to this one throwaway test invocation: it has no bearing on the actual application, which still runs as its normal non-root `app` user by default (`backend.Dockerfile`'s `USER app`) for every real request it serves. One minor side effect worth knowing on native Linux specifically: `.coverage`/`htmlcov/` end up root-owned on the host afterward, so a later `rm -rf htmlcov/` may need `sudo`. Docker Desktop (Windows/Mac) doesn't have this wrinkle either, for the same permissive-bind-mount reason as above.
 

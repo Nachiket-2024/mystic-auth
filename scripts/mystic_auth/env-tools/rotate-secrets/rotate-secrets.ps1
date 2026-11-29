@@ -15,6 +15,8 @@
 # every env/app/.env* file if fields.env declares at least one field.
 # With no -Field, rotates every applicable field wherever present in a
 # given file.
+# Without this, a lone file path would bind to -Field.
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Field = "",
     [Parameter(ValueFromRemainingArguments = $true)]
@@ -48,7 +50,7 @@ $FieldLengths = [ordered]@{
 
 $AppFieldsFile = "scripts/app/env-tools/rotate-secrets/fields.env"
 if (Test-Path $AppFieldsFile) {
-    foreach ($line in Get-Content $AppFieldsFile) {
+    foreach ($line in Get-Content $AppFieldsFile -Encoding UTF8) {
         if ($line -eq "" -or $line.StartsWith("#") -or -not $line.Contains("=")) {
             continue
         }
@@ -88,7 +90,7 @@ foreach ($f in $Files) {
         continue
     }
 
-    $content = Get-Content $f -Raw
+    $content = Get-Content $f -Raw -Encoding UTF8
     $rotatedHere = @()
 
     foreach ($key in $FieldLengths.Keys) {
@@ -99,7 +101,8 @@ foreach ($f in $Files) {
     }
 
     if ($rotatedHere.Count -gt 0) {
-        Set-Content -Path $f -Value $content -NoNewline
+        # UTF-8 without BOM: Windows PowerShell's Set-Content would write ANSI.
+        [IO.File]::WriteAllText((Resolve-Path -LiteralPath $f).ProviderPath, $content)
         Write-Host "rotated in ${f}: $($rotatedHere -join ' ')"
         $RotatedAny = $true
     } else {

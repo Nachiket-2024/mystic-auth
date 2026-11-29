@@ -15,7 +15,12 @@ export function useScrollToHash() {
 
     useEffect(() => {
         if (!hash) return;
-        const id = decodeURIComponent(hash.slice(1));
+        let id = hash.slice(1);
+        try {
+            id = decodeURIComponent(id);
+        } catch {
+            // A hand-edited hash like "#%" is not valid encoding; use it as written.
+        }
         let cancelled = false;
         let attempts = 0;
 

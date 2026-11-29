@@ -1,7 +1,6 @@
 # End-to-end coverage for the "Valkey outage failure modes are inconsistent"
-# fix as it applies to admin-driven account-lifecycle actions: delete,
-# purge, and password change (user_lifecycle_routes.py,
-# user_management_update_routes.py), against the real ASGI app, real
+# fix as it applies to management-driven account-lifecycle actions: delete
+# and purge (user_lifecycle_routes.py), against the real ASGI app, real
 # PostgreSQL, and real Valkey (see conftest.py). Kept in its own file rather
 # than added to test_user_account_lifecycle_integration.py, to stay under
 # the repo's file-length guideline.
@@ -11,8 +10,8 @@ from backend.mystic_auth.database.connection import database
 from backend.mystic_auth.user.user_crud_collector import user_crud
 
 from .user_test_accounts import (
-    create_admin,
     create_system_user,
+    create_user_manager,
     create_verified_user,
     unique_email,
 )
@@ -33,11 +32,11 @@ def _fail_token_version_bump(mocker):
 async def test_management_delete_still_soft_deletes_when_session_revocation_cant_be_confirmed(client, created_emails, mocker):
     # The soft-delete write itself (Postgres, independent of Valkey) must
     # still succeed even if the account-version bump can't be confirmed:
-    # an admin shouldn't see an error for an action that actually went through.
-    admin_email = unique_email("admin")
+    # a manager shouldn't see an error for an action that actually went through.
+    manager_email = unique_email("manager")
     target_email = unique_email("target")
     await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
+    await create_user_manager(client, created_emails, manager_email)
 
     _fail_token_version_bump(mocker)
 
@@ -56,7 +55,7 @@ async def test_management_purge_is_blocked_with_503_when_session_revocation_cant
     # sessions before deleting the row, so an unconfirmed revoke must fail
     # closed: block the purge rather than delete an account whose sessions
     # might still be alive.
-    # USERS_DELETE_ANY isn't part of the default admin policy set (see
+    # USERS_DELETE_ANY isn't part of the default management policy set (see
     # test_management_without_purge_permission_cannot_purge in
     # test_user_account_lifecycle_integration.py); a system-superuser
     # account is what actually holds it.
@@ -79,37 +78,3 @@ async def test_management_purge_is_blocked_with_503_when_session_revocation_cant
     async with database.async_session() as session:
         user = await user_crud.get_by_email(target_email, session)
         assert user is not None
-
-
-@pytest.mark.asyncio
-async def test_management_password_change_reports_sessions_revoked_false_when_valkey_is_unreachable(client, created_emails, mocker):
-    admin_email = unique_email("admin")
-    target_email = unique_email("target")
-    await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
-
-    _fail_token_version_bump(mocker)
-
-    resp = await client.put(f"/users/{target_email}", json={"password": "NewStrongPass456!"})
-
-    assert resp.status_code == 200
-    assert resp.json()["sessions_revoked"] is False
-
-    # The password itself really did change.
-    login_resp = await client.post(
-        "/auth/login", json={"email": target_email, "password": "NewStrongPass456!"}
-    )
-    assert login_resp.status_code == 200
-
-
-@pytest.mark.asyncio
-async def test_management_password_change_reports_sessions_revoked_true_on_success(client, created_emails):
-    admin_email = unique_email("admin")
-    target_email = unique_email("target")
-    await create_verified_user(client, created_emails, target_email)
-    await create_admin(client, created_emails, admin_email)
-
-    resp = await client.put(f"/users/{target_email}", json={"password": "NewStrongPass456!"})
-
-    assert resp.status_code == 200
-    assert resp.json()["sessions_revoked"] is True

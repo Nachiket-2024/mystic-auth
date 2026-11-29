@@ -15,10 +15,8 @@ async def prepare_update_data(update_data: UserUpdate) -> dict:
     submitted, validates its strength (same minimum as signup/password-reset)
     and replaces it with a real Argon2 hash under `hashed_password`.
 
-    Shared by user_self_service_routes.py (update_my_profile) and
-    user_management_update_routes.py (update_any_user): both accept the same
-    UserUpdate body and need this same check-then-hash step before it
-    reaches user_crud.update.
+    Used by update_my_profile (PUT /users/me), the only profile route that
+    accepts a password.
     """
     data = update_data.model_dump(exclude_unset=True)
     # Only consulted by update_my_profile's own current-password check in

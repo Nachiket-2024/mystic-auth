@@ -72,6 +72,15 @@ class PolicyUpdate(BaseModel):
     conditions: dict | None = None
     is_active: bool | None = None
 
+    # Omitting a field leaves it unchanged. null is only meaningful for
+    # description and conditions, where it clears the value.
+    @field_validator("name", "actions", "resource_type", "is_active", mode="before")
+    @classmethod
+    def _reject_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Field cannot be null")
+        return value
+
     @field_validator("actions")
     @classmethod
     def _unique_actions(cls, value: list[str] | None) -> list[str] | None:

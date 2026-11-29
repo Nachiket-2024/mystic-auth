@@ -91,7 +91,7 @@ describe('PoliciesPage follow-up flows: guards', () => {
     expect(screen.getByPlaceholderText('e.g. document_reviewer')).toBeInTheDocument();
   });
 
-  it('describes policy recipients without implying an admin role', async () => {
+  it('describes policy recipients without implying a manager role', async () => {
     seed(['policies:create']);
     mock.onGet('/authorization/permissions/catalog').reply(200, PERMISSION_CATALOG);
     renderPage();
@@ -101,7 +101,7 @@ describe('PoliciesPage follow-up flows: guards', () => {
 
     expect(screen.getByText(/authorized operator chooses a policy to assign/i)).toBeInTheDocument();
     expect(screen.getByText(/policy holders it is intended for/i)).toBeInTheDocument();
-    expect(screen.queryByText(/shown to admins/i)).toBeNull();
+    expect(screen.queryByText(/shown to managers/i)).toBeNull();
   });
 
   it('does not show the restricted-view notice when the caller holds policies:read', async () => {

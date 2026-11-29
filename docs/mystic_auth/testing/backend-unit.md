@@ -27,12 +27,9 @@ so a failure can be understood without opening the source module.
   module identity boundary.
 - `tests/backend/app/test_app_extension_points_unit.py` verifies the app
   extension hooks downstream code registers through the SDK.
-- `tests/backend/mystic_auth/unit/api/audit_log_routes/test_audit_log_me_route_unit.py`
-  verifies the current-user audit-log route and its self-scope response.
-- `tests/backend/mystic_auth/unit/api/audit_log_routes/test_user_security_audit_log_route_unit.py`
-  verifies security-event route authorization and response construction.
-- `tests/backend/mystic_auth/unit/api/get_or_404/test_get_or_404_unit.py`
-  verifies the shared lookup helper's not-found conversion.
+- `tests/backend/mystic_auth/unit/api/audit_log_routes/test_audit_log_me_route_unit.py` verifies the current-user audit-log route and its self-scope response.
+- `tests/backend/mystic_auth/unit/api/audit_log_routes/test_user_security_audit_log_route_unit.py` verifies security-event route authorization and response construction.
+- `tests/backend/mystic_auth/unit/api/get_or_404/test_get_or_404_unit.py` verifies the shared lookup helper's not-found conversion.
 - `tests/backend/mystic_auth/unit/api/health_routes/test_health_routes_unit.py`
   verifies health response shape and dependency status mapping.
 - `tests/backend/mystic_auth/unit/api/test_pagination_offset_bounds_unit.py`
@@ -322,7 +319,10 @@ Edge and failure paths, several pinned after mutation testing.
 - `tests/backend/mystic_auth/unit/auth/token_logic/test_is_current_version_unit.py` verifies stale account and chain versions are rejected.
 - `tests/backend/mystic_auth/unit/auth/refresh_token_logic/test_refresh_rotation_store_extra_unit.py` verifies grace-window handling for the legacy Valkey marker and the store-outage path.
 - `tests/backend/mystic_auth/unit/auth/passkeys/test_passkey_notification_service_unit.py` and `test_passkey_service_challenge_type_unit.py` verify add/remove notices never fail the change and a non-string challenge is rejected before any database access.
-- `tests/backend/mystic_auth/unit/user_session/test_session_handlers_failures_unit.py` and `test_session_event_lease_release_unit.py` verify Manage Sessions failure paths and that the SSE connection lease is released on stream end or disconnect.
+- `tests/backend/mystic_auth/unit/auth/passkeys/test_passkey_google_step_up_handler_unit.py` verifies the Google step-up fails closed on errors or incomplete replies and never echoes an unknown return tab.
+- `tests/backend/mystic_auth/unit/logging/test_traceback_redaction_unit.py` verifies tracebacks are redacted in console, JSON, and startup logs.
+- `tests/backend/mystic_auth/unit/scripts/test_migrate_token_revocation_identifiers_cli_unit.py` and `user_session/test_session_event_lease_ip_bucket_unit.py` verify the migration CLI refuses unsafe arguments, and IPv6 addresses in one /64 share an SSE IP lease.
+- `tests/backend/mystic_auth/unit/user_session/test_session_handlers_failures_unit.py` and `test_session_event_lease_release_unit.py` verify Manage Sessions failure paths and that the SSE connection lease is released on stream end or disconnect, including a disconnect delivered as an anyio cancel scope.
 - `tests/backend/mystic_auth/unit/valkey/test_token_keys_unit.py` verifies token-derived Valkey keys are hashed and never contain the token.
 
 **Authorization**

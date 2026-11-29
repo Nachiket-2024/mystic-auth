@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { readStored, writeStored } from "./safeStorage";
+
 export type FontSize = "small" | "medium" | "large";
 
 export const FONT_SIZES: FontSize[] = ["small", "medium", "large"];
@@ -23,7 +25,7 @@ interface FontSizeState {
 const STORAGE_KEY = "font-size";
 
 function getInitialFontSize(): FontSize {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = readStored(STORAGE_KEY);
     if (stored === "small" || stored === "medium" || stored === "large") return stored;
     return "medium";
 }
@@ -46,7 +48,7 @@ export const useFontSizeStore = create<FontSizeState>((set, get) => ({
     fontSize: initialFontSize,
 
     setFontSize: (size) => {
-        window.localStorage.setItem(STORAGE_KEY, size);
+        writeStored(STORAGE_KEY, size);
         applyFontSize(size);
         set({ fontSize: size });
     },

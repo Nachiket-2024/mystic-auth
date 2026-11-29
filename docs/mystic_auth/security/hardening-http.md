@@ -88,7 +88,7 @@ responses.
 
 ## Middleware ordering
 
-1. `main.py` adds middleware in this order: `CORSMiddleware`, `LoggingMiddleware`, `SecurityHeadersMiddleware`, then `CorrelationIdMiddleware` last.
+1. `main.py` adds middleware in this order: `CORSMiddleware`, `LoggingMiddleware`, `TrustedHostMiddleware`, `OriginCheckMiddleware`, `SecurityHeadersMiddleware`, then `CorrelationIdMiddleware` last.
 2. Starlette applies middleware in reverse of add order, so `CorrelationIdMiddleware` ends up outermost.
 3. This ensures `request.state.request_id` (and the logging contextvar it sets) is populated before any other middleware or route logic runs.
 

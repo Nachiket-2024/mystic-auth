@@ -1,47 +1,49 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { TFunction } from 'i18next';
+// How an access change reads in the security drawer and the user dialog.
+import { describe, it, expect } from 'vitest';
+import i18next, { type TFunction } from 'i18next';
 
-import {
-  securityAccessChangeDetails,
-  securityAccessChangeSummary,
-} from '@/audit_log/security_log/securityAccessChangeDetails';
+import { securityAccessChangeDetails, securityAccessChangeSummary } from '@/audit_log/security_log/securityAccessChangeDetails';
 
-const t = vi.fn((key: string, values?: Record<string, unknown>) =>
-  values ? `${key}:${JSON.stringify(values)}` : key
-) as unknown as TFunction<'audit_log'>;
+const t = i18next.getFixedT('en', 'audit_log') as unknown as TFunction<'audit_log'>;
+const entry = (event_type: string, event_metadata: Record<string, unknown> | null, user_email: string | null = 'target@example.com') => ({
+  id: 1, user_email, event_type, success: true, ip_address: null, user_agent: null,
+  request_id: null, event_metadata, created_at: '2026-01-01T00:00:00Z',
+});
 
-function entry(event_type: string, event_metadata?: Record<string, unknown>, user_email = 'target@example.com') {
-  return { event_type, event_metadata, user_email } as never;
-}
+const CHANGES: [string, Record<string, string>][] = [
+  ['policy_assigned', { policy_name: 'reporting', assigned_by: 'actor@example.com' }],
+  ['policy_revoked', { policy_name: 'reporting', revoked_by: 'actor@example.com' }],
+  ['policy_action_revoked', { policy_name: 'reporting', action: 'users:read', revoked_by: 'actor@example.com' }],
+  ['permission_granted', { action: 'users:read', resource_type: 'users', granted_by: 'actor@example.com' }],
+  ['permission_revoked', { action: 'users:read', resource_type: 'users', revoked_by: 'actor@example.com' }],
+  ['user_role_changed', { old_role: 'user', new_role: 'auditor', changed_by: 'actor@example.com' }],
+];
 
-describe('security access change details', () => {
-  it.each([
-    ['policy_assigned', ['assigned_by', 'policy_name']],
-    ['policy_revoked', ['revoked_by', 'policy_name']],
-    ['policy_action_revoked', ['revoked_by', 'policy_name', 'action']],
-    ['permission_granted', ['granted_by', 'action', 'resource_type']],
-    ['permission_revoked', ['revoked_by', 'action', 'resource_type']],
-    ['user_role_changed', ['changed_by', 'old_role', 'new_role']],
-  ])('returns target, actor, and fields for %s', (eventType, keys) => {
-    const metadata = Object.fromEntries(keys.map((key) => [key, `${key}-value`]));
-    const details = securityAccessChangeDetails(entry(eventType, metadata), t);
+describe.each(CHANGES)('security access change: %s', (eventType, metadata) => {
+  it('names the target, the actor and every changed value', () => {
+    const values = securityAccessChangeDetails(entry(eventType, metadata), t).map((detail) => detail.value);
+    expect(values.sort()).toEqual(['target@example.com', ...Object.values(metadata)].sort());
 
-    expect(details.map((item) => item.value)).toEqual(['target@example.com', ...keys.map((key) => `${key}-value`)]);
-    expect(securityAccessChangeSummary(entry(eventType, metadata), t)).toContain(
-      eventType === 'policy_assigned' ? 'policyAssigned' :
-        eventType === 'policy_revoked' ? 'policyRevoked' :
-          eventType === 'policy_action_revoked' ? 'policyActionRevoked' :
-            eventType === 'permission_granted' ? 'permissionGranted' :
-              eventType === 'permission_revoked' ? 'permissionRevoked' : 'roleChanged'
-    );
+    const summary = securityAccessChangeSummary(entry(eventType, metadata), t)!;
+    for (const value of Object.values(metadata)) expect(summary).toContain(value);
   });
 
-  it('handles missing metadata, blank values, missing target, and unknown event types', () => {
-    expect(securityAccessChangeDetails(entry('policy_assigned'), t).length).toBe(0);
-    expect(securityAccessChangeDetails(entry('unknown', { assigned_by: ' ', policy_name: '' }), t)).toEqual([]);
-    expect(securityAccessChangeSummary(entry('unknown', { value: 'x' }), t)).toBeNull();
-    expect(securityAccessChangeDetails(entry('policy_assigned', { assigned_by: 'admin' }, ''), t)).toEqual([
-      { label: 'security.drawer.actor', value: 'admin' },
-    ]);
+  it('leaves out missing or blank values and dashes them in the summary', () => {
+    const blank = Object.fromEntries(Object.keys(metadata).map((key) => [key, '  ']));
+    expect(securityAccessChangeDetails(entry(eventType, blank, null), t)).toEqual([]);
+    expect(securityAccessChangeSummary(entry(eventType, blank), t)).toContain('-');
+    for (const value of Object.values(metadata)) {
+      expect(securityAccessChangeSummary(entry(eventType, blank), t)).not.toContain(value);
+    }
   });
+});
+
+describe('security access change: other events', () => {
+  it.each([['login_success', { policy_name: 'reporting' }], ['policy_assigned', null]] as const)(
+    'has no details or summary for %s with %o',
+    (eventType, metadata) => {
+      expect(securityAccessChangeDetails(entry(eventType, metadata), t)).toEqual([]);
+      expect(securityAccessChangeSummary(entry(eventType, metadata), t)).toBeNull();
+    },
+  );
 });

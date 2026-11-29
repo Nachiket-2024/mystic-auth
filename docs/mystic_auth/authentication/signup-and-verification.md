@@ -70,7 +70,7 @@ sequenceDiagram
     participant R as Valkey
     participant DB as Postgres
     U->>API: POST /auth/verify-account { token }
-    API->>API: decode JWT (role=verify claim)
+    API->>API: decode JWT (type=verify claim)
     API->>R: GETDEL verify:{sha256(token)} (atomic, single-use)
     alt key present
         API->>DB: UPDATE user SET is_verified = true
@@ -86,7 +86,7 @@ sequenceDiagram
 ```
 ---
 
-1. The verification token is a scoped JWT (`role="verify"` internally, distinct from a login
+1. The verification token is a scoped JWT (`type="verify"`, distinct from a login
    token), paired with a Valkey key `verify:{sha256(token)}` that makes it single-use even within the JWT's
    own expiry window.
 2. Redemption is an atomic `GETDEL`, the same single-use pattern used by password reset and

@@ -23,7 +23,8 @@ interface NameCellProps {
     passkey: PasskeyCredential;
     t: Translate;
     isSaving: boolean;
-    onRename: (name: string) => void;
+    /** `onFailed` runs if the server did not save the name. */
+    onRename: (name: string, onFailed: () => void) => void;
 }
 
 // Own component so each row keeps its own draft while typing. The name saves
@@ -34,7 +35,7 @@ const NameCell: React.FC<NameCellProps> = ({ passkey, t, isSaving, onRename }) =
     const commit = () => {
         const next = name.trim();
         if (!next) setName(passkey.name);
-        else if (next !== passkey.name) onRename(next);
+        else if (next !== passkey.name) onRename(next, () => setName(passkey.name));
     };
     return (
         // max-w-sm: the name column takes all spare width, and a 64-character
@@ -58,7 +59,7 @@ interface PasskeyTableOptions {
     language: SupportedLanguage;
     now: number;
     isRenaming: boolean;
-    onRename: (id: number, name: string) => void;
+    onRename: (id: number, name: string, onFailed: () => void) => void;
     onRemove: (passkey: PasskeyCredential) => void;
 }
 
@@ -68,7 +69,7 @@ export function createPasskeyColumns({ t, language, now, isRenaming, onRename, o
             key: "name",
             header: t("passkeys.nameColumn"),
             render: (passkey) => <NameCell passkey={passkey} t={t} isSaving={isRenaming}
-                onRename={(name) => onRename(passkey.id, name)} />,
+                onRename={(name, onFailed) => onRename(passkey.id, name, onFailed)} />,
         },
         {
             key: "created_at",

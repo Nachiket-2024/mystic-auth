@@ -1,6 +1,7 @@
 import math
 import traceback
 from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import Request, status
 from sqlalchemy import select
@@ -17,7 +18,7 @@ from ...error_monitoring.sentry_service import capture_security_alert
 from ...logging.logging_config import get_logger
 from ...user.user_crud_collector import user_crud
 from ...user.user_model import User
-from ...user_session.session_model import UserSession
+from ...user_session.session_model import FRESH_LOGIN_WINDOW_SECONDS, UserSession
 from ...valkey.client import valkey_client
 from ..password_logic.password_service import password_service
 from ..security.client_ip import get_client_ip
@@ -29,12 +30,15 @@ from .passkey_service import passkey_service
 
 logger = get_logger(__name__)
 
+# What the caller was trying to do, saved with failed and locked-out checks in the security log.
+AttemptedAction = Literal["change_password", "delete_account", "confirm_identity"]
+
 
 class PasskeyStepUpHandler:
-    # Step-up ("sudo mode"): changing credentials needs proof of identity
+    # Step-up ("sudo mode"): changing passkeys, or setting a first password, needs proof of identity
     # within this window. A fresh login counts as that proof, so users who
     # just signed in are never prompted twice.
-    STEP_UP_WINDOW_SECONDS = 900
+    STEP_UP_WINDOW_SECONDS = FRESH_LOGIN_WINDOW_SECONDS
 
     @staticmethod
     def _step_up_key(chain_id: str) -> str:
@@ -45,7 +49,7 @@ class PasskeyStepUpHandler:
         return AppError(
             status_code=status.HTTP_403_FORBIDDEN,
             code="PASSKEY_STEP_UP_REQUIRED",
-            detail="Confirm your identity before changing passkeys.",
+            detail="Confirm your identity to continue.",
         )
 
     async def _live_session(self, email: str, access_token: str, db: AsyncSession) -> tuple[User, UserSession, str]:
@@ -79,11 +83,26 @@ class PasskeyStepUpHandler:
         if not confirmed:
             raise self._step_up_required()
 
-    async def _check_step_up_lock(self, lock_key: str, user_email: str, db: AsyncSession, request: Request) -> None:
+    @staticmethod
+    async def _log_refusal(
+        event_type: str, email: str, attempted_action: AttemptedAction, request: Request, db: AsyncSession
+    ) -> None:
+        await log_security_event(
+            event_type,
+            db,
+            user_email=email,
+            success=False,
+            request=request,
+            metadata={"attempted_action": attempted_action},
+        )
+
+    async def _check_step_up_lock(
+        self, lock_key: str, user_email: str, attempted_action: AttemptedAction, db: AsyncSession, request: Request
+    ) -> None:
         if await login_protection_service.is_locked(
             lock_key, max_attempts=login_protection_service.MAX_FAILED_LOGIN_ATTEMPTS_PER_IP
         ):
-            await log_security_event(LOGIN_IP_LOCKED, db, user_email=user_email, success=False, request=request)
+            await self._log_refusal(LOGIN_IP_LOCKED, user_email, attempted_action, request, db)
             raise self._throttled(await login_protection_service.get_remaining_seconds(lock_key))
 
     @staticmethod
@@ -98,9 +117,15 @@ class PasskeyStepUpHandler:
         return error
 
     async def _fail_step_up(
-        self, lock_key: str, user: User, request: Request, db: AsyncSession, error: AppError
+        self,
+        lock_key: str,
+        user: User,
+        attempted_action: AttemptedAction,
+        request: Request,
+        db: AsyncSession,
+        error: AppError,
     ) -> None:
-        await log_security_event(PASSKEY_STEP_UP_FAILURE, db, user_email=user.email, success=False, request=request)
+        await self._log_refusal(PASSKEY_STEP_UP_FAILURE, user.email, attempted_action, request, db)
         allowed = await login_protection_service.check_and_record_action(
             lock_key,
             success=False,
@@ -108,7 +133,7 @@ class PasskeyStepUpHandler:
             lockout_time=login_protection_service.LOGIN_LOCKOUT_TIME_PER_IP,
         )
         if not allowed:
-            await log_security_event(LOGIN_IP_LOCKED, db, user_email=user.email, success=False, request=request)
+            await self._log_refusal(LOGIN_IP_LOCKED, user.email, attempted_action, request, db)
             await capture_security_alert(
                 LOGIN_IP_LOCKED,
                 metadata={
@@ -136,11 +161,18 @@ class PasskeyStepUpHandler:
             PASSKEY_STEP_UP_SUCCESS, db, user_email=user.email, request=request, metadata={"method": method}
         )
 
-    async def _grant_step_up(
-        self, lock_key: str, user: User, chain_id: str, method: str, request: Request, db: AsyncSession
-    ) -> dict:
-        await self.record_step_up(chain_id, user, method, request, db)
-        await login_protection_service.reset_failed_attempts(lock_key)
+    async def _clear_failures(
+        self, lock_key: str, user: User, attempted_action: AttemptedAction, request: Request, db: AsyncSession
+    ) -> None:
+        # Re-check after verifying: parallel failures may have locked this key while
+        # this attempt was in flight, and a locked key must not grant or be cleared.
+        if not await login_protection_service.check_and_record_action(
+            lock_key, success=True, max_attempts=login_protection_service.MAX_FAILED_LOGIN_ATTEMPTS_PER_IP
+        ):
+            await self._log_refusal(LOGIN_IP_LOCKED, user.email, attempted_action, request, db)
+            raise self._throttled(await login_protection_service.get_remaining_seconds(lock_key))
+
+    def _granted(self) -> dict:
         return {"detail": "Confirmed", "expires_in": self.STEP_UP_WINDOW_SECONDS}
 
     async def google_step_up_context(self, email: str, access_token: str, db: AsyncSession) -> dict[str, str]:
@@ -161,12 +193,29 @@ class PasskeyStepUpHandler:
                 code="PASSKEY_STEP_UP_PASSWORD_UNAVAILABLE",
                 detail="This account has no password. Confirm with a passkey or sign in again.",
             )
+        await self.verify_current_password(user, password, "confirm_identity", request, db)
+        await self.record_step_up(chain_id, user, "password", request, db)
+        return self._granted()
+
+    async def verify_current_password(
+        self,
+        user: User,
+        password: str | None,
+        attempted_action: AttemptedAction,
+        request: Request,
+        db: AsyncSession,
+    ) -> None:
+        """Every signed-in re-check of the account password goes through here, so
+        they share one failure lock and none can be used to guess the password."""
         lock_key = self._step_up_lock_key(user.email, request)
-        await self._check_step_up_lock(lock_key, user.email, db, request)
-        if not await password_service.verify_password(password, user.hashed_password):
+        await self._check_step_up_lock(lock_key, user.email, attempted_action, db, request)
+        if not password or user.hashed_password is None or not await password_service.verify_password(
+            password, user.hashed_password
+        ):
             await self._fail_step_up(
                 lock_key,
                 user,
+                attempted_action,
                 request,
                 db,
                 AppError(
@@ -175,7 +224,7 @@ class PasskeyStepUpHandler:
                     detail="Current password is incorrect",
                 ),
             )
-        return await self._grant_step_up(lock_key, user, chain_id, "password", request, db)
+        await self._clear_failures(lock_key, user, attempted_action, request, db)
 
     async def confirm_with_passkey(
         self, email: str, access_token: str, credential: dict, request: Request, db: AsyncSession
@@ -183,12 +232,13 @@ class PasskeyStepUpHandler:
         origin = validated_origin(request)
         user, _, chain_id = await self._live_session(email, access_token, db)
         lock_key = self._step_up_lock_key(user.email, request)
-        await self._check_step_up_lock(lock_key, user.email, db, request)
+        await self._check_step_up_lock(lock_key, user.email, "confirm_identity", db, request)
         verified = await passkey_service.finish_authentication(credential, db, origin)
         if verified is None or verified.id != user.id:
             await self._fail_step_up(
                 lock_key,
                 user,
+                "confirm_identity",
                 request,
                 db,
                 AppError(
@@ -197,7 +247,9 @@ class PasskeyStepUpHandler:
                     detail="Passkey confirmation failed",
                 ),
             )
-        return await self._grant_step_up(lock_key, user, chain_id, "passkey", request, db)
+        await self._clear_failures(lock_key, user, "confirm_identity", request, db)
+        await self.record_step_up(chain_id, user, "passkey", request, db)
+        return self._granted()
 
 
 passkey_step_up_handler = PasskeyStepUpHandler()

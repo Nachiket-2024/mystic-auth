@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { History } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -20,11 +20,11 @@ import {
     ALL_VALUE, PAGE_SIZE, toBoolFilter, totalPagesFor, useTimeRangeParams, timeRangeLabel,
     DEFAULT_TIME_RANGE, type TimeRangeState,
 } from "../auditLogListConfig";
+import { useDrawerNavigation } from "../useDrawerNavigation";
 import type { FilterChip } from "../../ui/filters/FilterChips";
 import { useLanguageStore } from "../../store/languageStore";
 import { useAllSecurityLogUiStore } from "./securityLogUiStore";
-import type { SecurityAuditLogEntryRead } from "../../api/audit_api";
-import { isForbiddenError } from "../../api/apiError";
+import { listErrorMessage } from "../../api/apiError";
 import { humanizeSecurityEventType } from "./securityLogEventTypes";
 
 // Same reasoning as AllAuthorizationLogSection.tsx.
@@ -69,16 +69,7 @@ const AllSecurityLogSection: React.FC = () => {
     // The chart and table use the same exact inclusive bounds.
     const trend = useLoginTrendQuery(rangeParams.days, debouncedSearch, rangeParams.from, rangeParams.to);
 
-    const [openGlobalIndex, setOpenGlobalIndex] = useState<number | null>(null);
-    const [openEntry, setOpenEntry] = useState<SecurityAuditLogEntryRead | null>(null);
-    const openPage = openGlobalIndex !== null ? Math.floor(openGlobalIndex / PAGE_SIZE) + 1 : null;
-    const openRowIndex = openGlobalIndex !== null ? openGlobalIndex % PAGE_SIZE : null;
-    const globalIndex = openGlobalIndex !== null ? openGlobalIndex + 1 : undefined;
-    const drawerEntry =
-        openGlobalIndex !== null && openPage === page && !isPlaceholderData && !isFetching
-            ? (data?.rows[openRowIndex ?? -1] ?? openEntry)
-            : openEntry;
-
+    const drawer = useDrawerNavigation(data, page, setPage, !isPlaceholderData && !isFetching);
     const hasNonRangeFilters = !!search || eventType !== ALL_VALUE || !!ipAddress || success !== ALL_VALUE;
     const isRangeActive = range !== DEFAULT_TIME_RANGE || (range === "custom" && !!customFrom && !!customTo);
     const clearAll = () =>
@@ -124,7 +115,7 @@ const AllSecurityLogSection: React.FC = () => {
                     isLoading={trend.isLoading}
                     isFetching={trend.isFetching}
                     isError={trend.isError}
-                    errorMessage={isForbiddenError(trend.error) ? t("security.forbidden") : undefined}
+                    errorMessage={listErrorMessage(trend.error, t("security.forbidden"))}
                 />
             </Card>
             <SecurityFilterBar
@@ -149,66 +140,36 @@ const AllSecurityLogSection: React.FC = () => {
                     rowKey={(e) => e.id}
                     isFetching={isFetching}
                     isError={isError}
-                    errorMessage={isForbiddenError(error) ? t("security.forbidden") : undefined}
+                    errorMessage={listErrorMessage(error, t("security.forbidden"))}
                     emptyMessage={emptyMessage}
                     emptyAction={emptyAction}
                     emptyIcon={<History size={32} aria-hidden="true" />}
                     sort={sort}
                     onSortChange={toggleSort}
                     startIndex={(page - 1) * PAGE_SIZE}
-                    onRowClick={(row) => {
-                        const rowIndex = data?.rows.findIndex((r) => r.id === row.id) ?? -1;
-                        if (rowIndex < 0) return;
-                        setOpenEntry(row);
-                        setOpenGlobalIndex((page - 1) * PAGE_SIZE + rowIndex);
-                    }}
-                    activeRowKey={drawerEntry?.id}
+                    onRowClick={drawer.open}
+                    activeRowKey={drawer.entry?.id}
                 />
             )}
             {!isLoading && !isError && (data?.rows.length ?? 0) > 0 && (
                 <Pagination page={page} totalPages={totalPages} onPageChange={setPage} className="mt-4" />
             )}
             <SecurityDetailsDrawer
-                entry={drawerEntry}
-                onClose={() => {
-                    setOpenEntry(null);
-                    setOpenGlobalIndex(null);
-                }}
-                index={globalIndex}
-                total={data?.total}
-                onPrevious={() => {
-                    if (openGlobalIndex === null || openGlobalIndex <= 0) return;
-                    const nextIndex = openGlobalIndex - 1;
-                    setOpenGlobalIndex(nextIndex);
-                    const nextPage = Math.floor(nextIndex / PAGE_SIZE) + 1;
-                    if (nextPage !== page) setPage(nextPage);
-                    else setOpenEntry(data?.rows[nextIndex % PAGE_SIZE] ?? openEntry);
-                }}
-                onNext={() => {
-                    if (openGlobalIndex === null || !data || openGlobalIndex >= data.total - 1) return;
-                    const nextIndex = openGlobalIndex + 1;
-                    setOpenGlobalIndex(nextIndex);
-                    const nextPage = Math.floor(nextIndex / PAGE_SIZE) + 1;
-                    if (nextPage !== page) setPage(nextPage);
-                    else setOpenEntry(data.rows[nextIndex % PAGE_SIZE] ?? openEntry);
-                }}
-                canGoPrevious={openGlobalIndex !== null && openGlobalIndex > 0}
-                canGoNext={openGlobalIndex !== null && !!data && openGlobalIndex < data.total - 1}
+                entry={drawer.entry}
+                onClose={drawer.close}
+                {...drawer.drawerProps}
                 language={language}
                 onFilterUser={(email) => {
                     setSearch(email);
-                    setOpenEntry(null);
-                    setOpenGlobalIndex(null);
+                    drawer.close();
                 }}
                 onFilterIp={(ip) => {
                     setIpAddress(ip);
-                    setOpenEntry(null);
-                    setOpenGlobalIndex(null);
+                    drawer.close();
                 }}
                 onFilterEvent={(eventType) => {
                     setEventType(eventType);
-                    setOpenEntry(null);
-                    setOpenGlobalIndex(null);
+                    drawer.close();
                 }}
             />
         </>

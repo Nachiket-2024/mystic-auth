@@ -62,8 +62,11 @@ for f in "${FILES[@]}"; do
   fi
 
   echo "=== $f ==="
+  # Windows line endings must not hide a setting from the checks below: Compose
+  # accepts such a file, so a placeholder secret in it would still be used.
+  text="$(tr -d '\r' < "$f")"
   is_prod=0
-  grep -qE '^ENVIRONMENT=production$' "$f" && is_prod=1
+  grep -qE '^ENVIRONMENT=production$' <<<"$text" && is_prod=1
 
   # Do not print permissions or file contents beyond the safe path. A mode
   # such as 644 is a production credential disclosure even when the values
@@ -79,9 +82,9 @@ for f in "${FILES[@]}"; do
   # TS_HOSTNAME. Requiring the operator to record the actual DNSName makes the
   # origin configuration self-checking and catches the class of stale-host
   # failure that otherwise only appears as invalid-host responses in public.
-  ts_cert_domain="$(grep -m1 '^TS_CERT_DOMAIN=' "$f" | cut -d= -f2- || true)"
+  ts_cert_domain="$(grep -m1 '^TS_CERT_DOMAIN=' <<<"$text" | cut -d= -f2- || true)"
   if [ -n "$ts_cert_domain" ]; then
-    public_origin="$(grep -m1 '^FRONTEND_BASE_URL=' "$f" | cut -d= -f2- || true)"
+    public_origin="$(grep -m1 '^FRONTEND_BASE_URL=' <<<"$text" | cut -d= -f2- || true)"
     public_host="${public_origin#*://}"
     public_host="${public_host%%/*}"
     public_host="${public_host%%:*}"
@@ -90,7 +93,7 @@ for f in "${FILES[@]}"; do
       HAS_ERROR=1
     fi
     for origin_var in JWT_ISSUER JWT_AUDIENCE GOOGLE_REDIRECT_URI; do
-      origin_value="$(grep -m1 "^${origin_var}=" "$f" | cut -d= -f2- || true)"
+      origin_value="$(grep -m1 "^${origin_var}=" <<<"$text" | cut -d= -f2- || true)"
       origin_host="${origin_value#*://}"
       origin_host="${origin_host%%/*}"
       origin_host="${origin_host%%:*}"
@@ -104,13 +107,13 @@ for f in "${FILES[@]}"; do
   if [ "$is_prod" -eq 1 ]; then
     for entry in "${PLACEHOLDER_SECRETS[@]}"; do
       key="${entry%%=*}"
-      if grep -qxF "$entry" "$f"; then
+      if grep -qxF "$entry" <<<"$text"; then
         echo "  ERROR: $key is still the shipped placeholder, but ENVIRONMENT=production."
         HAS_ERROR=1
       fi
     done
 
-    alert_url_line="$(grep -m1 '^SECURITY_ALERT_WEBHOOK_URL=' "$f" || true)"
+    alert_url_line="$(grep -m1 '^SECURITY_ALERT_WEBHOOK_URL=' <<<"$text" || true)"
     alert_url="${alert_url_line#SECURITY_ALERT_WEBHOOK_URL=}"
     if [ -z "$alert_url_line" ] || [ -z "$alert_url" ]; then
       echo "  ERROR: SECURITY_ALERT_WEBHOOK_URL is blank, but ENVIRONMENT=production. Configure an HTTPS incident endpoint before starting the app."
@@ -120,14 +123,14 @@ for f in "${FILES[@]}"; do
       HAS_ERROR=1
     fi
 
-    backup_key_line="$(grep -m1 '^BACKUP_ENCRYPTION_KEY=' "$f" || true)"
+    backup_key_line="$(grep -m1 '^BACKUP_ENCRYPTION_KEY=' <<<"$text" || true)"
     backup_key="${backup_key_line#BACKUP_ENCRYPTION_KEY=}"
     if [ -z "$backup_key_line" ] || [ -z "$backup_key" ]; then
       echo "  ERROR: BACKUP_ENCRYPTION_KEY is blank, but ENVIRONMENT=production. Set a high-entropy key before starting backups."
       HAS_ERROR=1
     fi
 
-    backup_upload_line="$(grep -m1 '^BACKUP_UPLOAD_COMMAND=' "$f" || true)"
+    backup_upload_line="$(grep -m1 '^BACKUP_UPLOAD_COMMAND=' <<<"$text" || true)"
     backup_upload="${backup_upload_line#BACKUP_UPLOAD_COMMAND=}"
     if [ -z "$backup_upload_line" ] || [ -z "$backup_upload" ]; then
       echo "  ERROR: BACKUP_UPLOAD_COMMAND is blank, but ENVIRONMENT=production. Set a command that uploads the encrypted dump and its .hmac sidecar off-host. The command must reference \$DUMP_FILE."
@@ -149,7 +152,7 @@ for f in "${FILES[@]}"; do
   # ValueError and crash-loops, and every service that depends_on bugsink
   # being healthy (alembic, backend, frontend in dev-compose) fails with it,
   # a real live failure mode found running this script's own suite.
-  bugsink_email_line="$(grep -m1 '^BUGSINK_SUPERUSER_EMAIL=' "$f" || true)"
+  bugsink_email_line="$(grep -m1 '^BUGSINK_SUPERUSER_EMAIL=' <<<"$text" || true)"
   if [ -n "$bugsink_email_line" ]; then
     bugsink_email="${bugsink_email_line#BUGSINK_SUPERUSER_EMAIL=}"
     if [ -z "$bugsink_email" ] || ! echo "$bugsink_email" | grep -qE '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'; then
@@ -163,7 +166,7 @@ for f in "${FILES[@]}"; do
   # includes a scheme produces a malformed double-scheme URL and ngrok
   # refuses to start (ERR_NGROK_9038) - a hard startup failure, found
   # running this exact mistake against a live tunnel.
-  ngrok_domain_line="$(grep -m1 '^NGROK_DOMAIN=' "$f" || true)"
+  ngrok_domain_line="$(grep -m1 '^NGROK_DOMAIN=' <<<"$text" || true)"
   if [ -n "$ngrok_domain_line" ]; then
     ngrok_domain="${ngrok_domain_line#NGROK_DOMAIN=}"
     if echo "$ngrok_domain" | grep -qE '://'; then
@@ -173,7 +176,7 @@ for f in "${FILES[@]}"; do
   fi
 
   for portvar in POSTGRES_HOST_PORT VALKEY_HOST_PORT BACKEND_HOST_PORT FRONTEND_HOST_PORT BUGSINK_HOST_PORT; do
-    port="$(grep -m1 "^${portvar}=" "$f" | cut -d= -f2-)"
+    port="$(grep -m1 "^${portvar}=" <<<"$text" | cut -d= -f2-)"
     [ -n "$port" ] || continue
     if port_in_use "$port"; then
       echo "  WARNING: $portvar=$port is already bound by something else on this machine."

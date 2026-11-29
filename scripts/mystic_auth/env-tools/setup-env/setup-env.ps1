@@ -35,7 +35,7 @@ function New-Secret([int]$Length) {
 
 function Get-EnvValue([string]$File, [string]$Key) {
     if (-not (Test-Path $File)) { return "" }
-    $line = Get-Content $File | Where-Object { $_ -match "^$([regex]::Escape($Key))=" } | Select-Object -Last 1
+    $line = Get-Content $File -Encoding UTF8 | Where-Object { $_ -match "^$([regex]::Escape($Key))=" } | Select-Object -Last 1
     if ($line) { return $line.Substring($Key.Length + 1) }
     return ""
 }
@@ -95,6 +95,9 @@ $Pairs += @{ Src = "frontend/.env.example"; Dst = "frontend/.env" }
 
 $StillNeeded = @()
 
+# Typed values go into a -replace replacement string, where $ is special.
+function Protect-Replacement([string]$Value) { return $Value.Replace('$', '$$') }
+
 foreach ($pair in $Pairs) {
     $src = $pair.Src
     $dst = $pair.Dst
@@ -107,27 +110,27 @@ foreach ($pair in $Pairs) {
     }
 
     Copy-Item $src $dst
-    $content = Get-Content $dst -Raw
+    $content = Get-Content $dst -Raw -Encoding UTF8
 
-    $content = $content -replace '(?m)^APP_NAME=.*', "APP_NAME=$AppName"
-    $content = $content -replace '(?m)^BRAND_COLOR=.*', "BRAND_COLOR=$BrandColor"
-    $content = $content -replace '(?m)^VITE_APP_NAME=.*', "VITE_APP_NAME=$AppName"
-    $content = $content -replace '(?m)^VITE_BRAND_COLOR=.*', "VITE_BRAND_COLOR=$BrandColor"
+    $content = $content -replace '(?m)^APP_NAME=.*', "APP_NAME=$(Protect-Replacement $AppName)"
+    $content = $content -replace '(?m)^BRAND_COLOR=.*', "BRAND_COLOR=$(Protect-Replacement $BrandColor)"
+    $content = $content -replace '(?m)^VITE_APP_NAME=.*', "VITE_APP_NAME=$(Protect-Replacement $AppName)"
+    $content = $content -replace '(?m)^VITE_BRAND_COLOR=.*', "VITE_BRAND_COLOR=$(Protect-Replacement $BrandColor)"
 
     # Only if you answered the OAuth/email prompts above - never
     # overwrites with a blank, so an unanswered prompt leaves the shipped
     # placeholder in place for you to fill in by hand later.
     if ($GoogleClientId -and $content -match '(?m)^GOOGLE_CLIENT_ID=') {
-        $content = $content -replace '(?m)^GOOGLE_CLIENT_ID=.*', "GOOGLE_CLIENT_ID=$GoogleClientId"
+        $content = $content -replace '(?m)^GOOGLE_CLIENT_ID=.*', "GOOGLE_CLIENT_ID=$(Protect-Replacement $GoogleClientId)"
     }
     if ($GoogleClientSecret -and $content -match '(?m)^GOOGLE_CLIENT_SECRET=') {
-        $content = $content -replace '(?m)^GOOGLE_CLIENT_SECRET=.*', "GOOGLE_CLIENT_SECRET=$GoogleClientSecret"
+        $content = $content -replace '(?m)^GOOGLE_CLIENT_SECRET=.*', "GOOGLE_CLIENT_SECRET=$(Protect-Replacement $GoogleClientSecret)"
     }
     if ($FromEmail -and $content -match '(?m)^FROM_EMAIL=') {
-        $content = $content -replace '(?m)^FROM_EMAIL=.*', "FROM_EMAIL=$FromEmail"
+        $content = $content -replace '(?m)^FROM_EMAIL=.*', "FROM_EMAIL=$(Protect-Replacement $FromEmail)"
     }
     if ($GmailAppPassword -and $content -match '(?m)^GMAIL_APP_PASSWORD=') {
-        $content = $content -replace '(?m)^GMAIL_APP_PASSWORD=.*', "GMAIL_APP_PASSWORD=$GmailAppPassword"
+        $content = $content -replace '(?m)^GMAIL_APP_PASSWORD=.*', "GMAIL_APP_PASSWORD=$(Protect-Replacement $GmailAppPassword)"
     }
 
     # Distinct generated secrets, only for fields that ship a shared
@@ -180,7 +183,8 @@ foreach ($pair in $Pairs) {
         $content = $content -replace '(?m)^BACKUP_ENCRYPTION_KEY=.*', "BACKUP_ENCRYPTION_KEY=$(New-Secret 64)"
     }
 
-    Set-Content -Path $dst -Value $content -NoNewline
+    # UTF-8 without BOM: Windows PowerShell's Set-Content would write ANSI.
+    [IO.File]::WriteAllText((Resolve-Path -LiteralPath $dst).ProviderPath, $content)
     Write-Host "created: $dst"
 
     $placeholders = [regex]::Matches($content, '<your[a-z_-]*>|<your-domain>') |

@@ -113,6 +113,11 @@ Grouping code around business flows, instead of forcing every feature across sep
 
 This wasn't chosen because it's the only "correct" architecture. It was chosen because, for this project's size and workflow, it made the system easier to understand, debug, and extend. That decision mattered even more later, when a single commit on 14 July, 2026 moved the project from role-based access to PBAC, the biggest change the codebase went through: see [How It Evolved](timeline/2026-feb-jul.md#commit-44-14-july-2026) for that commit and everything after it, day by day.
 
+For the folders themselves, side by side, see
+[the tree then](structure-then-and-now/folder-tree-then.md),
+[the tree now](structure-then-and-now/folder-tree-now.md) and
+[what changed](structure-then-and-now/what-changed.md).
+
 ---
 
 ## The tools that built it

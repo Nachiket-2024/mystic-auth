@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Detects multiple alembic heads by statically parsing
+# Detects multiple alembic heads, and down_revision entries that name a
+# missing migration, by statically parsing
 # backend/alembic/versions/*.py -- no python/alembic install or running
 # database needed, so this works from a bare git checkout.
 #
@@ -10,7 +11,7 @@
 # catches it right after a sync instead.
 #
 # Usage: scripts/mystic_auth/upstream-sync/check-alembic-heads.sh
-# Exit 0: single head (or no migrations yet). Exit 1: 2+ heads, details printed.
+# Exit 0: complete history with one head (or no migrations yet). Exit 1: details printed.
 set -euo pipefail
 
 # Needs bash 4+ (associative arrays). macOS ships 3.2; `brew install bash` fixes it.
@@ -51,6 +52,7 @@ ALL_REVISIONS=""
 ALL_DOWN_REVISIONS=""
 declare -A REVISION_FILE
 declare -A REVISION_MESSAGE
+declare -A REVISION_PARENTS
 
 for f in "${VERSION_FILES[@]}"; do
   REV_LINE="$(grep -m1 -E '^revision[[:space:]]*(:[^=]*)?=' "$f" || true)"
@@ -72,9 +74,38 @@ for f in "${VERSION_FILES[@]}"; do
   REVISION_MESSAGE["$REV"]="$MSG"
 
   if [ -n "$DOWN_LINE" ]; then
-    ALL_DOWN_REVISIONS="$ALL_DOWN_REVISIONS $(extract_ids "$DOWN_LINE")"
+    REVISION_PARENTS["$REV"]="$(extract_ids "$DOWN_LINE")"
+    ALL_DOWN_REVISIONS="$ALL_DOWN_REVISIONS ${REVISION_PARENTS[$REV]}"
   fi
 done
+
+# Checked first: with a parent missing, Alembic cannot load the history at all,
+# so "alembic merge heads" would only crash.
+MISSING_PARENTS=()
+for REV in $ALL_REVISIONS; do
+  for PARENT in ${REVISION_PARENTS[$REV]:-}; do
+    case " $ALL_REVISIONS " in
+      *" $PARENT "*) ;;
+      *) MISSING_PARENTS+=("$PARENT  named by ${REVISION_FILE[$REV]#"$REPO_ROOT/"}") ;;
+    esac
+  done
+done
+if [ "${#MISSING_PARENTS[@]}" -gt 0 ]; then
+  echo "ERROR: missing parent revision(s) in the alembic history:"
+  echo ""
+  printf '  %s\n' "${MISSING_PARENTS[@]}"
+  cat <<EOF
+
+These migrations point (down_revision) at a revision that is not in
+backend/alembic/versions/. This happens when a sync replaces older template
+migrations with a baseline. Do not merge heads: Alembic cannot load this history.
+
+Reconnect your own migrations by following "Projects with their own migrations" in
+docs/mystic_auth/database/migration-baseline.md. Read it before starting the new
+code against a database that holds data.
+EOF
+  exit 1
+fi
 
 HEADS=()
 for REV in $ALL_REVISIONS; do
@@ -105,10 +136,10 @@ present") until this is resolved.
 Fix it with a merge migration (needs a real alembic install, e.g. inside the
 backend container):
 
-  docker compose exec backend alembic merge heads -m "merge migration branches"
+  scripts/mystic_auth/docker/dev/backend-exec.sh alembic merge heads -m "merge migration branches"
 
 That generates one new file whose down_revision is both heads above -- commit
-it like any other migration. See docs/mystic_auth/template-usage/syncing-upstream/README.md
-for when this runs and why.
+it like any other migration. See docs/mystic_auth/template-usage/syncing-upstream/troubleshooting.md
+for the full steps.
 EOF
 exit 1

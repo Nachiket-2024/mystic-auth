@@ -15,7 +15,11 @@ Paste the prompt from [`agent-prompts/mystic_auth/sync-with-upstream.md`](../../
 3. Keep the app split available when checking ownership. If the app split is stashed for a first sync, downstream-only files are still not incoming upstream changes.
 4. Review the incoming commit list and structural moves before answering the script's sync prompt. The pasted prompt is your request to sync, so the agent does not ask a second time.
 5. Stop on ownership violations, conflicts, failed validation, or multiple Alembic heads. Do not force a partial sync.
-6. Run the browser and Docker CI jobs in a throwaway copy with its own `COMPOSE_PROJECT_NAME` and `DOCKER_SUBNET`, never against the project's real env files or running dev stack. The prompt's CI step says why and how.
+6. For any migration change, find and follow the matching guide (the prompt's
+   "Database changes" table), change only the project's own migration files,
+   test on an empty throwaway database, and leave databases that hold data to
+   the maintainer. The final report lists the remaining manual steps in order.
+7. Run the browser and Docker CI jobs in a throwaway copy with its own `COMPOSE_PROJECT_NAME` and `DOCKER_SUBNET`, never against the project's real env files or running dev stack. The prompt's CI step says why and how.
 
 The sync completes the upstream-owned MysticAuth update. It preserves
 downstream app code and does not redesign or update app-owned product files as
@@ -24,13 +28,12 @@ maintainer requests it.
 
 Inspect database image changes before starting Compose. The sync script
 applies files but does not migrate database volumes. Follow the relevant data
-upgrade procedure when a database major version changes; PostgreSQL 15 to 18
-uses the [documented encrypted dump-and-restore path](../../deployment/database-migrations.md#postgresql-15-to-18-data-volume-upgrade).
+upgrade procedure when a database major version changes; a new PostgreSQL major
+uses the [documented encrypted dump-and-restore path](../../deployment/database-migrations.md#postgresql-major-version-data-volume-upgrade).
 
 Before stashing preparatory work, confirm that
-`scripts/mystic_auth/upstream-sync/sync-upstream.sh` and its sibling
-`sync-upstream-review.sh`, `sync-upstream-apply.sh`, and
-`sync-upstream-finalize.sh` stages come from the latest fetched upstream
+`scripts/mystic_auth/upstream-sync/sync-upstream.sh` and its
+`sync-upstream-*.sh` sibling files come from the latest fetched upstream
 branch, not from the project's own (possibly stale) copy: replace the whole
 folder with `git restore --source=upstream/<branch> --worktree --`. Do not commit
 it; the sync stages it with the rest of the result. The script checks this itself. If they are staged, unstage only those
@@ -69,8 +72,8 @@ default such as `MysticAuth` or `mystic_auth` is an upstream compatibility
 defect; fix/report the test upstream instead of changing intentional downstream
 branding or database configuration. If an older guard blocks an inherited
 baseline test, stop, verify the path existed at the last sync, update only
-the `scripts/mystic_auth/upstream-sync/sync-upstream*.sh` files (entry point
-plus review, apply, and finalize stages) from the fetched upstream tree, and
+the `scripts/mystic_auth/upstream-sync/sync-upstream*.sh` files (the entry
+point and its sibling parts) from the fetched upstream tree, and
 rerun. Never bypass the guard or weaken it for new downstream tests.
 
 Branding has the same boundary: check that user-visible product names, browser

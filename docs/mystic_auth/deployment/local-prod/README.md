@@ -177,8 +177,8 @@ container runtime. Set them (or their aliased `APP_NAME`/`SUPPORT_EMAIL`
 source vars) in your chosen tunnel's env file before `--build`, not after.
 Always run Compose with `--env-file` pointed at that same file (or the
 matching `scripts/mystic_auth/docker/local-prod-*/local-prod-*-up.sh` / `.ps1` / `.cmd`
-helper, which does this for you) - without it, `${VAR}` build-arg
-substitution silently falls back to whatever's in `env/mystic_auth/.env.dev` instead. See
+helper, which does this for you) - without it, Compose does not read that
+file, so `${VAR}` build-arg substitution gets empty or default values. See
 [Environment and Runtime Configuration](../environment.md#5-required-production-review)
 for the full explanation of each.
 

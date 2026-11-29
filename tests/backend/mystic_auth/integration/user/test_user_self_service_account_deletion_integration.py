@@ -99,7 +99,7 @@ async def test_self_delete_rejects_wrong_current_password(client, created_emails
 
 @pytest.mark.asyncio
 async def test_system_user_cannot_self_delete(client, created_emails):
-    # Same target-account guard as the admin routes: the system account
+    # Same target-account guard as the management routes: the system account
     # must never disappear via any route, self-service included.
     email = unique_email("system")
     await create_system_user(client, created_emails, email)

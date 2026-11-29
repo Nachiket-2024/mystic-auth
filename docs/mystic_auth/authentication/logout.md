@@ -68,8 +68,7 @@ flowchart TD
    `session_revoked: false` instead of silently pretending the leaked token was actually revoked.
    See [Bump failure handling](session-management/token-lifecycle.md#bump-failure-handling).
 3. **`POST /auth/logout/all` bumps `account_ver` instead.** One Postgres increment ends every device
-   immediately. The same mechanism backs refresh-token reuse detection for a pre-chain token and
-   account soft-delete/purge. Unlike plain logout, revoking every other session *is* this
+   immediately. The same mechanism backs account soft-delete/purge. Unlike plain logout, revoking every other session *is* this
    endpoint's whole purpose, so an unconfirmed bump is not treated as a quiet success: cookies are
    still cleared (this browser's own session is done regardless), but the response is
    `503 SESSION_REVOCATION_UNAVAILABLE` rather than `200`, so the caller knows the other devices

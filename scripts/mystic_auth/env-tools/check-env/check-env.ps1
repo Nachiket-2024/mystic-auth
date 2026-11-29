@@ -80,7 +80,8 @@ foreach ($f in $Files) {
     }
 
     Write-Host "=== $f ==="
-    $content = Get-Content $f -Raw
+    # Windows line endings must not hide a setting from the checks below.
+    $content = (Get-Content $f -Raw -Encoding UTF8) -replace "`r`n", "`n"
     $isProd = $content -match '(?m)^ENVIRONMENT=production$'
 
     # PowerShell 7.3+ exposes Unix mode bits on Linux/macOS. On Windows the

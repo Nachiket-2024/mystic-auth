@@ -59,14 +59,14 @@
         "removeNamed": "Remove {{name}}",
         "stepUp": {
             "title": "Confirm it's you",
-            "description": "Confirm your identity to manage passkeys. You won't be asked again for 15 minutes.",
+            "description": "Confirm your identity to continue. You won't be asked again for 15 minutes.",
             "passwordLabel": "Account password",
             "confirmPassword": "Confirm",
             "usePasskey": "Use a passkey instead",
             "failed": "Could not confirm your identity",
             "or": "or",
             "google": "Continue with Google",
-            "confirmedToast": "Identity confirmed. You can now add or remove passkeys."
+            "confirmedToast": "Identity confirmed. You can now make your change."
         },
         "nameColumn": "Name",
         "addedColumn": "Added",
@@ -110,6 +110,7 @@
         "directSourceLabel": "Direct"
     },
     "appearance": {
+        "invalidHexError": "Enter a valid hex color, e.g. #b5533c",
         "title": "Appearance",
         "description": "Pick a custom brand color for your account. It's saved to your account and applies to buttons, links, and your logo everywhere you sign in.",
         "brandColorLabel": "Brand color",

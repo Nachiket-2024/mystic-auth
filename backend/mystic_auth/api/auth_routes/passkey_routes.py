@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, Depends, Request
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...auth.current_user.current_user_handler import current_user_handler
@@ -14,6 +14,8 @@ from ...auth.passkeys.passkey_schema import (
 from ...auth.passkeys.passkey_step_up_handler import passkey_step_up_handler
 from ...auth.security.rate_limiting.account_keys import access_token_account_key
 from ...auth.security.rate_limiting.rate_limiter_service import rate_limiter_service
+from ...authorization.dependencies.authorization_dependency import require_authorization
+from ...authorization.permissions import Permission
 from ...core.settings import settings
 from ...database.connection import database
 
@@ -81,9 +83,29 @@ async def passkey_step_up_passkey(
 @rate_limiter_service.rate_limited(
     "passkey_step_up_google", redirect_url=_STEP_UP_RATE_LIMIT_REDIRECT_URL, max_requests=10, window_seconds=60
 )
-async def passkey_step_up_google(request: Request, access_token: str = Cookie(None), db: AsyncSession = Depends(database.get_session)):
+async def passkey_step_up_google(
+    request: Request,
+    access_token: str = Cookie(None),
+    db: AsyncSession = Depends(database.get_session),
+):
     """Top-level navigation that re-authenticates with Google, then returns to the Passkeys tab."""
     return await passkey_google_step_up_handler.initiate(access_token, db)
+
+
+@router.post("/step-up/google")
+@rate_limiter_service.rate_limited("passkey_step_up_google", max_requests=10, window_seconds=60)
+async def passkey_step_up_google_with_password(
+    payload: PasskeyStepUpPasswordSchema,
+    request: Request,
+    response: Response,
+    current_user: dict = Depends(require_authorization(Permission.USERS_UPDATE_OWN.value, "users")),
+    access_token: str = Cookie(None),
+    db: AsyncSession = Depends(database.get_session),
+):
+    """Holds a typed first password (as a hash) while the browser re-authenticates with Google."""
+    return await passkey_google_step_up_handler.initiate_with_password(
+        current_user["email"], access_token, payload.password, response, db
+    )
 
 
 @router.post("/registration/options")

@@ -36,6 +36,18 @@ export function isForbiddenError(error: unknown): boolean {
     return axios.isAxiosError(error) && error.response?.status === 403;
 }
 
+export function isRateLimitedError(error: unknown): boolean {
+    return axios.isAxiosError(error) && error.response?.status === 429;
+}
+
+// The message for a list that failed to load, when there is something more useful
+// to say than the table's generic one. `forbidden` is the caller's 403 text.
+export function listErrorMessage(error: unknown, forbidden?: string): string | undefined {
+    if (forbidden && isForbiddenError(error)) return forbidden;
+    if (isRateLimitedError(error)) return translations.t("ui_text:tooManyRequests") as string;
+    return undefined;
+}
+
 // Pulls a readable message out of a failed axios request, for use in mutation catch
 // blocks. Every backend error uses one shape, `{ detail, code?, params? }` (FastAPI's
 // HTTPException extended by AppError, and the auth handlers' own responses). `detail` can also be a list of Pydantic validation errors

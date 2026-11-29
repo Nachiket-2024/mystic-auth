@@ -53,7 +53,7 @@ flowchart TD
 
 ### `backend`: Backend (unit + integration)
 
-- Spins up Postgres 18 and Valkey 9.2.0-alpine as GitHub Actions service containers. Compose
+- Spins up Postgres 19 and Valkey 9.2.1-alpine as GitHub Actions service containers. Compose
   remains the source of truth for local development, but service containers are
   a lower-overhead CI equivalent for the backend job.
 - Provides all required settings as job-level environment variables with
@@ -140,10 +140,11 @@ flowchart TD
 
 - Validates all five paired Compose modes using disposable copies of the
   example env files and a harmless backup command for interpolation checks.
-- Builds six images: backend runtime, frontend production, `db-backup`, ngrok,
-  Cloudflare Tunnel, and `geoipupdate`. It checks shipped dependency notices and image
-  contents, scans each image for unfixed critical/high vulnerabilities, and
-  generates SPDX JSON SBOMs from those exact images. The pinned ngrok binary currently has
+- Builds seven images: backend runtime, frontend production, `db-backup`, ngrok,
+  Cloudflare Tunnel, `geoipupdate`, and Bugsink. It checks shipped dependency notices and image
+  contents, scans each image for critical/high vulnerabilities that have a fix, and
+  generates SPDX JSON SBOMs for all of them except Bugsink, which is a vendor image
+  with a few packages upgraded. The pinned ngrok binary currently has
   time-limited, image-scoped exceptions for vendored Go findings until its
   publisher ships a rebuilt release; see
   [`trivy-ngrok.ignore.yaml`](../../../ci/mystic_auth/trivy-ngrok.ignore.yaml).
@@ -250,6 +251,7 @@ flowchart TD
 - Every built runtime image, including Cloudflare Tunnel and `geoipupdate`, has a validated SPDX JSON SBOM retained as a CI artifact, tied to the commit and local image ID used to generate it.
 - On every push to `main`: the entire backend + frontend test suites, re-run a second time inside the real containers rather than a bare runner. Pushes to `develop` run the host-run validation jobs without this duplicate container pass.
 - Dependency vulnerability scanning on every push/PR: `pip-audit` (backend, blocking) and `npm audit --audit-level=high` (frontend, blocking). There is no scheduled/automated dependency-update bot in this repo; dependency bumps are a manual, deliberate action (see the header comment in `backend/requirements.txt`), not something that opens PRs on its own.
+- Nothing checks pinned images for newer releases, and CI has no schedule, so a vulnerability published between pushes goes unnoticed until the next run. About monthly and before each release, check for newer image and package versions, rebuild the images with `--pull --no-cache`, and scan them as in [CI local validation](local-validation.md#docker-images-and-compose). A cached rebuild can keep old OS packages. `bugsink.Dockerfile` upgrades only the packages it names, so add any other package that gets a fix.
 - Secret scanning across full git history (`gitleaks`), independent of the backend/frontend jobs.
 - Static code scanning with CodeQL (`security-extended`) for the Python backend and the TypeScript frontend, on pushes, pull requests, and a weekly schedule.
 

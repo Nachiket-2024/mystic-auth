@@ -1,6 +1,6 @@
 [tool.ruff]
 line-length = 120
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 # Rules focus on correctness and real bug classes. Style-only rule families
@@ -25,7 +25,7 @@ known-first-party = ["app", "mystic_auth", "backend"]
 "../tests/backend/conftest.py" = ["E402"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 # SQLAlchemy's plugin keeps ORM attributes and generated model constructors
 # visible to mypy.
 plugins = ["pydantic.mypy"]

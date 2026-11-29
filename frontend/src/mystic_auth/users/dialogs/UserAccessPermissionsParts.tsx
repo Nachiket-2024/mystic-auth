@@ -24,8 +24,7 @@ import { CopyKeyButton, type CatalogEntry, type UserAccessState } from "./UserAc
 // Permissions tab of the User Access dialog: the per-action switch, the
 // grouped table it sits in, its conditions editor, and the resource-type
 // group header. Policies-tab rendering (PolicyActionsTable) lives in
-// UserAccessDialogParts.tsx, shared atoms in UserAccessDialogAtoms.tsx -
-// split out of one 576-line file, see the repo's ~350-line target.
+// UserAccessDialogParts.tsx, shared atoms in UserAccessDialogAtoms.tsx.
 
 function PermissionEntrySwitch({
   entry,
@@ -110,10 +109,16 @@ function ConditionsEditor({
       <p className="text-sm text-fg-muted">
         {t("users:permissionsDialog.conditionsPlaceholder")}
       </p>
+      {/* Focus also scrolls the editor into view. */}
       <Textarea
+        autoFocus
         rows={2}
+        aria-label={t("users:accessDialog.editConditions")}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          setError(null);
+        }}
         className="text-sm"
       />
       {error && <FormAlert status="error">{error}</FormAlert>}
@@ -155,13 +160,10 @@ function PermissionItemsTable({
 }) {
   const { t } = useTranslation(["users", "ui_text"]);
   const { can } = useAuthorization();
-  const editing = items.find(
-    (entry) =>
-      state.editingKey === state.armKey(entry.action, entry.resource_type),
-  );
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+      {/* "dense": the next card fills the space beside the one being edited. */}
+      <div className="grid grid-flow-row-dense grid-cols-1 gap-2 lg:grid-cols-2">
         {items.map((entry) => {
           const direct = state.directGrants.some(
             (grant) =>
@@ -190,69 +192,89 @@ function PermissionItemsTable({
               state.toggleDirectPermission(entry.action, entry.resource_type);
           };
           return (
-            <div
-              key={`${entry.action}:${entry.resource_type}`}
-              className={cn(
-                "flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border-default bg-bg-surface px-3 py-2.5",
-                canToggle && "cursor-pointer",
-              )}
-              onClick={(event) => {
-                if (
-                  !canToggle ||
-                  (event.target as HTMLElement).closest(
-                    "button,[role='switch'],[data-slot='switch']",
+            <React.Fragment key={`${entry.action}:${entry.resource_type}`}>
+              <div
+                data-permission={`${entry.action}:${entry.resource_type}`}
+                className={cn(
+                  "flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border-default bg-bg-surface px-3 py-2.5",
+                  canToggle && "cursor-pointer",
+                )}
+                onClick={(event) => {
+                  if (
+                    !canToggle ||
+                    (event.target as HTMLElement).closest(
+                      "button,[role='switch'],[data-slot='switch']",
+                    )
                   )
-                )
-                  return;
-                toggleFromContent();
-              }}
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 flex-wrap items-start gap-2">
-                  <p
-                    className={cn(
-                      "min-w-0 flex-1 line-clamp-2 text-sm font-medium",
-                      canToggle && "cursor-pointer",
-                    )}
-                    onClick={toggleFromContent}
-                  >
-                    {entry.description || formatPolicyActionLabel(entry.action)}
-                  </p>
-                  {isDestructiveAction(entry.action) && (
-                    <Badge
-                      size="xs"
-                      colorPalette="red"
-                      variant="subtle"
-                      className="shrink-0 leading-none"
+                    return;
+                  toggleFromContent();
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-wrap items-start gap-2">
+                    <p
+                      className={cn(
+                        "min-w-0 flex-1 line-clamp-2 text-sm font-medium",
+                        canToggle && "cursor-pointer",
+                      )}
+                      onClick={toggleFromContent}
                     >
-                      {t("users:accessDialog.sensitive")}
-                    </Badge>
-                  )}
+                      {entry.description || formatPolicyActionLabel(entry.action)}
+                    </p>
+                    {isDestructiveAction(entry.action) && (
+                      <Badge
+                        size="xs"
+                        colorPalette="red"
+                        variant="subtle"
+                        className="shrink-0 leading-none"
+                      >
+                        {t("users:accessDialog.sensitive")}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 text-[13px] text-fg-muted">
+                    {direct
+                      ? t("users:accessDialog.givenDirectly")
+                      : viaPolicy
+                        ? t("users:accessDialog.fromPolicyShort")
+                        : ""}
+                    {/* Saving conditions re-grants the permission, so it needs
+                        the same rights as granting it. */}
+                    {direct && !locked && can(entry.action) && can(PERMISSIONS.PERMISSIONS_GRANT) && (
+                      <Button
+                        type="button"
+                        size="2xs"
+                        variant="ghost"
+                        className="h-auto px-1 py-0 text-brand-fg"
+                        aria-expanded={state.editingKey === state.armKey(entry.action, entry.resource_type)}
+                        onClick={() => state.setEditingKey(state.armKey(entry.action, entry.resource_type))}
+                      >
+                        {t("users:accessDialog.editConditions")}
+                      </Button>
+                    )}
+                  </div>
                 </div>
-                <div className="text-[13px] text-fg-muted">
-                  {direct
-                    ? t("users:accessDialog.givenDirectly")
-                    : viaPolicy
-                      ? t("users:accessDialog.fromPolicyShort")
-                      : ""}
+                <div className="flex shrink-0 items-center gap-1">
+                  <CopyKeyButton
+                    actionKey={`${entry.action}:${entry.resource_type}`}
+                  />
+                  <PermissionEntrySwitch
+                    entry={entry}
+                    state={state}
+                    locked={locked}
+                    lockText={lockText}
+                  />
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <CopyKeyButton
-                  actionKey={`${entry.action}:${entry.resource_type}`}
-                />
-                <PermissionEntrySwitch
-                  entry={entry}
-                  state={state}
-                  locked={locked}
-                  lockText={lockText}
-                />
-              </div>
-            </div>
+              {state.editingKey === state.armKey(entry.action, entry.resource_type) && (
+                <div className="lg:col-span-2">
+                  <ConditionsEditor entry={entry} state={state} />
+                </div>
+              )}
+            </React.Fragment>
           );
         })}
       </div>
-      {editing && <ConditionsEditor entry={editing} state={state} />}
     </div>
   );
 }

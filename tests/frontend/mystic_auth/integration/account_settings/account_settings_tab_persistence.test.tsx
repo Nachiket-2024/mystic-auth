@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useNavigate } from 'react-router';
 import MockAdapter from 'axios-mock-adapter';
 
 import api from '@/api/axiosInstance';
@@ -83,5 +83,30 @@ describe('AccountSettingsPage tab persistence', () => {
 
     // The URL deep link wins for this visit, not the remembered "appearance".
     expect(screen.getByRole('tab', { name: 'Password' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows the panel when a deep link arrives while the page is already open', async () => {
+    // What the command palette does: navigate on the page you are already on.
+    function PaletteJump() {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate('/account-settings?tab=legal')}>jump</button>;
+    }
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/account-settings']}>
+          <PaletteJump />
+          <AccountSettingsPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'jump' }));
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeVisible();
+
+    // The same link again, after moving elsewhere by hand, must also work.
+    await user.click(screen.getByRole('tab', { name: 'Appearance' }));
+    await user.click(screen.getByRole('button', { name: 'jump' }));
+    expect(screen.getByRole('tab', { name: 'Legal' })).toHaveAttribute('aria-selected', 'true');
   });
 });

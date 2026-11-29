@@ -189,7 +189,7 @@ async def test_declines_deleting_a_google_only_account_when_not_confirmed(mocker
 @pytest.mark.asyncio
 async def test_new_system_user_also_gets_default_app_policies(mocker):
     _patch_db_session(mocker)
-    _patch_app_defaults(mocker, "billing_admin,support_agent")
+    _patch_app_defaults(mocker, "billing_manager,support_agent")
     mocker.patch(f"{MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=None)
     mocker.patch(f"{MODULE}.password_service.hash_password", new_callable=AsyncMock, return_value="hashed")
     mocker.patch(
@@ -202,14 +202,14 @@ async def test_new_system_user_also_gets_default_app_policies(mocker):
     await create_system_user()
 
     assigned = {call.kwargs["policy_id"] for call in assign_mock.await_args_list}
-    expected = {_fake_policy(n).id for n in (*SYSTEM_USER_POLICY_NAMES, "billing_admin", "support_agent")}
+    expected = {_fake_policy(n).id for n in (*SYSTEM_USER_POLICY_NAMES, "billing_manager", "support_agent")}
     assert assigned == expected
 
 
 @pytest.mark.asyncio
 async def test_promoted_user_also_gets_default_app_policies_and_cache_is_cleared(mocker):
     _patch_db_session(mocker)
-    _patch_app_defaults(mocker, "billing_admin")
+    _patch_app_defaults(mocker, "billing_manager")
     _patch_cache(mocker)
     existing = _existing_user()
     mocker.patch(f"{MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=existing)
@@ -255,7 +255,7 @@ async def test_rerun_on_existing_system_user_restores_baseline_only(mocker):
     _patch_db_session(mocker)
     # Downstream may have removed a default app policy on purpose; a re-run
     # must not bring it back.
-    _patch_app_defaults(mocker, "billing_admin")
+    _patch_app_defaults(mocker, "billing_manager")
     _patch_cache(mocker)
     existing = _existing_user(role=SYSTEM_ROLE)
     mocker.patch(f"{MODULE}.user_crud.get_by_email", new_callable=AsyncMock, return_value=existing)
@@ -284,3 +284,15 @@ async def test_rerun_on_existing_system_user_declined_changes_nothing(mocker):
     await create_system_user()
 
     assign_mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("email", ["owner@fork.test", "not-an-email", ""])
+async def test_rejects_an_email_that_login_would_refuse(mocker, capsys, email):
+    mocker.patch("builtins.input", return_value=email)
+    session = mocker.patch(f"{MODULE}.database.get_session")
+
+    await create_system_user()
+
+    session.assert_not_called()
+    assert "Nothing was changed" in capsys.readouterr().out

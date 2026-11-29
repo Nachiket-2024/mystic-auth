@@ -67,7 +67,7 @@ Items marked Deployment cannot be closed by the template. They need a real host 
 | V2.7 | Out of band verifiers | Partial | Email links only; no SMS or push |
 | V2.8 | Single or multi-factor one time verifiers | Gap (accepted) | No TOTP |
 | V2.9 | Cryptographic verifiers | Partial | Passkeys (WebAuthn) are cryptographic authenticators, but optional and single-step |
-| V2.10 | Service authentication | Partial | Database and Valkey use passwords; the app uses a least-privilege database role (`b1e6a9f3c7d2_add_least_privilege_app_role.py`) |
+| V2.10 | Service authentication | Partial | Database and Valkey use passwords; the app uses a least-privilege database role (`database/baseline_schema/app_role.py`) |
 
 ---
 
@@ -136,7 +136,7 @@ Items marked Deployment cannot be closed by the template. They need a real host 
 | Generic errors to clients, no stack traces | Met | Global handler, [Error handling](hardening-http.md#error-handling) |
 | Security events logged | Met | `AuditLog`, login, logout, passkey, role and policy events |
 | Logs do not hold secrets | Met | Documented rule in `audit_log_model.py`; HMAC digests for lockout keys |
-| Log integrity | Met | App role has `UPDATE` and `DELETE` on the audit log revoked (`4b8d1f6e9c2a`, `9c3e7f1a4b8d`), and on `policy_history` (`6d2a8f4c1e7b`) |
+| Log integrity | Met | App role has `UPDATE` and `DELETE` on the audit log revoked, and on `policy_history` (`database/baseline_schema/app_role.py`) |
 | Request correlation | Met | `CorrelationIdMiddleware` |
 | Alerting | Partial | Sentry-compatible monitoring (`capture_security_alert`); no alert routing or on-call process |
 | Log forwarding to a separate system | Deployment | Operator choice |

@@ -180,14 +180,15 @@ async def update_policy(
     re-grant an existing, possibly widely-assigned policy new actions the
     caller doesn't have.
 
-    Symmetrically, changing actions/resource_type/conditions or deactivating requires
-    the caller to already hold every action the policy *currently* grants
-    (checked pre-update), not just the post-update grant-side check above.
-    Otherwise policies:update alone could narrow, retarget, or deactivate a
-    policy a more-privileged peer depends on, stripping their access. A
-    A pure description edit, or reactivating (is_active=True), doesn't change
-    what the policy grants. Changing conditions is a grant-scope change and
-    is checked against the caller's own matching grants.
+    Symmetrically, renaming, changing actions/resource_type/conditions, or
+    deactivating requires the caller to already hold every action the
+    policy *currently* grants (checked pre-update), not just the
+    post-update grant-side check above. Otherwise policies:update alone
+    could rename, narrow, retarget, or deactivate a policy a
+    more-privileged peer depends on, stripping or disguising their access.
+    A pure description edit, or reactivating (is_active=True), doesn't
+    change what the policy grants. Changing conditions is a grant-scope
+    change and is checked against the caller's own matching grants.
     See delete_policy and remove_policy_from_user (policy_assignment_routes.py)
     for the same guard applied to delete and revoke, where removal is
     always a downgrade.
@@ -238,7 +239,10 @@ async def update_policy(
 
     context = build_authorization_context(request)
 
-    if "actions" in fields or "resource_type" in fields or "conditions" in fields or fields.get("is_active") is False:
+    if (
+        "name" in fields or "actions" in fields or "resource_type" in fields or "conditions" in fields
+        or fields.get("is_active") is False
+    ):
         await authorization_service.assert_authorized_to_grant(
             current_user["email"], policy.actions, policy.resource_type, db,
             context=context, conditions=policy.conditions,

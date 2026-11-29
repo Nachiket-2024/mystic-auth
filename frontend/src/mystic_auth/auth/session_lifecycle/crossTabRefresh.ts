@@ -42,6 +42,16 @@ function writeLease(lease: Lease): boolean {
   }
 }
 
+function storageIsWritable(): boolean {
+  try {
+    window.localStorage.setItem(`${LEASE_KEY}:probe`, "1");
+    window.localStorage.removeItem(`${LEASE_KEY}:probe`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function releaseLease(): void {
   try {
     if (readLease()?.owner === tabId) window.localStorage.removeItem(LEASE_KEY);
@@ -118,6 +128,8 @@ async function refreshWithStorageLease(request: RefreshRequest): Promise<AxiosRe
   // This is a fallback for browsers without Web Locks (or restricted storage).
   // The write-then-read verification prevents the normal two-tab race, while
   // the expiry and heartbeat ensure a crashed tab cannot hold the lease forever.
+  // No lease is possible without storage; the backend remains the replay guard.
+  if (!storageIsWritable()) return request();
   const rotationBefore = readRotationResult();
   for (;;) {
     const existing = readLease();

@@ -23,21 +23,18 @@ scripts/mystic_auth/env-tools/check-env/check-env.sh \
   env/mystic_auth/.env.local-prod-ngrok \
   env/app/.env.local-prod-ngrok
 
-# GeoIP is opt-in. When this env requests it, include the Compose profile
-# automatically so the updater provisions the shared database before
-# readiness is checked - a configured path without the profile leaves
-# /health/ready reporting "error" forever (see docs/mystic_auth/geolocation/overview.md).
+# GeoIP is opt-in. When the env files request it, add the Compose profile so
+# the updater provides the database: without it /health/ready reports "error".
+# See docs/mystic_auth/geolocation/overview.md.
+source scripts/mystic_auth/docker/lib/geoip-profile.sh
+GEOIP_STATE="$(geoip_profile_state env/mystic_auth/.env.local-prod-ngrok env/app/.env.local-prod-ngrok)"
+if [ "$GEOIP_STATE" = "missing-credentials" ]; then
+  echo "ERROR: GEOIP_DB_PATH is set for local-prod-ngrok, but GEOIPUPDATE_ACCOUNT_ID and GEOIPUPDATE_LICENSE_KEY are both required for the GeoIP updater." >&2
+  echo "Set both MaxMind credentials or clear GEOIP_DB_PATH before running this script." >&2
+  exit 1
+fi
 PROFILE_ARGS=()
-if awk -F= '$1 == "GEOIP_DB_PATH" && $2 != "" { found=1 } END { exit !found }' env/mystic_auth/.env.local-prod-ngrok; then
-  if ! awk -F= '
-    $1 == "GEOIPUPDATE_ACCOUNT_ID" && $2 != "" { account=1 }
-    $1 == "GEOIPUPDATE_LICENSE_KEY" && $2 != "" { license=1 }
-    END { exit !(account && license) }
-  ' env/mystic_auth/.env.local-prod-ngrok; then
-    echo "ERROR: GEOIP_DB_PATH is set in env/mystic_auth/.env.local-prod-ngrok, but GEOIPUPDATE_ACCOUNT_ID and GEOIPUPDATE_LICENSE_KEY are both required for the GeoIP updater." >&2
-    echo "Set both MaxMind credentials or clear GEOIP_DB_PATH before running this script." >&2
-    exit 1
-  fi
+if [ "$GEOIP_STATE" = "on" ]; then
   PROFILE_ARGS=(--profile geoip)
 fi
 

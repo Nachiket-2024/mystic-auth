@@ -22,7 +22,7 @@ from backend.mystic_auth.valkey.key_names import one_time_token_key
 
 from .user_test_accounts import (
     assign_policies,
-    create_admin,
+    create_user_manager,
     create_verified_user,
     unique_email,
 )
@@ -47,12 +47,12 @@ async def test_regular_user_cannot_export_users(client, created_emails):
 
 @pytest.mark.asyncio
 async def test_management_can_export_users_as_csv(client, created_emails):
-    admin_email = unique_email("admin")
-    await create_admin(client, created_emails, admin_email)
+    manager_email = unique_email("manager")
+    await create_user_manager(client, created_emails, manager_email)
     target_email = unique_email("exporttarget")
     await create_verified_user(client, created_emails, target_email)
 
-    await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
 
     resp = await client.get("/users/export", params={"search": target_email.split("@")[0]})
 
@@ -71,12 +71,12 @@ async def test_management_can_export_users_as_csv(client, created_emails):
 
 @pytest.mark.asyncio
 async def test_export_respects_status_filter_and_marks_deleted_users(client, created_emails):
-    admin_email = unique_email("admin")
-    await create_admin(client, created_emails, admin_email)
+    manager_email = unique_email("manager")
+    await create_user_manager(client, created_emails, manager_email)
     deleted_email = unique_email("softdeleted")
     await create_verified_user(client, created_emails, deleted_email)
 
-    await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
     delete_resp = await client.delete(f"/users/{deleted_email}")
     assert delete_resp.status_code == 200
 
@@ -102,8 +102,8 @@ async def test_export_neutralizes_csv_formula_injection_in_name(client, created_
     starts with a formula-trigger character, the export must prefix it
     with a leading `'`, or opening it in Excel/Sheets/LibreOffice would run
     it as a formula instead of showing it as text (OWASP CSV Injection)."""
-    admin_email = unique_email("admin")
-    await create_admin(client, created_emails, admin_email)
+    manager_email = unique_email("manager")
+    await create_user_manager(client, created_emails, manager_email)
 
     payload_name = "=cmd|'/c calc'!A1"
     target_email = unique_email("csvpayload")
@@ -118,7 +118,7 @@ async def test_export_neutralizes_csv_formula_injection_in_name(client, created_
     assert verify_resp.status_code == 200
     await assign_policies(target_email, [SELF_SERVICE_POLICY_NAME])
 
-    await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
     resp = await client.get("/users/export", params={"search": target_email.split("@")[0]})
 
     assert resp.status_code == 200
@@ -137,8 +137,8 @@ async def test_export_neutralizes_csv_formula_injection_in_email(client, created
     trigger in the email column too. Must get the same `csv_safe`
     treatment as name, or opening the export in Excel/Sheets/LibreOffice
     runs it as a live formula (OWASP CSV Injection)."""
-    admin_email = unique_email("admin")
-    await create_admin(client, created_emails, admin_email)
+    manager_email = unique_email("manager")
+    await create_user_manager(client, created_emails, manager_email)
 
     # Still unique per run (uuid in the local-part after the trigger char)
     # without going through unique_email(), whose fixed prefix would land
@@ -156,7 +156,7 @@ async def test_export_neutralizes_csv_formula_injection_in_email(client, created
     assert verify_resp.status_code == 200
     await assign_policies(target_email, [SELF_SERVICE_POLICY_NAME])
 
-    await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
     resp = await client.get("/users/export", params={"search": unique_part})
 
     assert resp.status_code == 200
@@ -169,14 +169,14 @@ async def test_export_neutralizes_csv_formula_injection_in_email(client, created
 
 @pytest.mark.asyncio
 async def test_export_rejects_a_filtered_set_larger_than_the_configured_max(client, created_emails, monkeypatch):
-    admin_email = unique_email("admin")
-    await create_admin(client, created_emails, admin_email)
+    manager_email = unique_email("manager")
+    await create_user_manager(client, created_emails, manager_email)
 
     # Set below the real row count so this exercises the cap without
     # needing to actually create that many rows.
     monkeypatch.setattr(settings, "USER_EXPORT_MAX_ROWS", 0)
 
-    await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
     resp = await client.get("/users/export")
 
     assert resp.status_code == 400
@@ -189,9 +189,9 @@ async def test_export_is_rate_limited_per_account(client, created_emails):
     (up to USER_EXPORT_MAX_ROWS rows) endpoint with no cooldown. export_users
     carries the same @rate_limiter_service.rate_limited decorator as other
     sensitive endpoints."""
-    admin_email = unique_email("admin")
-    await create_admin(client, created_emails, admin_email)
-    await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    manager_email = unique_email("manager")
+    await create_user_manager(client, created_emails, manager_email)
+    await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
 
     max_requests, _window_seconds = rate_limiter_service.ENDPOINT_OVERRIDES["users_export"]
 

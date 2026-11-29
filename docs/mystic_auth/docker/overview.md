@@ -14,14 +14,14 @@ day-to-day workflow.
 
 | Service | Image / build | Purpose |
 |---|---|---|
-| `postgres` | `chainguard/postgres` (PostgreSQL 18) | Primary database, plus the Procrastinate job queue (`procrastinate_jobs`) |
-| `valkey` | `valkey/valkey:9.2.0-alpine` | Cache, rate limits, lockout counters, cached account/chain version counters |
+| `postgres` | `chainguard/postgres` (PostgreSQL 19) | Primary database, plus the Procrastinate job queue (`procrastinate_jobs`). Chainguard ships only a floating `latest` tag, so run `postgres --version` in a new digest before pinning it: a new major cannot open an existing volume from an older one |
+| `valkey` | `valkey/valkey:9.2.1-alpine` | Cache, rate limits, lockout counters, cached account/chain version counters |
 | `backend` | `docker/mystic_auth/dockerfiles/backend.Dockerfile` | FastAPI app (uvicorn) |
 | `frontend` | `docker/mystic_auth/dockerfiles/frontend.Dockerfile` (`dev` target locally, `production` target in prod) | React SPA: Vite dev server locally, nginx-served static build in prod |
 | `procrastinate_worker` | `docker/mystic_auth/dockerfiles/backend.Dockerfile` (same image as `backend`, different `command:`) | Consumes email and audit-log jobs and runs the scheduled account-purge, session-cleanup, refresh-claim-cleanup, passkey-challenge-cleanup, and lifecycle-reconciliation jobs (its own internal periodic-task deferrer, no separate scheduler process): see [Background Workers](../background-workers/procrastinate.md) |
 | `alembic` | `docker/mystic_auth/dockerfiles/backend.Dockerfile` (same image, one-shot) | Runs `alembic upgrade head` then exits. In prod, `backend` and `procrastinate_worker` wait on its success |
-| `bugsink` | `bugsink/bugsink:2` (pulled, not built) | Self-hosted error monitoring that starts by default with the stack. See [Error Monitoring](../error-monitoring/overview.md) |
-| `bugsink-seed` | `bugsink/bugsink:2` (same image, one-shot) | Runs once `bugsink` is healthy. It creates the "MysticAuth" team/project idempotently and writes seeded DSNs into the `bugsink_dsn` volume. Locally, both backend and frontend DSN forms are written and read at startup. In prod, only the backend form is written because `frontend`'s `VITE_SENTRY_DSN` is baked in at image build time |
+| `bugsink` | `docker/mystic_auth/dockerfiles/bugsink.Dockerfile` | Self-hosted error monitoring that starts by default with the stack. See [Error Monitoring](../error-monitoring/overview.md) |
+| `bugsink-seed` | `bugsink.Dockerfile` (same build, one-shot) | Runs once `bugsink` is healthy. It creates a team and project named after `APP_NAME` idempotently and writes seeded DSNs into the `bugsink_dsn` volume. Locally, both backend and frontend DSN forms are written and read at startup. In prod, only the backend form is written because `frontend`'s `VITE_SENTRY_DSN` is baked in at image build time |
 | `ntfy` | `binwiederhier/ntfy` (pinned by digest, pulled) | Self-hosted push server for private security alerts, in every production-shaped mode. Its public address is `NTFY_BASE_URL`. See [Private security alerts with ntfy](../error-monitoring/ntfy-alerts.md) |
 | `caddy` | `caddy:2-alpine` (pinned by digest, pulled) | `prod` only: the public entrypoint on ports 80/443, with automatic Let's Encrypt certificates |
 | `cloudflared` | `docker/mystic_auth/dockerfiles/cloudflared.Dockerfile` | Optional local-prod ingress: a patched Cloudflare Named Tunnel build with a file-backed token secret and a runtime launcher that drops to UID/GID 65532. See [Cloudflare Named Tunnel](../deployment/local-prod/cloudflare-named-tunnel.md) |
@@ -35,8 +35,8 @@ day-to-day workflow.
 
 Every shell script under `scripts/mystic_auth/` and `local-scripts/mystic_auth/` has a `.ps1`
 twin beside it with the same name and behavior, so the stack can be started and maintained from
-native Windows PowerShell. The exception is `scripts/mystic_auth/upstream-sync/`, whose three
-stage scripts (`sync-upstream-review.sh`, `sync-upstream-apply.sh`, `sync-upstream-finalize.sh`)
+native Windows PowerShell. The exception is `scripts/mystic_auth/upstream-sync/`, whose
+`sync-upstream-*.sh` parts are loaded by the Bash entry point and so
 are run through the Bash entry point and its Windows wrapper. `ci/mystic_auth/tooling.ps1` checks
 the PowerShell side; see [Local Validation](../cicd/local-validation.md#tooling-and-windows-powershell).
 
@@ -87,7 +87,6 @@ flowchart TD
         bugsinkseed["bugsink-seed\n runs once,\n exits"]
     end
     postgres --> alembic
-    valkey --> alembic
     alembic -->|"prod: waits for\n success,\n dev: no gate"| backend
     alembic --> worker
     postgres --> backend

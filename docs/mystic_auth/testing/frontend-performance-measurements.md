@@ -29,3 +29,7 @@ Per-interaction hotspots on the phone profile: the theme toggle spends about 300
 Optimisation done: the access dialog renders only the active tab's list (the hidden Policies and Permissions lists used to be built on every open), cutting the dialog open from about 496 to 352 ms. Tried and reverted: zeroing colour transitions for two frames around the theme flip made the toggle worse (about 1.4 s), most likely from extra full-page style recalculations.
 
 Desktop profile: INP 72 to 80 ms over five runs, well inside the good threshold. The phone figures matter for the pages phones use (login, signup, dashboard, account settings) and much less for the Users page and its dialogs. Real-phone use through the ngrok local-prod stack felt fine, so the phone-emulation numbers are accepted unless a real-device measurement says otherwise.
+
+## Repeat on 2026-11-29
+
+Same method on a newer build: phone INP median 232 ms (desktop 64 ms), and phone LCP about 2.6 s on login and 2.8 s on the dashboard and audit log. The slowest steps were the theme toggle (mostly repaint) and the language menu (mostly waiting for a busy main thread). Both targets are still narrowly missed.

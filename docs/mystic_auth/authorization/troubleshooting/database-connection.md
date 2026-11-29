@@ -18,8 +18,10 @@ tasklist /FI "PID eq <pid-from-above>"
 
 **Do not stop host services automatically**: this needs an explicit decision from whoever owns that machine (stop the conflicting service, or change `POSTGRES_HOST_PORT` in the dev env file). The safe workaround used throughout this project's own test suite: run everything **inside** the Docker network instead of from the host:
 
+First build the test image, as described in [Running pytest in the backend container](../../docker/dev-workflow.md#running-pytest-in-the-backend-container), then:
+
 ```bash
-scripts/mystic_auth/docker/dev/backend-exec.sh python -m pytest tests/
+scripts/mystic_auth/docker/dev/backend-exec.sh sh -c 'export DATABASE_URL=$(sed -n s/^DATABASE_URL=//p env/mystic_auth/.env.dev); python -m pytest tests/backend/'
 ```
 
 (`--user root` is needed on native Linux specifically, or pytest-cov's coverage output crashes with a permission error; on Windows with Git Bash, this command needs a separate small workaround too: see [Docker Overview: running a one-off command inside a container](../../docker/dev-workflow.md#running-a-one-off-command-inside-a-container) for both.)
@@ -30,14 +32,16 @@ scripts/mystic_auth/docker/dev/backend-exec.sh python -m pytest tests/
 
 ### Migrations won't apply / "relation already exists"
 
+> **The reset below deletes all data.** If the error is `Can't locate revision identified by '...'` and you want to keep the data, do not reset: follow [Migration Baseline](../../database/migration-baseline.md).
+
 Verify you're pointed at the container you think you are, and that `DATABASE_URL` resolves to the right host (`postgres` inside the Docker network, `localhost` from the host: see any `tests/backend/conftest.py`'s environment-derivation logic for the exact substitution rule). To start completely fresh:
 
 ```bash
-docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev exec postgres psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
 docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev run --rm alembic
 ```
 
-This reproduces the full migration chain from empty state and re-seeds the three baseline policies: verified as part of this project's own Docker/Test Environment Verification pass.
+This runs every migration from an empty state and re-seeds the starting policies: verified as part of this project's own Docker/Test Environment Verification pass.
 
 ---
 

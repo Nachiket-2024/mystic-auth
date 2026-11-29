@@ -25,6 +25,9 @@ export const completePasskeyAuthenticationApi = (credential: unknown) =>
     api.post("/auth/passkeys/authentication/verify", credential);
 export const confirmWithPasswordApi = (password: string) =>
     api.post("/auth/passkeys/step-up/password", { password });
+/** Holds a typed first password server-side while the browser goes to Google. */
+export const startGoogleStepUpWithPasswordApi = (password: string) =>
+    api.post<{ authorization_url: string }>("/auth/passkeys/step-up/google", { password });
 export const confirmWithPasskeyApi = (credential: unknown) =>
     api.post("/auth/passkeys/step-up/passkey", credential);
 

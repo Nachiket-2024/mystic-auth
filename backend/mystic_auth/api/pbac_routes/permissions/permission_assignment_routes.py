@@ -155,7 +155,8 @@ async def list_user_permissions(
     db: AsyncSession = Depends(database.get_session),
 ):
     """Every direct grant held by this user (active or not)."""
-    await get_or_404(user_crud.get_by_email(user_email, db), "User not found", code="USER_NOT_FOUND")
+    user = await get_or_404(user_crud.get_by_email(user_email, db), "User not found", code="USER_NOT_FOUND")
+    user_email = user.email
 
     grants = await user_permission_repository.get_permissions_for_user(user_email, db)
     return UserPermissionsRead(user_email=user_email, permissions=[UserPermissionRead.model_validate(g) for g in grants])

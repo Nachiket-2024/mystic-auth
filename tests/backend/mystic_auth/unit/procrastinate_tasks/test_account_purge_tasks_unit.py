@@ -36,7 +36,7 @@ def test_purge_task_is_registered_with_a_daily_cron_schedule():
 
 @pytest.mark.asyncio
 async def test_purge_task_purges_every_account_returned_by_get_deleted_before(mocker):
-    fake_session = MagicMock()
+    fake_session = MagicMock(commit=AsyncMock())
     fake_session_cm = MagicMock()
     fake_session_cm.__aenter__ = AsyncMock(return_value=fake_session)
     fake_session_cm.__aexit__ = AsyncMock(return_value=False)
@@ -59,7 +59,7 @@ async def test_purge_task_purges_every_account_returned_by_get_deleted_before(mo
 
 @pytest.mark.asyncio
 async def test_purge_task_returns_zero_when_nothing_is_past_the_grace_period(mocker):
-    fake_session = MagicMock()
+    fake_session = MagicMock(commit=AsyncMock())
     fake_session_cm = MagicMock()
     fake_session_cm.__aenter__ = AsyncMock(return_value=fake_session)
     fake_session_cm.__aexit__ = AsyncMock(return_value=False)
@@ -80,7 +80,7 @@ async def test_purge_task_skips_an_account_whose_revocation_cant_be_confirmed_bu
     # rather than purging while a revoke is unconfirmed, but that must only
     # skip the one affected account, not abort the whole day's batch and
     # silently leave every other expired account un-purged too.
-    fake_session = MagicMock()
+    fake_session = MagicMock(commit=AsyncMock())
     fake_session_cm = MagicMock()
     fake_session_cm.__aenter__ = AsyncMock(return_value=fake_session)
     fake_session_cm.__aexit__ = AsyncMock(return_value=False)
@@ -114,7 +114,7 @@ async def test_purge_task_skips_an_account_reactivated_after_the_batch_was_read_
     batch's get_deleted_before read and its turn in the loop. That must be
     treated as a skip (same shape as the Valkey-outage skip above), not an
     unhandled error that aborts the whole day's batch."""
-    fake_session = MagicMock()
+    fake_session = MagicMock(commit=AsyncMock())
     fake_session_cm = MagicMock()
     fake_session_cm.__aenter__ = AsyncMock(return_value=fake_session)
     fake_session_cm.__aexit__ = AsyncMock(return_value=False)

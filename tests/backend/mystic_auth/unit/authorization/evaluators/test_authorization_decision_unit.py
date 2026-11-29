@@ -122,7 +122,7 @@ async def test_require_raises_a_generic_error_never_leaking_policy_details(mocke
         new_callable=AsyncMock,
         return_value=[_policy(["users:read_own"], name="self_service")],
     )
-    # _get_effective_policies also fetches direct grants; stub "the user holds none"
+    # get_effective_policies also fetches direct grants; stub "the user holds none"
     # since this test only cares about the policy-driven denial.
     mocker.patch(
         f"{MODULE}.user_permission_repository.get_active_permissions_for_user",

@@ -1,10 +1,10 @@
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS rclone-builder
 
-ARG RCLONE_VERSION=1.75.1
-ARG RCLONE_SOURCE_SHA256=fcc9351ab3976c73b4824cf7919f98f911f2442a606e2910fc2bd562111da220
-ARG GRPC_VERSION=v1.85.0-dev.0.20260825072537-93e31b48545e
-ARG X_NET_VERSION=v0.62.0
-ARG GO_CHI_VERSION=v5.4.0
+ARG RCLONE_VERSION=1.76.0
+ARG RCLONE_SOURCE_SHA256=8cb7e5d576fe9a3aef8b1a0785e2ffc6c1953f8ed109f42000b0b86718f6628b
+ARG GRPC_VERSION=v1.85.0
+ARG X_NET_VERSION=v0.63.0
+ARG GO_CHI_VERSION=v5.5.0
 
 RUN apk add --no-cache ca-certificates curl tar \
     && mkdir -p /src /out \
@@ -24,9 +24,9 @@ RUN go mod edit -require="google.golang.org/grpc@${GRPC_VERSION}" \
     && GOFLAGS="-tags=noselfupdate" /go/bin/go-licenses save . --save_path=/out/rclone-licenses \
     && CGO_ENABLED=0 go build -tags=noselfupdate -trimpath -ldflags="-s -w" -o /out/rclone .
 
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:be019c1c74fe69204a42c4e10bc4d886a49bf5403ffa74374ef7baa408fc9a26
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:5172a213d2bba8b1c9ca11957db65562b52b0f9844583a0347318ea5fd8e3aa5
 
-ARG POSTGRES_CLIENT_VERSION=18.6-r5
+ARG POSTGRES_CLIENT_VERSION=19.0-r0
 
 # The scheduled backup service needs both the B2 client and
 # curl for the Sentry-compatible Bugsink failure notification. Keep the
@@ -38,9 +38,9 @@ ARG POSTGRES_CLIENT_VERSION=18.6-r5
 # ownership is normalized.
 RUN apk update \
     && apk upgrade --no-cache \
-    && apk add --upgrade --no-cache bash ca-certificates curl libbrotlicommon1 libbrotlidec1 libbrotlienc1 openssl shadow util-linux setpriv "postgresql-18-client=${POSTGRES_CLIENT_VERSION}" \
-    && groupadd --system --gid 10001 mysticbackup \
-    && useradd --system --uid 10001 --gid mysticbackup --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin mysticbackup \
+    && apk add --upgrade --no-cache bash ca-certificates curl libbrotlicommon1 libbrotlidec1 libbrotlienc1 openssl shadow util-linux setpriv "postgresql-19-client=${POSTGRES_CLIENT_VERSION}" \
+    && groupadd --system -K SYS_GID_MAX=10001 --gid 10001 mysticbackup \
+    && useradd --system -K SYS_UID_MAX=10001 --uid 10001 --gid mysticbackup --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin mysticbackup \
     && mkdir -p /usr/share/licenses/mystic-auth/db-backup/wolfi \
     && awk -F: 'function flush(){if(!pkg)return;if(ver==""||lic=="")bad=1;print pkg "\t" ver "\t" lic;pkg=ver=lic=""} /^P:/{if(pkg)flush();pkg=substr($0,3)} /^V:/{ver=substr($0,3)} /^L:/{lic=substr($0,3)} /^$/{flush()} END{if(pkg)flush();if(bad)exit 1}' /lib/apk/db/installed > /tmp/wolfi-packages.tsv \
     && sort -k1,1 /tmp/wolfi-packages.tsv > /usr/share/licenses/mystic-auth/db-backup/wolfi/packages.tsv \

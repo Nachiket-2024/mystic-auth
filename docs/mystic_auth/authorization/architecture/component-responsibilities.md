@@ -34,6 +34,23 @@
 
 ---
 
+### Privilege Hierarchy Guard
+`authorization/privilege_hierarchy.py`. A second check, after the route's own permission, for changing another account (field update, role label, deactivate, purge, reactivate, passkey removal). The caller must either **cover** the target's access or hold `users:manage_privileged`.
+
+Covering means the caller holds every action the target holds, from policies and direct grants, on the same resource type and with a scope at least as wide. It is the privilege-escalation guard's comparison (`assert_authorized_to_grant`): you may act on access only if you could have granted it. Anything it cannot prove, such as a condition the caller's request does not currently meet, counts as not covered. A `system_superuser` holder covers everyone; nobody else covers a `system_superuser` holder. The role label plays no part.
+
+- `caller_covers_target(caller_email, target_email, db, context, cache) -> bool`: the comparison. An account always covers itself.
+- `guard_privileged_target(current_user, target_email, request, db) -> None`: if the target is not covered, requires `users:manage_privileged` (`403` otherwise). Called by `update_any_user`/`update_user_role` (`user_management_update_routes.py`), `delete_any_user`/`purge_user`/`reactivate_user` (`user_lifecycle_routes.py`), and `get_manageable_target` (`passkey_operator_service.py`).
+- The bulk role route (`bulk_role_routes.py`) uses `caller_covers_target()` with the non-raising `authorize()`, so a refused target reports `INSUFFICIENT_PERMISSIONS` on that item only.
+
+An ordinary account that holds only what a user manager also holds (for example `self_service`) is covered. One with an extra permission, including an app's own from `DEFAULT_APP_POLICIES`, is not, until the manager is given it too or `users:manage_privileged`.
+
+The system account has its own unconditional guard at each call site, applied first.
+
+The routes that take access **away** (revoking a policy or direct permission, single or bulk, and deactivating, narrowing, rolling back or deleting a policy) do not call this guard. The grant guard already requires the caller to hold what they remove, at least as widely. So nobody can strip what makes an account uncovered and then act on it.
+
+---
+
 ### Policy Evaluation Engine
 `authorization/evaluators/policy_evaluator.py`'s `PolicyEvaluationEngine`. Pure and DB-free: given a user's already-fetched policies plus `(action, resource_type, resource, context)`, it:
 

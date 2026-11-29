@@ -34,6 +34,43 @@ def _user_permissions_key(user_email: str) -> str:
     return f"{_USER_PERMISSIONS_KEY_PREFIX}{email_key_id(user_email)}"
 
 
+# Every invalidation bumps a generation counter. An entry carries the stamp read
+# before its database query, so a read that was in flight during a change can
+# still write its old result, but that entry is never served.
+_ALL_USERS_GENERATION_KEY = "authz:generation:all"
+# Must outlast any entry (see the TTL below) and any in-flight read.
+_GENERATION_TTL_SECONDS = 3600
+
+
+def _user_generation_key(user_email: str) -> str:
+    return f"authz:generation:user:{email_key_id(user_email)}"
+
+
+def _stamp(all_users: str | None, user: str | None) -> str:
+    return f"{all_users or 0}:{user or 0}"
+
+
+async def _bump_generations(keys: list[str]) -> None:
+    try:
+        async with valkey_client.pipeline(transaction=False) as pipe:
+            for key in keys:
+                pipe.incr(key)
+                pipe.expire(key, _GENERATION_TTL_SECONDS)
+            await pipe.execute()
+    except Exception:
+        logger.warning("Authorization cache generation bump failed:\n%s", traceback.format_exc())
+
+
+async def _read_entry(key: str, user_email: str) -> list[dict] | None:
+    raw, all_users, user = await valkey_client.mget(
+        [key, _ALL_USERS_GENERATION_KEY, _user_generation_key(user_email)]
+    )
+    if raw is None:
+        return None
+    entry = json.loads(raw)
+    return entry["items"] if entry["stamp"] == _stamp(all_users, user) else None
+
+
 # TTL bounds how long a cached policy list can outlive a missed
 # invalidation. Backstop only, not the primary invalidation mechanism
 # (that's the explicit invalidate_* calls below).
@@ -129,31 +166,35 @@ class AuthorizationCacheService:
     """
 
     @staticmethod
+    async def read_stamp(user_email: str) -> str | None:
+        """Call before the database query whose result will be cached. None
+        means Valkey is unavailable, so the result is not cached."""
+        try:
+            return _stamp(*await valkey_client.mget([_ALL_USERS_GENERATION_KEY, _user_generation_key(user_email)]))
+        except Exception:
+            logger.warning("Authorization cache stamp read failed:\n%s", traceback.format_exc())
+            return None
+
+    @staticmethod
     async def get_user_policies(user_email: str) -> list[Policy] | None:
         """Returns None on a cache miss or any cache failure: both are
         treated identically by the caller (fall through to the database)."""
         try:
-            raw = await valkey_client.get(_user_policies_key(user_email))
+            items = await _read_entry(_user_policies_key(user_email), user_email)
+            return None if items is None else [_deserialize_policy(item) for item in items]
         except Exception:
             logger.warning("Authorization cache read failed (user_policies):\n%s", traceback.format_exc())
             return None
 
-        if raw is None:
-            return None
-
-        try:
-            return [_deserialize_policy(item) for item in json.loads(raw)]
-        except Exception:
-            logger.warning("Authorization cache payload corrupt (user_policies):\n%s", traceback.format_exc())
-            return None
-
     @staticmethod
-    async def set_user_policies(user_email: str, policies: list[Policy]) -> None:
+    async def set_user_policies(user_email: str, policies: list[Policy], stamp: str | None) -> None:
         """Best-effort populate: a write failure here must never surface
         to the caller (the database query it's caching already
         succeeded; this is purely a subsequent-request optimization)."""
         try:
-            payload = json.dumps([_serialize_policy(policy) for policy in policies])
+            if stamp is None:
+                return
+            payload = json.dumps({"stamp": stamp, "items": [_serialize_policy(policy) for policy in policies]})
             await valkey_client.set(_user_policies_key(user_email), payload, ex=_USER_POLICIES_TTL_SECONDS)
         except Exception:
             logger.warning("Authorization cache write failed (user_policies):\n%s", traceback.format_exc())
@@ -165,6 +206,7 @@ class AuthorizationCacheService:
         precise invalidation, since exactly one user's effective policy
         set changed.
         """
+        await _bump_generations([_user_generation_key(user_email)])
         try:
             await valkey_client.delete(_user_policies_key(user_email))
         except Exception:
@@ -178,6 +220,7 @@ class AuthorizationCacheService:
         for a policy edit with no cheap reverse index to its holders)."""
         if not user_emails:
             return
+        await _bump_generations([_user_generation_key(email) for email in user_emails])
         try:
             await valkey_client.delete(*(_user_policies_key(email) for email in user_emails))
         except Exception:
@@ -194,6 +237,7 @@ class AuthorizationCacheService:
         on infrequent writes is a deliberate trade-off. Uses SCAN (not
         KEYS) so it never blocks Valkey, batching deletes per SCAN batch.
         """
+        await _bump_generations([_ALL_USERS_GENERATION_KEY])
         try:
             batch: list[str] = []
             async for key in valkey_client.scan_iter(match=_USER_POLICIES_KEY_PATTERN):
@@ -213,25 +257,19 @@ class AuthorizationCacheService:
         """Same contract as get_user_policies: None on a miss or any
         failure, both treated identically by the caller."""
         try:
-            raw = await valkey_client.get(_user_permissions_key(user_email))
+            items = await _read_entry(_user_permissions_key(user_email), user_email)
+            return None if items is None else [_deserialize_user_permission(item) for item in items]
         except Exception:
             logger.warning("Authorization cache read failed (user_permissions):\n%s", traceback.format_exc())
             return None
 
-        if raw is None:
-            return None
-
-        try:
-            return [_deserialize_user_permission(item) for item in json.loads(raw)]
-        except Exception:
-            logger.warning("Authorization cache payload corrupt (user_permissions):\n%s", traceback.format_exc())
-            return None
-
     @staticmethod
-    async def set_user_permissions(user_email: str, grants: list[UserPermission]) -> None:
+    async def set_user_permissions(user_email: str, grants: list[UserPermission], stamp: str | None) -> None:
         """Best-effort populate, same contract as set_user_policies."""
         try:
-            payload = json.dumps([_serialize_user_permission(grant) for grant in grants])
+            if stamp is None:
+                return
+            payload = json.dumps({"stamp": stamp, "items": [_serialize_user_permission(grant) for grant in grants]})
             await valkey_client.set(_user_permissions_key(user_email), payload, ex=_USER_POLICIES_TTL_SECONDS)
         except Exception:
             logger.warning("Authorization cache write failed (user_permissions):\n%s", traceback.format_exc())
@@ -242,6 +280,7 @@ class AuthorizationCacheService:
         namespace-wide equivalent needed: a UserPermission row has no
         separate "definition" other users share, so single-user
         invalidation is always sufficient."""
+        await _bump_generations([_user_generation_key(user_email)])
         try:
             await valkey_client.delete(_user_permissions_key(user_email))
         except Exception:
@@ -254,6 +293,7 @@ class AuthorizationCacheService:
         trip per user."""
         if not user_emails:
             return
+        await _bump_generations([_user_generation_key(email) for email in user_emails])
         try:
             await valkey_client.delete(*(_user_permissions_key(email) for email in user_emails))
         except Exception:

@@ -167,7 +167,7 @@ const PasswordResetConfirmForm: React.FC<PasswordResetConfirmFormProps> = ({ tok
                     the strength meter filling in never shifts the fields below it. */}
                 <PasswordStrengthPanel
                     password={newPassword}
-                    label={t("passwordResetConfirm.strengthLabel", { strength: passwordStrength || "-" })}
+                    label={t("passwordResetConfirm.strengthLabel", { strength: passwordStrength ? t(`passwordRules.strength${passwordStrength}`) : "-" })}
                     rules={rules}
                     pristine={!newPassword}
                     className="mt-2"

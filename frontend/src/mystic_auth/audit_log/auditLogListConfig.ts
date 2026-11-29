@@ -86,9 +86,8 @@ export interface TimeRangeApiParams {
 
 /**
  * Resolves the picked range into backend query params. `nowMs` is captured once per component
- * mount (see useTimeRangeParams below) rather than read fresh on every call: a preset's `to`
- * pinned to "the instant this render happened" would change the query's cache key (and refetch)
- * on every re-render, since a fresh Date.now() never string-matches the previous one.
+ * mount (see useTimeRangeParams below), so `from` (and the query's cache key) stays the same
+ * across re-renders.
  */
 export function timeRangeToApiParams(state: TimeRangeState, nowMs: number): TimeRangeApiParams {
     if (state.range === "custom" && state.customFrom && state.customTo) {
@@ -101,9 +100,9 @@ export function timeRangeToApiParams(state: TimeRangeState, nowMs: number): Time
     // hand-built state) has no day count of its own - falls back to the default preset rather
     // than Number("custom") (NaN) propagating into an invalid Date below.
     const days = Number(state.range === "custom" ? DEFAULT_TIME_RANGE : state.range);
-    const to = new Date(nowMs);
     const from = new Date(nowMs - (days - 1) * 86400000);
-    return { from: startOfDayIso(from), to: to.toISOString(), days };
+    // No `to`: an end time fixed when the page opened would hide every later event.
+    return { from: startOfDayIso(from), to: undefined, days };
 }
 
 /** "Last 14 days" / "2026-01-01 - 2026-01-07" - shared by TimeRangeControl's own trigger label

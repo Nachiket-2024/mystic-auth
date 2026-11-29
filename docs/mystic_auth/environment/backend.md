@@ -39,7 +39,7 @@ table or `core/settings.py`; see [Building On This Template](../template-usage/c
 | `GOOGLE_CLIENT_SECRET` | string secret | yes, can be placeholder until OAuth is used | Google OAuth2 token exchange secret. |
 | `GOOGLE_REDIRECT_URI` | string URL | yes | Must exactly match the callback URL registered in Google Cloud. |
 | `VALKEY_URL` | Valkey URL | yes | Valkey client connection for rate limits, lockout, cached token versions, OAuth state, policy cache, and Pub/Sub. Durable token versions and refresh-token single-use claims are stored in Postgres. |
-| `CACHE_DEFAULT_TTL` | integer seconds | yes | Default Valkey cache TTL used by the authorization cache. |
+| `CACHE_DEFAULT_TTL` | integer seconds | yes | Required by `Settings`, but no code reads it today. The authorization cache uses its own fixed 60 second TTL. |
 | `FROM_EMAIL` | email string | yes | SMTP username and email `From` address. |
 | `GMAIL_APP_PASSWORD` | string secret | yes, can be placeholder if email disabled | SMTP password for the Gmail sender account. |
 | `SUPPORT_EMAIL` | email string | yes, can be empty | Email `Reply-To`, legal page contact, and optional sidebar support link. Empty falls back to `FROM_EMAIL` for email sending. |
@@ -47,8 +47,7 @@ table or `core/settings.py`; see [Building On This Template](../template-usage/c
 | `SMTP_PORT` | integer | yes | SMTP server port. Gmail STARTTLS uses `587`. |
 | `EMAIL_ENABLED` | boolean | no, defaults true | `false` uses `NullEmailSender`, logging email instead of opening SMTP. Tests force this false. |
 | `APP_NAME` | string | yes | Product name in API root response, email templates, and frontend build arg alias. |
-| `EMAIL_LOGO_PATH` | file path | no, default empty | Optional PNG, JPEG or GIF (max 256 KB) shown at the top of verification and password-reset emails instead of the badge generated from `BRAND_COLOR`. The path is inside the backend and worker containers, so mount the file read-only into both. Unusable files fall back to the generated badge with a warning. See [Where the brand shows up](../appearance/overview.md#where-the-brand-shows-up). |
-| `BRAND_COLOR` | `#rrggbb` | no, default `#b5533c` | Same value the frontend reads as `VITE_BRAND_COLOR`. The backend uses it for the accent color and the generated badge in verification and password-reset emails, so one env value re-skins both. The emails never use `VITE_APP_LOGO_URL`, `VITE_APP_FAVICON_URL`, a user's own color pick, or `theme.ts`; see [Where the brand shows up](../appearance/overview.md#where-the-brand-shows-up). Anything other than a 6-digit hex fails at startup. |
+| `BRAND_COLOR` | `#rrggbb` | no, default `#b5533c` | Same value the frontend reads as `VITE_BRAND_COLOR`. The backend uses it for the accent color and the generated badge in verification and password-reset emails, so one env value re-skins both. The email color never comes from a user's own pick or `theme.ts`; see [Where the brand shows up](../appearance/overview.md#where-the-brand-shows-up). Anything other than a 6-digit hex fails at startup. |
 | `LOGIN_LOCKOUT_TIME` | integer seconds | yes | Default lockout duration for email-scoped one-time protected actions such as password reset, verification, and account deletion confirmation. |
 | `MAX_FAILED_LOGIN_ATTEMPTS` | integer | yes | Default failed-attempt threshold for those email-scoped protected actions. Login itself uses the account/source-IP pair settings below. |
 | `LOGIN_LOCKOUT_TIME_PER_IP` | integer seconds | yes | Lockout duration for one normalized account/source-IP pair after repeated failed logins. The legacy variable name is retained for existing env files. |

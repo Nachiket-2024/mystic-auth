@@ -105,6 +105,15 @@
                 "passkeys": "पासकी"
             },
             "eventLabels": {
+                "passkey_login_success": "पासकी से साइन इन किया",
+                "passkey_login_failure": "पासकी साइन-इन विफल",
+                "passkey_step_up_success": "पहचान की पुष्टि हुई (स्टेप-अप)",
+                "passkey_step_up_failure": "पहचान की पुष्टि विफल (स्टेप-अप)",
+                "oauth2_state_mismatch": "OAuth2 साइन-इन अस्वीकृत (स्टेट मेल नहीं खाया)",
+                "refresh_token_context_changed": "नए डिवाइस या नेटवर्क से सत्र रीफ़्रेश हुआ",
+                "session_event_connection_limit_exceeded": "बहुत अधिक लाइव सत्र कनेक्शन",
+                "account_deleted_self": "खाताधारक ने खाता हटाया",
+                "user_fields_updated": "उपयोगकर्ता विवरण अपडेट हुए",
                 "login": "साइन इन किया",
                 "oauth2_login_success": "साइन इन किया (OAuth2)",
                 "refresh_token_reuse_detected": "रिफ्रेश टोकन पुनः उपयोग पाया गया",
@@ -136,6 +145,30 @@
                 "passkey_renamed": "पासकी का नाम बदला गया",
                 "passkey_removed": "पासकी हटाई गई"
             }
+        },
+        "attemptedActions": {
+            "change_password": "पासवर्ड बदलना",
+            "delete_account": "खाता हटाना",
+            "confirm_identity": "पहचान की पुष्टि करना"
+        },
+        "metadataLabels": {
+            "attempted_action": "करने की कोशिश",
+            "action": "क्रिया",
+            "assigned_by": "किसने असाइन किया",
+            "changed_by": "किसने बदला",
+            "deleted_by": "किसने हटाया",
+            "granted_by": "किसने दिया",
+            "new_role": "नई भूमिका",
+            "old_role": "पुरानी भूमिका",
+            "policy_name": "नीति",
+            "purged_by": "किसने स्थायी रूप से हटाया",
+            "reactivated_by": "किसने पुनः सक्रिय किया",
+            "reason": "कारण",
+            "resource_type": "संसाधन प्रकार",
+            "retained_actions": "रखी गई क्रियाएँ",
+            "revoked_by": "किसने हटाया",
+            "sessions_revoked": "रद्द किए गए सत्र",
+            "sessions_revoked_confirmed": "सत्र रद्द होने की पुष्टि"
         },
         "columns": {
             "when": "कब",

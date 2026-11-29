@@ -37,17 +37,19 @@ Every real (non-hypothetical) authorization decision in the app goes through thi
 
 ---
 
-## `users.role` is display-only, and is guarded as if it weren't
+## `users.role` is only a label
 
 `users.role` (`user`, `admin`, `system`) never enters an authorization decision: nothing in the pipeline above reads it, so setting it to `"admin"` grants nothing by itself (see [Unconditioned Policy Quickstart](../unconditioned-policy-quickstart.md) for modeling role-shaped access with an actual policy instead). It exists purely so the UI can group/label accounts.
 
 Being cosmetic today doesn't make it safe to leave unguarded. `PATCH /users/{email}/role` and its bulk counterpart still reject a caller trying to change **their own** role, even holding `users:assign_role`, for the same reason `assert_authorized_to_grant` stops a caller from minting themselves a policy they don't already qualify for (see [Component Responsibilities](component-responsibilities.md)): the moment any downstream project adds a single `if user.role == "admin"` shortcut (a frontend nav guard, a support script, a future endpoint that hasn't gone through PBAC yet), an unguarded self-relabel becomes a real privilege escalation, and the guard belongs at the API boundary that field is set through, not left to depend on every future caller of `role` having recreated PBAC's own escalation checks by hand. Assigning `"system"` to *anyone* still requires the separate, stronger `users:assign_system_role` action regardless of this guard.
 
+The label also plays no part in protecting an account. Whether a caller may act on one depends only on the access it holds: see [Component Responsibilities: Privilege Hierarchy Guard](component-responsibilities.md#privilege-hierarchy-guard).
+
 ---
 
 ## Pages
 
-- [Component Responsibilities](component-responsibilities.md): Authentication, Authorization Context Builder, Authorization Service, Policy Evaluation Engine, Condition Evaluation Service, Authorization Decision, Audit Log.
+- [Component Responsibilities](component-responsibilities.md): Authentication, Authorization Context Builder, Authorization Service, Privilege Hierarchy Guard, Policy Evaluation Engine, Condition Evaluation Service, Authorization Decision, Audit Log.
 - [Integration Points and Real-Time Push](real-time-push.md): how routes and policy mutations hook into the pipeline, and how open browser tabs learn about a permission change live.
 - [Full Route List](full-route-list.md): every PBAC route and the permission it requires.
 - [Frontend Policy Management UI](frontend-ui.md): the permission-protected policy and permission screens.

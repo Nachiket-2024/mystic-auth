@@ -123,7 +123,7 @@ if not os.environ.get("CI"):
             if not _exists:
                 _conn.execute(f'CREATE DATABASE "{_TEST_DB_NAME}"')
 
-        # Migration a4c1e8f2b6d3 already creates Procrastinate's own queue
+        # The baseline migration already creates Procrastinate's own queue
         # tables/types, so `alembic upgrade head` alone brings a fresh
         # database up to date for both; a separate `procrastinate schema
         # --apply` would error ("type already exists"). Fast once already at
@@ -173,8 +173,7 @@ database.async_session = sessionmaker(bind=database.engine, class_=AsyncSession,
 # `database.async_session` (bound to APP_DATABASE_URL, the least-privilege
 # mystic_auth_app role real traffic uses). That role has no DELETE on
 # security_audit_log/authorization_audit_log (see
-# docs/mystic_auth/security/decisions-infra.md and Alembic migration
-# 9c3e7f1a4b8d), but a test's cleanup fixture must remove the rows it created.
+# docs/mystic_auth/security/decisions-infra.md), but a test's cleanup fixture must remove the rows it created.
 # DATABASE_URL (the DDL-capable migration role) is used here, as an operator
 # would, rather than loosening what the app can do.
 from backend.mystic_auth.core.settings import settings as _settings

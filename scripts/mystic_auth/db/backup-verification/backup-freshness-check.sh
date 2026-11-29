@@ -21,7 +21,7 @@ if [ -n "${2:-}" ]; then
 elif [ -n "${BACKUP_MAX_AGE_HOURS:-}" ]; then
   MAX_AGE_HOURS="$BACKUP_MAX_AGE_HOURS"
 else
-  BACKUP_INTERVAL_HOURS="${BACKUP_INTERVAL_HOURS:-12}"
+  BACKUP_INTERVAL_HOURS="${BACKUP_INTERVAL_HOURS:-24}" # same default as Compose
   MAX_AGE_HOURS="$((BACKUP_INTERVAL_HOURS * 2))"
 fi
 

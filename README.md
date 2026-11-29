@@ -4,13 +4,13 @@
 
 **📖 Documentation Site: [https://nachiket-2024.github.io/mystic-auth-docs/](https://nachiket-2024.github.io/mystic-auth-docs/)**
 
-![Python](https://img.shields.io/badge/python-3.14-blue?logo=python)
+![Python](https://img.shields.io/badge/python-3.15-blue?logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.165+-green?logo=fastapi)
 ![React](https://img.shields.io/badge/React-19+-blue?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6+-blue?logo=typescript)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-async-blue)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-blue?logo=postgresql)
-![Valkey](https://img.shields.io/badge/Valkey-9.2.0-blue)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-blue?logo=postgresql)
+![Valkey](https://img.shields.io/badge/Valkey-9.2.1-blue)
 ![Procrastinate](https://img.shields.io/badge/Procrastinate-async-orange)
 [![CI](https://github.com/Nachiket-2024/mystic-auth/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nachiket-2024/mystic-auth/actions/workflows/ci.yml)
 ![Bugsink](https://img.shields.io/badge/Error%20Monitoring-Bugsink-purple)
@@ -142,10 +142,10 @@ What a signed-in user without the required permission sees when opening a protec
 
 ## Stack
 
-- **Backend:** Python 3.14, FastAPI, SQLAlchemy async, Pydantic, and Alembic.
+- **Backend:** Python 3.15, FastAPI, SQLAlchemy async, Pydantic, and Alembic.
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui (Radix), Zustand, TanStack Query, and `react-i18next`.
 - **Authentication and authorization:** Argon2, JWT cookies, OAuth2 with PKCE, WebAuthn passkeys, and database-backed PBAC. See [Authentication](https://nachiket-2024.github.io/mystic-auth-docs/docs/mystic_auth/authentication/overview) and [PBAC Architecture](https://nachiket-2024.github.io/mystic-auth-docs/docs/mystic_auth/authorization/architecture).
-- **Data and jobs:** PostgreSQL 18, Valkey, and Procrastinate.
+- **Data and jobs:** PostgreSQL 19, Valkey, and Procrastinate.
 - **Error monitoring:** Self-hosted Bugsink with the Sentry SDK protocol.
 - **Deployment:** Docker Compose for development, local-prod through Cloudflare Quick or Named Tunnel, ngrok, or Tailscale Funnel, and production behind Caddy-managed TLS. See the [local-prod tunnel guide](docs/mystic_auth/deployment/local-prod/README.md) to compare setup steps and hostname behavior. Cloudflare Quick Tunnel is free and useful for temporary demos; its generated hostname can change between runs, which may require updating OAuth callback URLs. ngrok's assigned free domain can keep those URLs stable.
 - **Backups:** Encrypted PostgreSQL dumps can be uploaded to Backblaze B2 with rclone; freshness and restore checks are documented in [Database Backups](https://nachiket-2024.github.io/mystic-auth-docs/docs/mystic_auth/deployment/database-backups).
@@ -237,7 +237,7 @@ See [Using This Repository as a Template](https://nachiket-2024.github.io/mystic
 
 The sync script applies tracked files and does not migrate database volumes.
 If an upstream update changes the PostgreSQL major version, follow the
-[PostgreSQL 15 to 18 dump-and-restore guide](docs/mystic_auth/deployment/database-migrations.md#postgresql-15-to-18-data-volume-upgrade)
+[PostgreSQL major version dump-and-restore guide](docs/mystic_auth/deployment/database-migrations.md#postgresql-major-version-data-volume-upgrade)
 before starting the new database image against existing data.
 
 ---

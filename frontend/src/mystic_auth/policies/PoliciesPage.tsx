@@ -225,9 +225,20 @@ const PoliciesPage: React.FC = () => {
             policy,
             t,
             statusMutation,
-            onError: () => rollbackOptimisticActive(policy.name),
+            setShown: (isActive) => setOptimisticActive(policy, isActive),
+            clearShown: () => rollbackOptimisticActive(policy.name),
         });
     };
+
+    // viewingPolicy is a copy taken when the dialog opened. Show the newest
+    // fetched version instead: editing from a stale copy would undo a saved
+    // action change or rollback.
+    const currentViewingPolicy = viewingPolicy && [
+        ...(allPolicies ?? []), ...(serverPolicies ?? []),
+    ].reduce(
+        (newest, policy) => policy.id === newest.id && policy.updated_at >= newest.updated_at ? policy : newest,
+        viewingPolicy,
+    );
 
     const toggleOpen = (policyName: string) => {
         setOpenNames((prev) => {
@@ -290,7 +301,7 @@ const PoliciesPage: React.FC = () => {
         isDeletingPolicyHoldersError={isDeletingPolicyHoldersError}
         refetchDeletingPolicyHolders={refetchDeletingPolicyHolders}
         editingPolicy={editingPolicy}
-        viewingPolicy={viewingPolicy}
+        viewingPolicy={currentViewingPolicy}
         viewingPolicyTrigger={viewingPolicyTrigger}
         initialPolicyTab={initialPolicyTab}
         formOpen={formOpen}

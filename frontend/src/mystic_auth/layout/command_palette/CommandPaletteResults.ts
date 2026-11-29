@@ -61,6 +61,7 @@ export function useCommandPaletteResults(
     // via chromeLanguage - same reasoning as Sidebar's resolveLabel. Plain
     // (non-translation-key) strings pass through unchanged.
     const chromeLanguage = useLanguageStore((s) => s.chromeLanguage);
+    const languageRevision = useLanguageStore((s) => s.languageRevision);
     const tChrome = translations.getFixedT(chromeLanguage, "layout");
     const resolveLabel = (label: string): string =>
         translations.exists(label, { lng: chromeLanguage }) ? tChrome(label) : label;
@@ -180,11 +181,11 @@ export function useCommandPaletteResults(
     // filteredUsers below.
     const canViewPermissions = can(PERMISSIONS.PERMISSIONS_READ);
     const { data: permissionCatalog } = usePermissionCatalogQuery(canViewPermissions);
+    // languageRevision too: the language pack can arrive after chromeLanguage is already set.
     const permissionsPageLabel = useMemo(
         () => resolveLabel("layout:nav.permissions"),
-        // resolveLabel is derived entirely from chromeLanguage and the fixed translation registry.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [chromeLanguage]
+        [chromeLanguage, languageRevision]
     );
 
     const permissionMatches = useMemo(() => {
@@ -243,11 +244,11 @@ export function useCommandPaletteResults(
         { search: trimmedQuery, sortBy: "name", sortDir: "asc" },
         canSearchPolicies && trimmedQuery.length > 0
     );
+    // languageRevision too: the language pack can arrive after chromeLanguage is already set.
     const policiesPageLabel = useMemo(
         () => resolveLabel("layout:nav.policies"),
-        // resolveLabel is derived entirely from chromeLanguage and the fixed translation registry.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [chromeLanguage]
+        [chromeLanguage, languageRevision]
     );
 
     const filteredPolicies = useMemo(

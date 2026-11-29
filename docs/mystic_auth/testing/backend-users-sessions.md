@@ -68,7 +68,7 @@ prove that route permissions and transaction effects use it correctly.
   and `user`-to-`admin` role metadata changes through the role endpoint.
 - `integration/user/test_user_account_lifecycle_integration.py` verifies
   system-role assignment, permission-protected soft delete, self-delete protection, deleted
-  login denial, active-session revocation, password-change session effects,
+  login denial, active-session revocation,
   purge permissions and self/system guards, system-user purge, reactivation,
   and reactivation error cases.
 - `integration/user/test_user_management_lifecycle_valkey_outage_integration.py`

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
 
 import Badge from "../ui/badges/Badge";
 import Card from "../ui/cards/Card";
@@ -7,6 +8,10 @@ import SectionHeading from "../ui/navigation/SectionHeading";
 import FormAlert from "../ui/feedback/FormAlert";
 import PasswordInput from "../ui/inputs/PasswordInput";
 import PasswordStrengthPanel from "../auth/password_rules/PasswordStrengthPanel";
+import { listPasskeysApi, PASSKEYS_QUERY_KEY } from "../api/passkeys_api";
+import PasskeyStepUpDialog from "../passkeys/PasskeyStepUpDialog";
+import { needsStepUp } from "../passkeys/usePasskeyManagement";
+import { useStepUpReturnToast } from "../passkeys/useStepUpReturnToast";
 import { useUpdateMyAccountMutation } from "./useUpdateMyAccountMutation";
 import { checkPasswordRules, evaluatePasswordStrength, validatePassword } from "../auth/password_rules/passwordRules";
 import { toaster } from "../ui/toaster/toasterInstance";
@@ -40,6 +45,17 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ hasPassword, on
 
     const passwordMutation = useUpdateMyAccountMutation();
 
+    // Setting a first password on an old session answers PASSKEY_STEP_UP_REQUIRED:
+    // the same "confirm it's you" dialog as passkey changes opens instead of an error.
+    useStepUpReturnToast();
+    const [blockedPassword, setBlockedPassword] = useState<string | null>(null);
+    const passkeys = useQuery({
+        queryKey: PASSKEYS_QUERY_KEY,
+        queryFn: async () => (await listPasskeysApi()).data,
+        enabled: blockedPassword !== null,
+    });
+    const stepUpRequired = needsStepUp(passwordMutation.error?.cause);
+
     const rules = checkPasswordRules(newPassword);
     const strength = evaluatePasswordStrength(newPassword);
 
@@ -68,7 +84,14 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ hasPassword, on
         const payload: { password: string; current_password?: string } = { password: newPassword };
         if (hasPassword) payload.current_password = currentPassword;
 
+        savePassword(payload);
+    };
+
+    const savePassword = (payload: { password: string; current_password?: string }) => {
         passwordMutation.mutate(payload, {
+            onError: (error) => {
+                if (needsStepUp(error.cause)) setBlockedPassword(payload.password);
+            },
             onSuccess: (data) => {
                 // sessions_revoked === false: the password changed successfully,
                 // but Valkey was unreachable so other sessions weren't revoked.
@@ -112,8 +135,8 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ hasPassword, on
                                 ? t("changePassword.placeholderKeepCurrent")
                                 : t("changePassword.placeholderAddPassword")
                         }
-                        aria-invalid={!!passwordError || passwordMutation.isError}
-                        aria-describedby={passwordError ? "password-local-error" : passwordMutation.isError ? "password-mutation-error" : undefined}
+                        aria-invalid={!!passwordError || (passwordMutation.isError && !stepUpRequired)}
+                        aria-describedby={passwordError ? "password-local-error" : passwordMutation.isError && !stepUpRequired ? "password-mutation-error" : undefined}
                         size="lg"
                         maxLength={128}
                     />
@@ -126,7 +149,7 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ hasPassword, on
                     means it filling in never shifts the fields below. */}
                 <PasswordStrengthPanel
                     password={newPassword}
-                    label={t("changePassword.strengthLabel", { strength: strength || "-" })}
+                    label={t("changePassword.strengthLabel", { strength: strength ? t(`auth:passwordRules.strength${strength}`) : "-" })}
                     rules={rules}
                     pristine={!isDirty}
                     className="mt-1"
@@ -152,7 +175,7 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ hasPassword, on
                 )}
 
                 {passwordError && <FormAlert size="lg" status="error" id="password-local-error">{passwordError}</FormAlert>}
-                {passwordMutation.isError && <FormAlert size="lg" status="error" id="password-mutation-error">{passwordMutation.error.message}</FormAlert>}
+                {passwordMutation.isError && !stepUpRequired && <FormAlert size="lg" status="error" id="password-mutation-error">{passwordMutation.error.message}</FormAlert>}
 
                 <Button
                     type="submit"
@@ -163,6 +186,20 @@ const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ hasPassword, on
                     {hasPassword ? t("changePassword.updateButton") : t("changePassword.setButton")}
                 </Button>
             </form>
+            <PasskeyStepUpDialog
+                isOpen={blockedPassword !== null}
+                hasPassword={false}
+                hasPasskey={!!passkeys.data?.length}
+                firstPassword={blockedPassword ?? undefined}
+                onConfirmed={() => {
+                    if (blockedPassword !== null) savePassword({ password: blockedPassword });
+                    setBlockedPassword(null);
+                }}
+                onCancel={() => {
+                    setBlockedPassword(null);
+                    passwordMutation.reset();
+                }}
+            />
         </Card>
     );
 };

@@ -1,5 +1,5 @@
 # End-to-end tests for GET /rate-limits/ and DELETE /rate-limits/{key} (the
-# admin Rate Limit Dashboard) against the real app and Valkey. Permission
+# management Rate Limit Dashboard) against the real app and Valkey. Permission
 # setup mirrors authorization_test_accounts.create_user_with_custom_policy_actions,
 # but grants rate_limits:read/rate_limits:reset instead of a policies:*
 # action, and checks the two are enforced independently, same pattern as

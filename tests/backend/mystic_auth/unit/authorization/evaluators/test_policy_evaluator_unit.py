@@ -245,11 +245,11 @@ def test_context_attributes_condition_denies_when_no_context_is_supplied():
 def test_evaluation_never_references_role_two_role_free_policy_sets_differ_correctly():
     # There is no "role" concept in Policy or the evaluator's signature:
     # authorization is entirely a function of assigned policies.
-    admin_like_policies = [_policy(["users:list_all", "users:update_any"])]
+    management_policies = [_policy(["users:list_all", "users:update_any"])]
     plain_policies = [_policy(["users:read_own"])]
 
     assert PolicyEvaluationEngine.evaluate(
-        admin_like_policies, "users:list_all", "users", "whoever@example.com"
+        management_policies, "users:list_all", "users", "whoever@example.com"
     ) is True
     assert PolicyEvaluationEngine.evaluate(
         plain_policies, "users:list_all", "users", "whoever@example.com"

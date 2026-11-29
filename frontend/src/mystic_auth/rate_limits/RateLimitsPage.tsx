@@ -77,12 +77,15 @@ const RateLimitsPage: React.FC = () => {
 
     const [page, setPage] = usePageResetOn(`${endpoint}|${debouncedIdentifier}|${scope}|${kind}`);
 
-    const { data, error, isFetching, isLoading, isError } = useRateLimitsQuery(page, PAGE_SIZE, filters);
+    const { data, error, isFetching, isLoading, isError, isPlaceholderData } = useRateLimitsQuery(page, PAGE_SIZE, filters);
     const resetMutation = useResetRateLimitMutation();
     const summaryQuery = useRateLimitsSummaryQuery();
 
     const entries = data?.entries ?? [];
     const totalPages = totalPagesFor(data?.total ?? 0, PAGE_SIZE);
+    // Counters expire on their own, which can leave this page past the last one:
+    // an empty table with no pagination to get back.
+    if (data && !isPlaceholderData && page > totalPages) setPage(totalPages);
     const hasFilters = Boolean(endpoint || identifier || scope || kind !== "all");
 
     const handleConfirmReset = () => {

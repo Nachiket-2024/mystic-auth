@@ -101,5 +101,12 @@ class UserLifecycleCRUD:
         call shape (see purge_user_account's own deleted_at-regression
         check, which is where that distinction belongs).
         """
-        result = await db.execute(select(self.model).where(self.model.id == user_id).with_for_update())
+        # populate_existing: without it a row this session already loaded
+        # keeps its old attributes, hiding a reactivation committed since.
+        result = await db.execute(
+            select(self.model)
+            .where(self.model.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         return result.scalar_one_or_none()

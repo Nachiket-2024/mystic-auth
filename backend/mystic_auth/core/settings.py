@@ -24,14 +24,14 @@ class Settings(BaseSettings):
     WEBAUTHN_ORIGINS: str = ""                      # Comma-separated exact browser origins allowed to run passkey ceremonies. Empty = FRONTEND_BASE_URL
     WEBAUTHN_CHALLENGE_TTL_SECONDS: int = 300       # Lifetime of a one-time passkey challenge, in seconds (60-600)
 
-    DATABASE_URL: str                               # Async PostgreSQL URL. Used by Alembic (needs DDL rights) and Procrastinate's queue connector. The app itself prefers APP_DATABASE_URL when set
+    DATABASE_URL: str                               # Async PostgreSQL URL for Alembic (needs DDL rights). The app and the worker prefer APP_DATABASE_URL when set
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
     POSTGRES_DB: str
 
     APP_DATABASE_URL: str = ""                      # Optional least-privilege DB URL (CRUD only, no DDL) for the request-serving app and background jobs. Empty (default) falls back to DATABASE_URL
 
-    DB_POOL_SIZE: int                               # Per-process SQLAlchemy pool size. UVICORN_WORKERS * (DB_POOL_SIZE + DB_MAX_OVERFLOW) must stay under Postgres max_connections - see docs/mystic_auth/deployment/environment.md
+    DB_POOL_SIZE: int                               # Per-process SQLAlchemy pool size. UVICORN_WORKERS * (DB_POOL_SIZE + DB_MAX_OVERFLOW) must stay under Postgres max_connections - see docs/mystic_auth/deployment/scaling.md
     DB_MAX_OVERFLOW: int                            # Extra connections opened beyond DB_POOL_SIZE under burst load, closed again once idle
 
     SECRET_KEY: str
@@ -61,7 +61,6 @@ class Settings(BaseSettings):
 
     APP_NAME: str                                    # Product name shown in email branding and API responses
     BRAND_COLOR: str = "#b5533c"                    # #rrggbb brand color, the same value the frontend reads as VITE_BRAND_COLOR. Used for the button in verification and reset emails. Defaulted, so an env file without it still works
-    EMAIL_LOGO_PATH: str = ""                       # Optional path (inside the container) to a PNG, JPEG or GIF under 256 KB shown in emails instead of the badge generated from BRAND_COLOR. Defaulted: empty keeps the generated badge. Mount the file read-only into the backend and worker
 
     LOGIN_LOCKOUT_TIME: int                         # Default lockout duration for email-scoped protected actions, in seconds
     MAX_FAILED_LOGIN_ATTEMPTS: int                  # Default failed-attempt threshold for email-scoped protected actions
@@ -172,6 +171,10 @@ class Settings(BaseSettings):
                 "SECURITY_ALERT_WEBHOOK_URL is required in production so critical security "
                 "events have an outbound alert channel"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _validate_webauthn_settings(self) -> Settings:
         rp_id = self.webauthn_rp_id
         rp_parts = urlsplit(f"//{rp_id}")
         if not rp_parts.hostname or rp_parts.hostname != rp_id.lower() or rp_parts.path or rp_parts.port:
@@ -270,37 +273,19 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT.lower() != "development"
 
     @property
-    def procrastinate_database_url(self) -> str:
-        """DATABASE_URL rewritten from SQLAlchemy's `postgresql+asyncpg://`
-        prefix to the plain `postgresql://` DSN Procrastinate's
-        PsycopgConnector expects. Always the DDL-capable DATABASE_URL role,
-        never APP_DATABASE_URL: this property is also reused by
-        alembic/versions/a4c1e8f2b6d3_add_procrastinate_schema.py to create
-        Procrastinate's own tables/functions/triggers, which genuinely needs
-        schema rights. For the long-lived worker's own connector (which
-        needs no DDL at runtime), use procrastinate_worker_database_url
-        instead - see that property for why the two must stay distinct."""
-        return self.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://", 1)
-
-    @property
     def procrastinate_worker_database_url(self) -> str:
         """APP_DATABASE_URL (falling back to DATABASE_URL, same preference
-        order as database/connection.py's own engine) rewritten the same way
-        procrastinate_database_url is. Used only by the long-lived worker
-        connector in procrastinate_tasks/procrastinate_app.py, never by the
-        schema-creating migration (which needs procrastinate_database_url's
-        DDL-capable DATABASE_URL instead - the two must not be merged back
-        into one property, or a deployment with APP_DATABASE_URL configured
-        would have that migration fail for lacking DDL rights).
+        order as database/connection.py's own engine), rewritten from
+        SQLAlchemy's `postgresql+asyncpg://` prefix to the plain
+        `postgresql://` DSN Procrastinate's PsycopgConnector expects. Used by
+        the connector in procrastinate_tasks/procrastinate_app.py.
 
-        Prefers the least-privilege role deliberately: the worker only ever
-        needs CRUD on its own queue tables and whatever task bodies touch,
-        both already covered by mystic_auth_app's blanket GRANT (see
-        alembic/versions/b1e6a9f3c7d2_add_least_privilege_app_role.py) - it
-        never runs DDL at runtime, only Alembic does. A worker compromise
-        (a malicious/buggy job payload, a dependency RCE, a task
-        deserialization bug) is contained to the app's own schema instead of
-        inheriting the superuser DATABASE_URL role."""
+        Prefers the least-privilege role deliberately: the worker only needs
+        CRUD on its own queue tables and whatever task bodies touch, which
+        mystic_auth_app is granted (database/baseline_schema/app_role.py). It
+        never runs DDL; only Alembic does. A compromised worker (a bad job
+        payload, a dependency RCE, a task deserialization bug) is contained to
+        the app's own data instead of inheriting the DATABASE_URL role."""
         return (self.APP_DATABASE_URL or self.DATABASE_URL).replace("postgresql+asyncpg://", "postgresql://", 1)
 
 settings = Settings()

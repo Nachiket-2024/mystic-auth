@@ -1,4 +1,7 @@
 {
+    "loadingPage": "Loading page...",
+    "dismissNotification": "Dismiss notification",
+    "notifications": "Notifications",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -23,6 +26,7 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "failedToLoadData": "Failed to load data",
+    "tooManyRequests": "Too many requests. Wait a minute, then try again.",
     "notAuthorizedToView": "You don't have permission to view this.",
     "noDataAvailable": "No data available",
     "errorBoundary": {

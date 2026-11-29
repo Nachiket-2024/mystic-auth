@@ -21,7 +21,7 @@ function seed(permissions: string[], email = 'admin@example.com') {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Test Admin',
+    name: 'Test Manager',
     email,
     role: 'admin',
     permissions,
@@ -46,7 +46,7 @@ function renderPage() {
 const SAMPLE_USERS = [
   {
     id: 1,
-    name: 'Admin User',
+    name: 'Manager User',
     email: 'admin@example.com',
     role: 'admin',
     is_verified: true,
@@ -171,7 +171,7 @@ describe('UsersPage', () => {
 
     renderPage();
 
-    await screen.findByText('Admin User');
+    await screen.findByText('Manager User');
     const user = userEvent.setup();
     const adminRow = screen.getByText('admin@example.com').closest('tr');
     const regularRow = screen.getByText('user@example.com').closest('tr');
@@ -194,7 +194,7 @@ describe('UsersPage', () => {
 
     renderPage();
 
-    await screen.findByText('Admin User');
+    await screen.findByText('Manager User');
     const user = userEvent.setup();
     const adminRow = screen.getByText('admin@example.com').closest('tr');
     expect(adminRow).not.toBeNull();
@@ -211,7 +211,7 @@ describe('UsersPage', () => {
 
     renderPage();
 
-    await screen.findByText('Admin User');
+    await screen.findByText('Manager User');
     const user = userEvent.setup();
     const adminRow = screen.getByText('admin@example.com').closest('tr');
     expect(adminRow).not.toBeNull();

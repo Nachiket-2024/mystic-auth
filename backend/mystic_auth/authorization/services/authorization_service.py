@@ -98,7 +98,7 @@ class AuthorizationService:
         """Same inputs as authorize(), but returns the full
         AuthorizationDecision rather than a bool. Used by the inspection
         endpoint and by log_decision's audit trail."""
-        policies = await AuthorizationService._get_effective_policies(user_email, db)
+        policies = await AuthorizationService.get_effective_policies(user_email, db)
 
         return policy_evaluation_engine.evaluate_detailed(
             policies=policies,
@@ -137,7 +137,7 @@ class AuthorizationService:
         up to 50 checks would otherwise mean 50 sequential DB round trips
         for a single request.
         """
-        policies = await AuthorizationService._get_effective_policies(user_email, db)
+        policies = await AuthorizationService.get_effective_policies(user_email, db)
 
         decisions: list[AuthorizationDecision] = []
         audit_entries: list[dict] = []
@@ -185,7 +185,7 @@ class AuthorizationService:
         return decisions
 
     @staticmethod
-    async def _get_effective_policies(user_email: str, db: AsyncSession) -> list[Policy]:
+    async def get_effective_policies(user_email: str, db: AsyncSession) -> list[Policy]:
         """
         Everything the evaluation engine should treat as a grant for this
         user: their assigned, active Policy rows plus their direct

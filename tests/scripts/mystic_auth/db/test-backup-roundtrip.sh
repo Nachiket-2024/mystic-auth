@@ -65,4 +65,19 @@ echo "=== verify freshness monitoring against the generated artifacts ==="
 BACKUP_DATABASES="$POSTGRES_DB bugsink" \
   bash scripts/mystic_auth/db/backup-verification/backup-freshness-check.sh "$BACKUP_DIR_TEST" 1
 
+echo "=== a plain .sql restore reports SQL errors ==="
+# The statement only reads a table that does not exist, so nothing changes.
+echo "SELECT * FROM restore_test_no_such_table;" > "$BACKUP_DIR_TEST/broken.sql"
+if bash scripts/mystic_auth/db/database-restore/database-restore.sh \
+  "$BACKUP_DIR_TEST/broken.sql" "$COMPOSE_FILE" --yes > "$BACKUP_DIR_TEST/restore.log" 2>&1; then
+  echo "FAIL: restoring broken SQL reported success" >&2
+  exit 1
+fi
+if ! grep -q 'restore_test_no_such_table' "$BACKUP_DIR_TEST/restore.log"; then
+  cat "$BACKUP_DIR_TEST/restore.log" >&2
+  echo "FAIL: the restore failed before reaching the broken statement" >&2
+  exit 1
+fi
+echo "OK: broken SQL makes the restore fail"
+
 echo "All encrypted backup round-trip checks passed."

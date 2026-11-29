@@ -158,9 +158,9 @@ describe('setupAuthInterceptor', () => {
   });
 
   it('does NOT touch auth state on a 403 : the session is still valid, just missing a permission', async () => {
-    mock.onGet('/some/admin/resource').reply(403, { detail: 'Forbidden' });
+    mock.onGet('/some/protected/resource').reply(403, { detail: 'Forbidden' });
 
-    await expect(api.get('/some/admin/resource')).rejects.toMatchObject({ response: { status: 403 } });
+    await expect(api.get('/some/protected/resource')).rejects.toMatchObject({ response: { status: 403 } });
 
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(true);

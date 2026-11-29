@@ -49,6 +49,8 @@ const CommandPaletteResultsList: React.FC<CommandPaletteResultsListProps> = ({
                         )}
                         <button
                             type="button"
+                            // Keeps arrow-key selection visible in a scrolled list.
+                            ref={isActive ? (node) => node?.scrollIntoView?.({ block: "nearest" }) : undefined}
                             className={`flex items-center gap-3 w-full min-w-0 text-left px-4 py-2.5 cursor-pointer text-fg-default ${isActive ? "bg-brand-selected" : "bg-transparent"}`}
                             onMouseEnter={() => setActiveIndex(i)}
                             onClick={() => goTo(item.to)}

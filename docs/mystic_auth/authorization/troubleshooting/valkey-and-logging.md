@@ -47,6 +47,8 @@ flowchart TD
 
 A Valkey error is one specific case of "no entry present" above, not a separate path: it falls straight through to the same Postgres fetch, so a fully unreachable Valkey degrades performance (every check re-fetches from Postgres) rather than correctness or availability.
 
+Each entry also carries a generation stamp, read before the database query. Every invalidation raises the generation, so a request that was still reading when access changed cannot leave the old result in use.
+
 **Invalidation happens automatically:**
 - Policy `update`/`delete` flushes the *entire* `authz:user_policies:*`
   namespace. A policy definition change can affect every holder, and there is
@@ -82,7 +84,8 @@ from backend.mystic_auth.authorization.models.policy_model import Policy
 
 async def main():
     p = Policy(name='x', actions=['a'], resource_type='r', conditions=None, is_active=True)
-    await authorization_cache_service.set_user_policies('test@example.com', [p])
+    stamp = await authorization_cache_service.read_stamp('test@example.com')
+    await authorization_cache_service.set_user_policies('test@example.com', [p], stamp)
     print(await authorization_cache_service.get_user_policies('test@example.com'))
     await authorization_cache_service.invalidate_user_policies('test@example.com')
     print(await authorization_cache_service.get_user_policies('test@example.com'))

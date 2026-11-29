@@ -5,8 +5,8 @@
 
 This is a template repository, not a versioned library with a support matrix.
 There is one line of development, `main`, and security fixes land there. If you
-created your own repository from this template, pull fixes by merging from
-upstream. See [Staying in Sync with Upstream Template Updates](docs/mystic_auth/template-usage/syncing-upstream/README.md).
+created your own repository from this template, pull fixes with the
+upstream sync script. See [Staying in Sync with Upstream Template Updates](docs/mystic_auth/template-usage/syncing-upstream/README.md).
 
 ---
 

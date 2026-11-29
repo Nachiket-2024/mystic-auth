@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
+from ...emails.email_normalization import normalize_email
 from .policy_schema import POLICY_ACTION_MAX_LENGTH, POLICY_NAME_MAX_LENGTH, POLICY_RESOURCE_TYPE_MAX_LENGTH
 
 
@@ -22,7 +23,8 @@ _NoNul = AfterValidator(_reject_nul)
 PolicyName = Annotated[str, Field(min_length=1, max_length=POLICY_NAME_MAX_LENGTH), _NoNul]
 PolicyAction = Annotated[str, Field(min_length=1, max_length=POLICY_ACTION_MAX_LENGTH), _NoNul]
 ResourceType = Annotated[str, Field(min_length=1, max_length=POLICY_RESOURCE_TYPE_MAX_LENGTH), _NoNul]
-BulkUserEmail = Annotated[str, Field(min_length=1), _NoNul]
+# Normalized like every other email lookup, so casing never makes a user "not found".
+BulkUserEmail = Annotated[str, Field(min_length=1), _NoNul, AfterValidator(normalize_email)]
 
 # Bulk request items are capped at 200 per request: bulk assignment is an
 # operator action (not a synchronous hot-path check like

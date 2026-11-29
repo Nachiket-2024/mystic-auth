@@ -8,6 +8,7 @@ import {
     beginPasskeyAuthenticationApi,
     confirmWithPasskeyApi,
     confirmWithPasswordApi,
+    startGoogleStepUpWithPasswordApi,
 } from "../api/passkeys_api";
 import { extractApiErrorMessage } from "../api/apiError";
 import { Button } from "../ui/buttons/Button";
@@ -24,6 +25,8 @@ interface PasskeyStepUpDialogProps {
     hasPasskey: boolean;
     onConfirmed: () => void;
     onCancel: () => void;
+    /** A first password waiting to be saved. Google confirmation then saves it too. */
+    firstPassword?: string;
 }
 
 /**
@@ -40,6 +43,7 @@ const PasskeyStepUpDialog: React.FC<PasskeyStepUpDialogProps> = ({
     hasPasskey,
     onConfirmed,
     onCancel,
+    firstPassword,
 }) => {
     const { t } = useTranslation("account_settings");
     const [password, setPassword] = useState("");
@@ -62,12 +66,23 @@ const PasskeyStepUpDialog: React.FC<PasskeyStepUpDialogProps> = ({
         },
         onSuccess: done,
     });
-    const error = withPassword.error ?? withPasskey.error;
-    const busy = withPassword.isPending || withPasskey.isPending;
+    // Full-page redirect to Google, which comes back to the tab that asked. A first
+    // password goes to the server first, because the redirect clears this page.
+    const withGoogle = useMutation({
+        mutationFn: async () => {
+            window.location.href =
+                firstPassword === undefined
+                    ? `${settings.apiBaseUrl}/auth/passkeys/step-up/google`
+                    : (await startGoogleStepUpWithPasswordApi(firstPassword)).data.authorization_url;
+        },
+    });
+    const error = withPassword.error ?? withPasskey.error ?? withGoogle.error;
+    const busy = withPassword.isPending || withPasskey.isPending || withGoogle.isPending;
     const cancel = () => {
         reset();
         withPassword.reset();
         withPasskey.reset();
+        withGoogle.reset();
         onCancel();
     };
 
@@ -125,11 +140,9 @@ const PasskeyStepUpDialog: React.FC<PasskeyStepUpDialogProps> = ({
                         <Button
                             type="button"
                             variant="secondary"
+                            loading={withGoogle.isPending}
                             disabled={busy}
-                            onClick={() => {
-                                // Full-page redirect: Google re-authentication, then back to this tab.
-                                window.location.href = `${settings.apiBaseUrl}/auth/passkeys/step-up/google`;
-                            }}
+                            onClick={() => withGoogle.mutate()}
                         >
                             {t("passkeys.stepUp.google")}
                         </Button>

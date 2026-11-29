@@ -47,7 +47,7 @@ export const FilterSegment: React.FC<{
       options={options}
       ariaLabel={labels.all}
       onChange={(next) => onChange(next as "all" | "on" | "off")}
-      className="shrink-0"
+      className="max-w-full overflow-x-auto sm:shrink-0"
     />
   );
 };

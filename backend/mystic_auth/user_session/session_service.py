@@ -1,5 +1,5 @@
 import traceback
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +13,7 @@ from ..logging.logging_config import get_logger
 from ..user.user_crud_collector import user_crud
 from .session_events import publish_session_created, publish_session_revoked
 from .session_geolocation import resolve_city_country
-from .session_model import UserSession
+from .session_model import FRESH_LOGIN_WINDOW_SECONDS, UserSession
 from .session_repository import session_repository
 
 logger = get_logger(__name__)
@@ -21,6 +21,12 @@ logger = get_logger(__name__)
 
 def _to_datetime(exp: int | float | str) -> datetime:
     return datetime.fromtimestamp(float(exp), tz=UTC)
+
+
+def _unknown_login_time() -> datetime:
+    """For a row rebuilt after login: the real login time is unknown, so it is
+    dated too old to count as a fresh login for the passkey step-up."""
+    return datetime.now(UTC) - timedelta(seconds=FRESH_LOGIN_WINDOW_SECONDS + 1)
 
 
 class SessionService:
@@ -77,6 +83,10 @@ class SessionService:
             return
         try:
             rotated = await session_repository.rotate(db, old_jti, new_jti, _to_datetime(new_exp))
+            if rotated is None:
+                # An earlier write may have failed, leaving the row on an older
+                # jti. Reuse it: a second row for this chain must never exist.
+                rotated = await session_repository.rotate_by_chain_id(db, chain_id, new_jti, _to_datetime(new_exp))
 
             # No row matched the old jti: either this session predates the
             # Manage Sessions feature (it logged in before this table
@@ -92,7 +102,8 @@ class SessionService:
                     ip_address = get_client_ip(request) if request is not None else None
                     city, country = resolve_city_country(ip_address)
                     await session_repository.create(
-                        db, user.id, new_jti, chain_id, _to_datetime(new_exp), user_agent, ip_address, city, country
+                        db, user.id, new_jti, chain_id, _to_datetime(new_exp), user_agent, ip_address, city, country,
+                        created_at=_unknown_login_time(),
                     )
             elif rotated is not None:
                 # rotate() never touches ip_address/user_agent, so `rotated`
@@ -226,7 +237,8 @@ class SessionService:
                     ip_address = get_client_ip(request) if request is not None else None
                     city, country = resolve_city_country(ip_address)
                     await session_repository.create(
-                        db, user.id, new_jti, chain_id, _to_datetime(new_exp), user_agent, ip_address, city, country
+                        db, user.id, new_jti, chain_id, _to_datetime(new_exp), user_agent, ip_address, city, country,
+                        created_at=_unknown_login_time(),
                     )
         except Exception:
             logger.warning("Failed to rotate session by chain %s:\n%s", chain_id, traceback.format_exc())

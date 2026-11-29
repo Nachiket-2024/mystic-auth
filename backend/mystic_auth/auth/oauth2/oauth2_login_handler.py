@@ -104,9 +104,10 @@ class OAuth2LoginHandler:
             # consent) or a missing authorization code, before touching
             # state/Valkey at all, since neither exists meaningfully in this case.
             if error or not code:
-                if state and await self.oauth2_service.consume_step_up_context(state):
+                cancelled = await self.oauth2_service.consume_step_up_context(state) if state else None
+                if state and cancelled:
                     await self.oauth2_service.consume_state(state)
-                    return passkey_google_step_up_handler.return_to_passkeys("OAUTH_CANCELLED")
+                    return passkey_google_step_up_handler.return_to_settings("OAUTH_CANCELLED", cancelled.get("tab", "passkeys"))
                 # `error` comes straight from the query string: strip CR/LF so it
                 # cannot forge extra log lines.
                 safe_error = (error or "").replace("\r", "").replace("\n", "")

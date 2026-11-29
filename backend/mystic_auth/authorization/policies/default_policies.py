@@ -1,5 +1,5 @@
-# Names of the three seeded policies. Definitions live only in the Alembic
-# migration (must keep producing the same rows regardless of later constant
+# Names of the three protected seeded policies. Definitions live only in the
+# database migrations (must keep producing the same rows regardless of later constant
 # edits); these names are used to look up and assign them elsewhere.
 
 from ...logging.logging_config import get_logger

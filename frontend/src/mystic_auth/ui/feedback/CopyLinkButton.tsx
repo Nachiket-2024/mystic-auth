@@ -26,9 +26,14 @@ const CopyLinkButton: React.FC<CopyLinkButtonProps> = ({ buildParams, className 
     const handleClick = () => {
         const params = new URLSearchParams(buildParams());
         const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-        void navigator.clipboard.writeText(url);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
+        // The clipboard is missing on plain HTTP and can refuse; only a real copy shows the tick.
+        void navigator.clipboard?.writeText(url).then(
+            () => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+            },
+            () => {},
+        );
     };
 
     return (

@@ -15,6 +15,7 @@ import { formatMemberSince, formatTimeOnly } from "../ui/dates/dateFormatters";
 import { parseUserAgent } from "../active_sessions/parseUserAgent";
 import type { SupportedLanguage } from "../translations/translations";
 import type { CurrentUserProfile } from "../auth/current_user/current_user_types";
+import { isRateLimitedError } from "../api/apiError";
 import type { PreviousLogin } from "../active_sessions/usePreviousLoginQuery";
 
 /** Rest state is a ghost button: a neutral
@@ -61,6 +62,8 @@ interface DashboardIdentityCardProps {
     isError: boolean;
     /** undefined while loading, null when there's no login before this one. */
     previousLogin: PreviousLogin | null | undefined;
+    /** Set when the lookup failed, so the card can say so instead of showing "-". */
+    previousLoginError?: unknown;
     language: SupportedLanguage;
     onActiveSessionsClick: () => void;
 }
@@ -82,6 +85,7 @@ const DashboardIdentityCard: React.FC<DashboardIdentityCardProps> = ({
     isLoading,
     isError,
     previousLogin,
+    previousLoginError,
     language,
     onActiveSessionsClick,
 }) => {
@@ -105,7 +109,13 @@ const DashboardIdentityCard: React.FC<DashboardIdentityCardProps> = ({
     }
 
     let previousLoginValue: React.ReactNode = "-";
-    if (previousLogin === null) {
+    if (!previousLogin && previousLoginError) {
+        previousLoginValue = (
+            <span className="font-medium text-fg-muted">
+                {isRateLimitedError(previousLoginError) ? t("previousLoginRateLimited") : t("administration.loadError")}
+            </span>
+        );
+    } else if (previousLogin === null) {
         previousLoginValue = (
             <span className="font-medium text-fg-muted">
                 {t("noPreviousLogin")}

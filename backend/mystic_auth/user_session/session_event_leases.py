@@ -10,6 +10,7 @@ import time
 import traceback
 from uuid import uuid4
 
+from ..auth.security.client_ip import ip_bucket
 from ..core.settings import settings
 from ..logging.logging_config import get_logger
 from ..valkey.client import valkey_client
@@ -82,7 +83,7 @@ async def acquire_session_event_lease(email: str, client_ip: str) -> str | None:
             _ACQUIRE_LEASE_SCRIPT,
             2,
             _lease_key("account", email),
-            _lease_key("ip", client_ip),
+            _lease_key("ip", ip_bucket(client_ip)),
             now,
             expires,
             settings.SESSION_EVENT_MAX_CONNECTIONS_PER_ACCOUNT,
@@ -105,7 +106,7 @@ async def refresh_session_event_lease(email: str, client_ip: str, token: str) ->
             _REFRESH_LEASE_SCRIPT,
             2,
             _lease_key("account", email),
-            _lease_key("ip", client_ip),
+            _lease_key("ip", ip_bucket(client_ip)),
             token,
             int(time.time()) + _LEASE_SECONDS,
             _LEASE_TTL_SECONDS,
@@ -121,7 +122,7 @@ async def release_session_event_lease(email: str, client_ip: str, token: str) ->
             _RELEASE_LEASE_SCRIPT,
             2,
             _lease_key("account", email),
-            _lease_key("ip", client_ip),
+            _lease_key("ip", ip_bucket(client_ip)),
             token,
         )
     except Exception:

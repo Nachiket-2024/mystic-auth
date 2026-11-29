@@ -1,4 +1,7 @@
 {
+    "loadingPage": "पेज लोड हो रहा है...",
+    "dismissNotification": "सूचना बंद करें",
+    "notifications": "सूचनाएँ",
     "save": "सहेजें",
     "cancel": "रद्द करें",
     "delete": "हटाएं",
@@ -23,6 +26,7 @@
     "enabled": "सक्षम",
     "disabled": "अक्षम",
     "failedToLoadData": "डेटा लोड करने में विफल",
+    "tooManyRequests": "बहुत अधिक अनुरोध। एक मिनट रुकें, फिर दोबारा कोशिश करें।",
     "notAuthorizedToView": "इसे देखने की अनुमति आपके पास नहीं है।",
     "noDataAvailable": "कोई डेटा उपलब्ध नहीं",
     "errorBoundary": {

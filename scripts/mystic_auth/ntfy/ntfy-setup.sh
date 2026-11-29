@@ -80,7 +80,7 @@ ntfy_exec ntfy access "$PHONE_USER" "$TOPIC" read-only >/dev/null
 
 TOKEN="$(ntfy_exec ntfy token list "$APP_USER" 2>/dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -n1 || true)"
 if [ -z "$TOKEN" ]; then
-  TOKEN="$(ntfy_exec ntfy token add --label=mystic-auth-backend "$APP_USER" 2>&1 | grep -o 'tk_[A-Za-z0-9]*' | head -n1)"
+  TOKEN="$(ntfy_exec ntfy token add --label=mystic-auth-backend "$APP_USER" 2>&1 | grep -o 'tk_[A-Za-z0-9]*' | head -n1 || true)"
 fi
 [ -n "$TOKEN" ] || { echo "Could not create or read the app token." >&2; exit 1; }
 

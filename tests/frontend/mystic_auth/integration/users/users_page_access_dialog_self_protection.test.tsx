@@ -16,7 +16,7 @@ function seed() {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Test Admin',
+    name: 'Test Manager',
     email: 'admin@example.com',
     role: 'admin',
     permissions: ['users:list_all', 'policies:read', 'policies:assign', 'policies:revoke', 'permissions:read', 'permissions:revoke', 'support:read'],
@@ -43,7 +43,7 @@ describe('UsersPage access dialog self protection', () => {
     mock.reset();
     seed();
     mock.onGet('/users/').reply(200, [
-      { id: 1, name: 'Admin User', email: 'admin@example.com', role: 'admin', is_verified: true, is_active: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+      { id: 1, name: 'Manager User', email: 'admin@example.com', role: 'admin', is_verified: true, is_active: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
       { id: 2, name: 'Regular User', email: 'user@example.com', role: 'user', is_verified: true, is_active: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
     ]);
     mock.onGet('/authorization/policies').reply(200, [
@@ -61,7 +61,7 @@ describe('UsersPage access dialog self protection', () => {
     renderPage();
     const user = userEvent.setup();
 
-    await screen.findByText('Admin User');
+    await screen.findByText('Manager User');
     const accessButtons = screen.getAllByRole('button', { name: 'Policies' });
     await user.click(accessButtons[0]);
     await user.click(within(await screen.findByRole('dialog')).getByRole('tab', { name: /Policies/ }));

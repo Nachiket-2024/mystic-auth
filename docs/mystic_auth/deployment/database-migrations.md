@@ -22,6 +22,8 @@ flowchart LR
 ## Database migrations
 ---
 
+> **Database created before the single baseline migration?** `alembic upgrade head` fails with `Can't locate revision identified by '...'`. Follow [Moving an existing database to the baseline](../database/migration-baseline.md#moving-an-existing-database).
+
 The `alembic` service runs `alembic upgrade head` once and exits. In production-shaped Compose files, `backend` and `procrastinate_worker` wait for it with `condition: service_completed_successfully`, so request traffic does not start against an unmigrated schema.
 
 Before applying a migration in production:
@@ -48,22 +50,22 @@ python -m mystic_auth.scripts.invalidate_authorization_cache --all-policies
 
 An API-driven grant/revoke never needs this - it invalidates the cache itself already.
 
-### PostgreSQL 15 to 18 data-volume upgrade
+### PostgreSQL major version data-volume upgrade
 
-The Compose files now use PostgreSQL 18. PostgreSQL data directories are not
-portable across major versions: do not start the PostgreSQL 18 image against a
-volume initialized by PostgreSQL 15, and do not remove the old volume as part
-of the upgrade. This is a dump-and-restore migration, separate from Alembic.
+The Compose files now use PostgreSQL 19. PostgreSQL data directories are not
+portable across major versions: do not start the PostgreSQL 19 image against a
+volume initialized by an older major (such as 15 or 18), and do not remove the
+old volume as part of the upgrade. This is a dump-and-restore migration, separate from Alembic.
 
 Overview of the upgrade, with the old stack kept until acceptance:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    A["Old PG 15 stack:\nencrypted dumps of app + bugsink"]
+    A["Old PG stack:\nencrypted dumps of app + bugsink"]
     B["Restore drill on the old stack,\ncopy dumps + .hmac off-host"]
     C["New unique COMPOSE_PROJECT_NAME\n(new postgres_data volume)"]
-    D["Start only postgres (PG 18),\nrestore both dumps"]
+    D["Start only postgres (PG 19),\ncreate the app role, restore both dumps"]
     E["Restore drill on the new project,\nthen start the full stack"]
     F{"Readiness, frontend, worker\nand smoke checks pass?"}
     G["Direct traffic to the new stack,\nkeep the old volume until accepted"]
@@ -84,16 +86,17 @@ flowchart TD
 
 Before changing a deployment:
 
-1. Keep the existing PostgreSQL 15 stack running and take encrypted dumps of
+1. Keep the existing old PostgreSQL stack running and take encrypted dumps of
    both `POSTGRES_DB` and `bugsink` with the existing release's backup script.
 2. Run the restore drill against that source stack and verify both dumps have
    matching HMAC sidecars. Copy the encrypted dumps and sidecars to storage
    that will remain available if the host fails.
-3. Choose a new, unique Compose project name for the PostgreSQL 18 stack. A
+3. Choose a new, unique Compose project name for the PostgreSQL 19 stack. A
    different project name gives it a new `postgres_data` volume while leaving
-   the PostgreSQL 15 volume untouched.
-4. Start only the new `postgres` service, restore the app and Bugsink dumps
-   into it, and run the restore drill against the new project. Then start the
+   the old volume untouched.
+4. Start only the new `postgres` service,
+   [create the app's database role](database-restore-and-recovery.md#restoring-into-a-new-server),
+   restore the app and Bugsink dumps into it, and run the restore drill against the new project. Then start the
    complete new stack so its Alembic service applies any schema migrations.
 5. Verify backend readiness, frontend behavior, worker health, and the
    deployment-specific smoke checks before directing traffic to the new
@@ -103,10 +106,10 @@ Before changing a deployment:
 For a production-mode candidate, substitute the selected mode's Compose file
 and env-file suffix in these commands. The project-name override is inherited
 by the helper scripts, so their `docker compose exec` calls target the new
-PostgreSQL 18 service:
+PostgreSQL 19 service:
 
 ```bash
-export COMPOSE_PROJECT_NAME=mystic-auth-pg18-candidate
+export COMPOSE_PROJECT_NAME=mystic-auth-pg19-candidate
 
 docker compose \
   -f docker/mystic_auth/compose/docker-compose.prod.yml \
@@ -114,6 +117,17 @@ docker compose \
   --env-file env/mystic_auth/.env.prod \
   --env-file env/app/.env.prod \
   up -d postgres
+
+# Once postgres is healthy: dumps contain no roles
+docker compose \
+  -f docker/mystic_auth/compose/docker-compose.prod.yml \
+  -f docker/app/compose/docker-compose.prod.yml \
+  --env-file env/mystic_auth/.env.prod \
+  --env-file env/app/.env.prod \
+  exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -v pw="$APP_DB_PASSWORD" -v db="$POSTGRES_DB" -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+CREATE ROLE mystic_auth_app LOGIN PASSWORD :'pw';
+GRANT CONNECT ON DATABASE :"db" TO mystic_auth_app;
+SQL
 
 scripts/mystic_auth/db/database-restore/database-restore.sh \
   backups/<app-database-dump>.dump.enc docker-compose.prod.yml --yes

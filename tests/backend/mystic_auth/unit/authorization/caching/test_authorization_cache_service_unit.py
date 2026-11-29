@@ -18,6 +18,15 @@ from backend.mystic_auth.authorization.models.user_permission_model import (
 MODULE = "backend.mystic_auth.authorization.caching.authorization_cache_service"
 
 
+def _entry(items, stamp="0:0"):
+    return [json.dumps({"stamp": stamp, "items": items}), None, None]
+
+
+@pytest.fixture(autouse=True)
+def bump_mock(mocker):
+    return mocker.patch(f"{MODULE}._bump_generations", new_callable=AsyncMock)
+
+
 def _policy(name="self_service", actions=None, resource_type="users", conditions=None, is_active=True):
     return Policy(
         name=name,
@@ -42,13 +51,13 @@ def _grant(action="users:read_own", resource_type="users", conditions=None, is_a
 
 @pytest.mark.asyncio
 async def test_get_user_policies_cache_hit_returns_deserialized_policies(mocker):
-    payload = json.dumps([
+    payload = _entry([
         {
             "name": "self_service", "description": "d", "actions": ["users:read_own"],
             "resource_type": "users", "conditions": None, "is_active": True,
         }
     ])
-    mocker.patch(f"{MODULE}.valkey_client.get", new_callable=AsyncMock, return_value=payload)
+    mocker.patch(f"{MODULE}.valkey_client.mget", new_callable=AsyncMock, return_value=payload)
 
     result = await authorization_cache_service.get_user_policies("user@example.com")
 
@@ -62,7 +71,7 @@ async def test_get_user_policies_cache_hit_returns_deserialized_policies(mocker)
 
 @pytest.mark.asyncio
 async def test_get_user_policies_cache_miss_returns_none(mocker):
-    mocker.patch(f"{MODULE}.valkey_client.get", new_callable=AsyncMock, return_value=None)
+    mocker.patch(f"{MODULE}.valkey_client.mget", new_callable=AsyncMock, return_value=[None, None, None])
 
     result = await authorization_cache_service.get_user_policies("user@example.com")
 
@@ -75,13 +84,14 @@ async def test_get_user_policies_cache_miss_returns_none(mocker):
 async def test_set_user_policies_writes_serialized_payload_with_ttl(mocker):
     set_mock = mocker.patch(f"{MODULE}.valkey_client.set", new_callable=AsyncMock)
 
-    await authorization_cache_service.set_user_policies("user@example.com", [_policy()])
+    await authorization_cache_service.set_user_policies("user@example.com", [_policy()], "0:0")
 
     set_mock.assert_awaited_once()
     args, kwargs = set_mock.await_args
     assert args[0] == _user_policies_key("user@example.com")
     stored = json.loads(args[1])
-    assert stored[0]["name"] == "self_service"
+    assert stored["stamp"] == "0:0"
+    assert stored["items"][0]["name"] == "self_service"
     assert kwargs["ex"] > 0
 
 
@@ -122,7 +132,7 @@ async def test_invalidate_all_user_policies_deletes_every_matching_key(mocker):
 
 @pytest.mark.asyncio
 async def test_get_user_policies_falls_back_to_none_when_valkey_is_unavailable(mocker):
-    mocker.patch(f"{MODULE}.valkey_client.get", new_callable=AsyncMock, side_effect=ConnectionError("valkey down"))
+    mocker.patch(f"{MODULE}.valkey_client.mget", new_callable=AsyncMock, side_effect=ConnectionError("valkey down"))
 
     result = await authorization_cache_service.get_user_policies("user@example.com")
 
@@ -133,7 +143,7 @@ async def test_get_user_policies_falls_back_to_none_when_valkey_is_unavailable(m
 async def test_set_user_policies_swallows_valkey_errors_without_raising(mocker):
     mocker.patch(f"{MODULE}.valkey_client.set", new_callable=AsyncMock, side_effect=ConnectionError("valkey down"))
 
-    await authorization_cache_service.set_user_policies("user@example.com", [_policy()])  # must not raise
+    await authorization_cache_service.set_user_policies("user@example.com", [_policy()], "0:0")  # must not raise
 
 
 @pytest.mark.asyncio
@@ -145,7 +155,9 @@ async def test_invalidate_user_policies_swallows_valkey_errors_without_raising(m
 
 @pytest.mark.asyncio
 async def test_get_user_policies_corrupt_payload_returns_none_not_a_crash(mocker):
-    mocker.patch(f"{MODULE}.valkey_client.get", new_callable=AsyncMock, return_value="not-valid-json{{{")
+    mocker.patch(
+        f"{MODULE}.valkey_client.mget", new_callable=AsyncMock, return_value=["not-valid-json{{{", None, None]
+    )
 
     result = await authorization_cache_service.get_user_policies("user@example.com")
 
@@ -154,26 +166,39 @@ async def test_get_user_policies_corrupt_payload_returns_none_not_a_crash(mocker
 
 @pytest.mark.asyncio
 async def test_user_permissions_cache_round_trip_and_corrupt_payload(mocker):
-    payload = json.dumps([{
+    payload = _entry([{
         "action": "users:read_own",
         "resource_type": "users",
         "conditions": {"owner": True},
         "is_active": True,
     }])
-    get_mock = mocker.patch(f"{MODULE}.valkey_client.get", new_callable=AsyncMock, return_value=payload)
+    get_mock = mocker.patch(f"{MODULE}.valkey_client.mget", new_callable=AsyncMock, return_value=payload)
     set_mock = mocker.patch(f"{MODULE}.valkey_client.set", new_callable=AsyncMock)
 
     result = await authorization_cache_service.get_user_permissions("user@example.com")
-    await authorization_cache_service.set_user_permissions("user@example.com", [_grant(conditions={"owner": True})])
+    await authorization_cache_service.set_user_permissions(
+        "user@example.com", [_grant(conditions={"owner": True})], "0:0"
+    )
 
     assert result is not None
     assert result[0].action == "users:read_own"
-    get_mock.assert_awaited_once_with(_user_permissions_key("user@example.com"))
-    assert json.loads(set_mock.await_args.args[1])[0]["conditions"] == {"owner": True}
+    assert get_mock.await_args.args[0][0] == _user_permissions_key("user@example.com")
+    assert json.loads(set_mock.await_args.args[1])["items"][0]["conditions"] == {"owner": True}
 
-    get_mock.reset_mock()
-    get_mock.return_value = "not-json"
+    get_mock.return_value = ["not-json", None, None]
     assert await authorization_cache_service.get_user_permissions("user@example.com") is None
+
+
+@pytest.mark.asyncio
+async def test_entry_from_an_older_generation_is_a_miss_and_an_unknown_stamp_is_not_cached(mocker):
+    mocker.patch(
+        f"{MODULE}.valkey_client.mget", new_callable=AsyncMock, return_value=[_entry([])[0], None, "1"]
+    )
+    set_mock = mocker.patch(f"{MODULE}.valkey_client.set", new_callable=AsyncMock)
+
+    assert await authorization_cache_service.get_user_policies("user@example.com") is None
+    await authorization_cache_service.set_user_policies("user@example.com", [_policy()], None)
+    set_mock.assert_not_awaited()
 
 
 @pytest.mark.asyncio

@@ -51,7 +51,7 @@ function seedPermissions(permissions: string[]) {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Admin User',
+    name: 'Manager User',
     email: 'admin@example.com',
     role: 'admin',
     permissions,
@@ -77,6 +77,17 @@ describe('DashboardPage', () => {
   beforeEach(() => {
     mock.reset();
     useAuthStore.setState(initialAuthState, true);
+  });
+
+  it.each([
+    [429, 'Try again in a minute'],
+    [500, "Couldn't load"],
+  ])('says why the previous login is missing after a %i, instead of a dash', async (status, message) => {
+    mock.onGet('/auth/me').reply(200, testUser);
+    mock.onGet('/audit/security-log/me').reply(status, {});
+    renderDashboard();
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
   });
 
   it('shows a loading state before the current-user request resolves', () => {
@@ -270,7 +281,7 @@ describe('DashboardPage', () => {
   it('renders only the Management tiles matching the held permissions', async () => {
     seedPermissions(['users:list_all']);
     mock.onGet('/auth/me').reply(200, {
-      name: 'Admin User',
+      name: 'Manager User',
       email: 'admin@example.com',
       role: 'admin',
       permissions: ['users:list_all'],
@@ -284,7 +295,7 @@ describe('DashboardPage', () => {
 
     renderDashboard();
 
-    await screen.findByText('Admin User');
+    await screen.findByText('Manager User');
     expect(await screen.findByRole('heading', { name: 'Management' })).toBeInTheDocument();
     expect(await screen.findByText('Users')).toBeInTheDocument();
     expect(await screen.findByText('42')).toBeInTheDocument();

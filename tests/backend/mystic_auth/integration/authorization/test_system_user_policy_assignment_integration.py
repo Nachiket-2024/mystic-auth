@@ -19,7 +19,7 @@ from .authorization_test_accounts import (
 )
 
 
-async def _setup_system_target_and_admin(client, created_emails):
+async def _setup_system_target_and_manager(client, created_emails):
     """Returns the email of a real role=system account (the target). The
     shared create_system_user helper only grants the baseline policies and
     leaves role="user", so the role is set directly here. A separate
@@ -30,9 +30,9 @@ async def _setup_system_target_and_admin(client, created_emails):
         target = await user_crud.get_by_email(target_email, session)
         await user_crud.update(target, {"role": UserRole.system}, session)
 
-    admin_email = unique_email("system-admin")
-    await create_system_user(client, created_emails, admin_email)
-    await client.post("/auth/login", json={"email": admin_email, "password": PASSWORD})
+    manager_email = unique_email("system-manager")
+    await create_system_user(client, created_emails, manager_email)
+    await client.post("/auth/login", json={"email": manager_email, "password": PASSWORD})
     return target_email
 
 
@@ -48,7 +48,7 @@ async def _create_app_policy(client) -> str:
 
 @pytest.mark.asyncio
 async def test_app_policy_can_be_assigned_to_and_removed_from_the_system_user(client, created_emails):
-    system_email = await _setup_system_target_and_admin(client, created_emails)
+    system_email = await _setup_system_target_and_manager(client, created_emails)
     policy_name = await _create_app_policy(client)
     try:
         assign = await client.post(f"/authorization/users/{system_email}/policies", json={"policy_name": policy_name})
@@ -66,7 +66,7 @@ async def test_app_policy_can_be_assigned_to_and_removed_from_the_system_user(cl
 @pytest.mark.asyncio
 @pytest.mark.parametrize("baseline_name", SYSTEM_USER_BASELINE_POLICY_NAMES)
 async def test_baseline_policies_cannot_be_removed_from_the_system_user(client, created_emails, baseline_name):
-    system_email = await _setup_system_target_and_admin(client, created_emails)
+    system_email = await _setup_system_target_and_manager(client, created_emails)
 
     resp = await client.delete(f"/authorization/users/{system_email}/policies/{baseline_name}")
 
@@ -78,7 +78,7 @@ async def test_baseline_policies_cannot_be_removed_from_the_system_user(client, 
 
 @pytest.mark.asyncio
 async def test_bulk_policy_route_keeps_baseline_protected_but_allows_app_policy(client, created_emails):
-    system_email = await _setup_system_target_and_admin(client, created_emails)
+    system_email = await _setup_system_target_and_manager(client, created_emails)
     policy_name = await _create_app_policy(client)
     try:
         resp = await client.post(
@@ -104,7 +104,7 @@ async def test_bulk_policy_route_keeps_baseline_protected_but_allows_app_policy(
 
 @pytest.mark.asyncio
 async def test_direct_permission_can_be_granted_to_and_revoked_from_the_system_user(client, created_emails):
-    system_email = await _setup_system_target_and_admin(client, created_emails)
+    system_email = await _setup_system_target_and_manager(client, created_emails)
 
     grant = await client.post(
         f"/authorization/users/{system_email}/permissions",

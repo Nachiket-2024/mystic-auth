@@ -38,7 +38,8 @@ configured public HTTPS route. A supervisor restarts the agent after four
 consecutive failed route checks, using exponential backoff capped at five
 minutes. This recovers some wedged-agent and disconnected-tunnel states; it
 cannot remove a free-tier edge limit or guarantee availability. If this URL
-matters to users, run an independent external check against `/health/ready`
+matters to users, run an independent external check against `/health`
+(the public URL returns 404 for `/health/ready`)
 and alert on failures, or review the other tunnel options in the
 [local-prod comparison](README.md#which-tunnel-do-i-want).
 
@@ -199,7 +200,7 @@ this is a remote host.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `ngrok` container exits | `NGROK_AUTHTOKEN` or `NGROK_DOMAIN` is missing or invalid. | Check `env/mystic_auth/.env.local-prod-ngrok`, then run `docker compose -f docker/mystic_auth/compose/docker-compose.local-prod-ngrok.yml -f docker/app/compose/docker-compose.local-prod-ngrok.yml --env-file env/mystic_auth/.env.local-prod-ngrok --env-file env/app/.env.local-prod-ngrok logs ngrok`. |
-| The container is healthy but the public URL times out or closes TLS | The container check covers the local agent process and tunnel API, not ngrok's public edge. The free tier can also limit bursts of traffic. | Probe the public `/health/ready` URL from outside the host. Restart the ngrok service to recover a wedged agent; move to a paid tier or another ingress mode if the issue recurs. |
+| The container is healthy but the public URL times out or closes TLS | The container check covers the local agent process and tunnel API, not ngrok's public edge. The free tier can also limit bursts of traffic. | Probe the public `/health` URL from outside the host (`/health/ready` is blocked there). Restart the ngrok service to recover a wedged agent; move to a paid tier or another ingress mode if the issue recurs. |
 | Public URL returns an ngrok error page | The static domain is not assigned to your ngrok account or the tunnel is not running. | Confirm the domain in the ngrok dashboard and restart the stack. |
 | Google login returns `redirect_uri_mismatch` | Google Cloud Console callback does not match `GOOGLE_REDIRECT_URI`. | Register `https://<your-ngrok-domain>/auth/oauth2/callback/google`. |
 | API calls fail but the landing page loads | nginx or backend is unhealthy inside Docker. | Check `docker compose ... ps`, `docker compose ... logs frontend backend`, and the backend ready check on `http://localhost:8101/health/ready`. |

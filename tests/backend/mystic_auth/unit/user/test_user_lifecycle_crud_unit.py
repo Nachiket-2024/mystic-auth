@@ -79,7 +79,7 @@ async def test_lock_by_id_returns_the_row_when_it_still_exists():
 
 @pytest.mark.asyncio
 async def test_lock_by_id_returns_the_current_row_regardless_of_deleted_at():
-    """lock_by_id itself has no deleted_at opinion: an admin's ad-hoc purge
+    """lock_by_id itself has no deleted_at opinion: a manager's ad-hoc purge
     of a still-active account is a legitimate call shape. The
     deleted_at-regression check belongs to purge_user_account, not here."""
     db_obj = _FakeModel(id=7, is_active=True, deleted_at=None)

@@ -104,7 +104,7 @@ def test_password_reset_request_schema_lowercases_mixed_case_email():
 # ---------------------------- UserUpdate/UserCreate length caps ----------------------------
 #
 # Regression guard: these schemas back PUT /users/me and PUT /users/{email}
-# (self and admin password/profile changes) and previously had no
+# (self-service password and profile changes) and previously had no
 # max_length at all on name/password, unlike SignupSchema: an unbounded
 # password fed straight into Argon2 hashing is exactly the DoS vector the
 # signup cap exists to prevent.

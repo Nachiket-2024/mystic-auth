@@ -29,7 +29,7 @@ install_script() {
   mkdir -p "$1/scripts/mystic_auth/upstream-sync"
   cp "$REAL_SCRIPT" "$1/scripts/mystic_auth/upstream-sync/sync-upstream.sh"
   cp "$REAL_ALEMBIC_SCRIPT" "$1/scripts/mystic_auth/upstream-sync/check-alembic-heads.sh"
-  for module in sync-upstream-review.sh sync-upstream-apply.sh sync-upstream-finalize.sh; do
+  for module in sync-upstream-abort.sh sync-upstream-ownership.sh sync-upstream-review.sh sync-upstream-apply.sh sync-upstream-finalize.sh; do
     cp "$REAL_SCRIPT_DIR/$module" "$1/scripts/mystic_auth/upstream-sync/$module"
     chmod +x "$1/scripts/mystic_auth/upstream-sync/$module"
   done
@@ -67,6 +67,7 @@ SCRIPT_DIR="$REPO_ROOT/tests/scripts/mystic_auth/upstream-sync"
 source "$SCRIPT_DIR/test-sync-upstream-history.sh"
 source "$SCRIPT_DIR/test-sync-upstream-safety.sh"
 source "$SCRIPT_DIR/test-sync-upstream-ownership.sh"
+source "$SCRIPT_DIR/test-sync-upstream-references.sh"
 source "$SCRIPT_DIR/test-sync-upstream-workflow.sh"
 
 echo ""

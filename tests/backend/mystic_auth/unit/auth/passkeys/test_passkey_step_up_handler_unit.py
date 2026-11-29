@@ -110,7 +110,21 @@ async def test_password_confirmation_sets_a_fifteen_minute_marker(monkeypatch):
 
     assert result["expires_in"] == 900
     module.valkey_client.set.assert_awaited_once_with("passkey_stepup:chain-1", "1", ex=900)
-    module.login_protection_service.reset_failed_attempts.assert_awaited_once()
+    assert module.login_protection_service.check_and_record_action.await_args.kwargs["success"] is True
+
+
+@pytest.mark.asyncio
+async def test_correct_password_is_refused_if_the_lock_landed_while_verifying(monkeypatch):
+    from backend.mystic_auth.core.errors import AppError
+
+    # is_locked says no before verification, the post-check says the key is now locked.
+    module, db, _ = _confirm_env(monkeypatch, allowed=False)
+
+    with pytest.raises(AppError) as error:
+        await PasskeyStepUpHandler().confirm_with_password("user@example.com", "tok", "pw", _request(), db)
+
+    assert error.value.status_code == 429
+    module.valkey_client.set.assert_not_awaited()
 
 
 @pytest.mark.asyncio

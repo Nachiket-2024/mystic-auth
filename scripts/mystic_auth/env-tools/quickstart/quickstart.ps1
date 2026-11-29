@@ -12,6 +12,8 @@ Set-Location $RepoRoot
 if (-not (Test-Path "env/mystic_auth/.env.dev") -or -not (Test-Path "env/app/.env.dev")) {
     Write-Host "Runtime env files are incomplete: running setup."
     Write-Host ""
+    # setup-env.ps1 only sets an exit code when it fails, so start from success.
+    $global:LASTEXITCODE = 0
     & "./scripts/mystic_auth/env-tools/setup-env/setup-env.ps1"
     $setupStatus = $LASTEXITCODE
     if ($setupStatus -ne 0) {

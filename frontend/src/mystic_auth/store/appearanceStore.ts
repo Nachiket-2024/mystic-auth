@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { applyFaviconAndMetaColor } from "../theme/applyFaviconAndMetaColor";
+import { readStored, writeStored } from "./safeStorage";
 
 interface AppearanceState {
     /** null = using the app default scale (app/theme.ts). */
@@ -14,16 +15,7 @@ interface AppearanceState {
 
 const BRAND_KEY = "brand-color";
 
-function readCached(key: string): string | null {
-    return window.localStorage.getItem(key);
-}
-
-function writeCached(key: string, hex: string | null): void {
-    if (hex) window.localStorage.setItem(key, hex);
-    else window.localStorage.removeItem(key);
-}
-
-const initialBrandColor = readCached(BRAND_KEY);
+const initialBrandColor = readStored(BRAND_KEY);
 
 // Applied immediately at module load, before first paint (same reasoning as
 // themeStore.ts), but scoped to just the favicon/meta tag: the brand scale and
@@ -38,7 +30,7 @@ export const useAppearanceStore = create<AppearanceState>((set) => ({
     brandColor: initialBrandColor,
 
     setBrandColor: (hex) => {
-        writeCached(BRAND_KEY, hex);
+        writeStored(BRAND_KEY, hex || null);
         applyFaviconAndMetaColor(hex);
         set({ brandColor: hex });
     },

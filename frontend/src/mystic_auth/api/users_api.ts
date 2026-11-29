@@ -93,7 +93,7 @@ export const listUsersApi = (params: ListUsersParams = {}) =>
 export const getUserStatsApi = () =>
     api.get<UserStatsRead>("/users/stats");
 
-export const updateUserApi = (userEmail: string, payload: UserUpdatePayload) =>
+export const updateUserApi = (userEmail: string, payload: Pick<UserUpdatePayload, "name">) =>
     api.put<ManagedUserRead>(`/users/${encodeURIComponent(userEmail)}`, payload);
 
 // Soft delete (default, reversible): sets is_active=false + deleted_at,

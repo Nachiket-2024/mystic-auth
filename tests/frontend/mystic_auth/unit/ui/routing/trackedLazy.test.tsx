@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
 import { useRouteLoadingStore } from '@/store/routeLoadingStore';
@@ -21,6 +21,10 @@ class TestErrorBoundary extends React.Component<{ children: React.ReactNode }, {
 describe('trackedLazy', () => {
   beforeEach(() => {
     useRouteLoadingStore.setState({ pendingCount: 0 });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('calls startRouteLoad as soon as the lazy component suspends, before the import resolves', async () => {
@@ -67,6 +71,9 @@ describe('trackedLazy', () => {
   });
 
   it('still calls finishRouteLoad when the import rejects (failure case)', async () => {
+    // React reports the error the boundary catches; that is expected here.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     let rejectImport!: (err: Error) => void;
     const LazyComp = trackedLazy(
       () =>

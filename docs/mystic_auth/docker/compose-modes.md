@@ -13,7 +13,7 @@
 | Purpose | Local development | Self-hosted production image shape behind a free tunnel | Self-hosted deployment on your own server with Caddy-managed TLS |
 | Frontend | Vite dev server, HMR, bind-mounted source | nginx serving the baked-in static build | nginx serving the baked-in static build, reached through Caddy |
 | Backend/worker | `--reload`, bind-mounted `./backend:/app` | No reload, code baked into the image | No reload, code baked into the image |
-| Restart policy | `restart: always` for Postgres/Valkey only | `unless-stopped` on every long-running service | `unless-stopped` on every long-running service |
+| Restart policy | `restart: always` for Postgres, Valkey and Bugsink only | `unless-stopped` on every long-running service | `unless-stopped` on every long-running service |
 | Ports exposed | 5433 (Postgres), 6380 (Valkey), 8000 (backend), 5173 (frontend), 8010 (Bugsink) by default, all on localhost-friendly dev ports; host mappings are configurable through the env file | backend/frontend/Bugsink published for local debugging, offset per tunnel variant (8001/8080/8011 cloudflare, 8101/8180/8111 ngrok, 8201/8280/8211 tailscale) so any of them can run alongside dev and each other | Only 80/443 on Caddy. Postgres, Valkey, backend, and frontend are internal-only |
 | TLS | None | Terminates at the tunnel provider's edge | Caddy with automatic Let's Encrypt certificates |
 | `backend` startup gate | Postgres and Valkey healthy | Postgres and Valkey healthy, plus `alembic: service_completed_successfully` | Postgres and Valkey healthy, plus `alembic: service_completed_successfully` |
@@ -122,10 +122,10 @@ template":
 - If both forks ever run on the same machine, they collide on all three fronts exactly like the same-checkout case described above - one fork's `docker compose` commands, or its containers on the host network, can silently target the other fork's stack.
 - This isn't hypothetical: it happened during this fix's own verification, between two real forks on one machine.
 
-Every `name:`, host port, and network subnet/static-IP in `docker/mystic_auth/compose/*.yml`
+Every `name:`, network subnet/static IP, and app, database and Valkey host port in `docker/mystic_auth/compose/*.yml`
 reads from an env var with no fallback (`${COMPOSE_PROJECT_NAME}`, `${POSTGRES_HOST_PORT}`,
 `${DOCKER_SUBNET}`, `${FRONTEND_STATIC_IP}`, etc.), set in the matching
-`env/mystic_auth/.env*.example`.
+`env/mystic_auth/.env*.example`. Two local-prod ports differ: Bugsink's (`8011`, `8111`, `8211`) is fixed in the Compose file, and ntfy's `NTFY_LOCAL_PORT` falls back to `8190` in all three tunnel modes, so set a different value to run two of them at once.
 
 - A fork that needs to coexist with another on one machine uses a separate multi-project port configuration: change `COMPOSE_PROJECT_NAME`, the relevant `*_HOST_PORT` vars, and `DOCKER_SUBNET`/the `*_STATIC_IP` vars in its own `env/mystic_auth/.env*` file - see the top of each `env/mystic_auth/.env*.example`.
 - The production/local-prod variants also derive `TRUSTED_PROXY_IPS` (a security-relevant anti-spoofing setting - see [get_client_ip()](../../../backend/mystic_auth/auth/security/client_ip.py)) straight from those same static-IP vars in the compose file itself, rather than setting it independently in the env file, so the two can never drift out of sync.

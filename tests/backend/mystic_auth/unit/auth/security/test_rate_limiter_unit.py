@@ -251,3 +251,33 @@ async def test_rate_limited_without_an_override_is_absent_from_the_dashboard_reg
         return "ok"
 
     assert "test_endpoint_no_override" not in rate_limiter_service.ENDPOINT_OVERRIDES
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ip_count", "account_count", "status"),
+    [(50, 1, 200), (51, 1, 429), (6, 5, 200), (6, 6, 429)],
+)
+async def test_ip_max_requests_raises_only_the_ip_limit(mocker, ip_count, account_count, status):
+    mocker.patch(
+        f"{MODULE}.valkey_client.incr", new_callable=AsyncMock,
+        side_effect=lambda key: ip_count if ":ip:" in key else account_count,
+    )
+    mocker.patch(f"{MODULE}.valkey_client.expire", new_callable=AsyncMock)
+    mocker.patch.object(rate_limiter_service, "_audit_denial", new_callable=AsyncMock)
+
+    @rate_limiter_service.rate_limited(
+        "test_endpoint_ip_override", account_key_func=lambda kwargs: "user@example.com",
+        max_requests=5, window_seconds=60, ip_max_requests=50,
+    )
+    async def handler(request):
+        return "ok"
+
+    response = await handler(request=_make_request())
+
+    assert (200 if response == "ok" else response.status_code) == status
+
+
+def test_ip_max_requests_without_an_account_limit_is_refused():
+    with pytest.raises(TypeError, match="account_key_func"):
+        rate_limiter_service.rate_limited("test_endpoint_ip_only", ip_max_requests=50)

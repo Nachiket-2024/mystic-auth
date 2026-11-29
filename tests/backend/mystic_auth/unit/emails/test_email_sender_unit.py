@@ -73,14 +73,14 @@ async def test_send_uses_plain_text_when_requested(mocker):
 
 
 @pytest.mark.asyncio
-async def test_logo_is_attached_inline_with_the_loaded_image_type(mocker):
+async def test_logo_is_attached_inline_as_a_png(mocker):
     send_mock = mocker.patch(f"{MODULE}.aiosmtplib.send", new_callable=AsyncMock)
-    mocker.patch(f"{MODULE}.load_email_logo", return_value=(b"\xff\xd8\xffjpeg-bytes", "jpeg"))
+    mocker.patch(f"{MODULE}.load_email_logo", return_value=b"\x89PNG\r\n\x1a\npng-bytes")
 
     await SMTPEmailSender().send("user@example.com", "Subject", '<img src="cid:brand-logo">')
 
     parts = [p for p in send_mock.call_args.args[0].walk() if p.get_content_maintype() == "image"]
-    assert [(p.get_content_subtype(), p["Content-ID"]) for p in parts] == [("jpeg", "<brand-logo>")]
+    assert [(p.get_content_subtype(), p["Content-ID"]) for p in parts] == [("png", "<brand-logo>")]
 
 
 @pytest.mark.asyncio

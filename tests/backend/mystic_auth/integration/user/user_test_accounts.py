@@ -1,5 +1,5 @@
 # Shared helpers for creating real test accounts (signup -> verify -> login)
-# used by the user integration tests: plain user, admin, system, and
+# used by the user integration tests: plain user, user manager, system, and
 # roleless tiers, plus refresh-token-cookie helpers for simulating
 # stale/reused/forged tokens.
 import uuid
@@ -16,6 +16,7 @@ from backend.mystic_auth.authorization.policies.default_policies import (
 from backend.mystic_auth.authorization.repositories.policy_repository import (
     policy_repository,
 )
+from backend.mystic_auth.authorization.repositories.user_permission_repository import user_permission_repository
 from backend.mystic_auth.database.connection import database
 from backend.mystic_auth.user.user_crud_collector import user_crud
 from backend.mystic_auth.user.user_model import UserRole
@@ -94,28 +95,35 @@ async def create_verified_user(
     return login_resp
 
 
-async def create_admin(client, created_emails, email: str):
+async def create_user_manager(client, created_emails, email: str):
     return await create_verified_user(
         client, created_emails, email,
-        role=UserRole.admin,
         policy_names=[SELF_SERVICE_POLICY_NAME, USER_MANAGEMENT_POLICY_NAME],
     )
 
 
-async def create_admin_with_manage_privileged(client, created_emails, email: str):
-    """An admin that also holds system_superuser, i.e. users:manage_privileged
-    - the only grant that can act on another account already holding the
-    admin role (see privilege_hierarchy.py). create_admin() alone cannot:
-    that's the fix for the privilege-hierarchy gap found during a security
-    audit, where the bare user_management policy was enough to take over,
-    demote, deactivate, purge, or reactivate any account holding the admin
-    role. Named for the permission it holds, not a role tier - PBAC has no
-    concept of "superadmin"; this account's role is still plain admin."""
+async def create_manager_with_manage_privileged(client, created_emails, email: str):
+    """A user manager that also holds system_superuser, i.e.
+    users:manage_privileged, which reaches accounts it does not cover."""
     return await create_verified_user(
         client, created_emails, email,
-        role=UserRole.admin,
         policy_names=[SELF_SERVICE_POLICY_NAME, USER_MANAGEMENT_POLICY_NAME, SYSTEM_SUPERUSER_POLICY_NAME],
     )
+
+
+async def grant_direct(email: str, action: str, resource_type: str, conditions: dict | None = None) -> None:
+    async with database.async_session() as session:
+        user = await user_crud.get_by_email(email, session)
+        await user_permission_repository.assign_permission_to_user(
+            user_id=user.id, user_email=email, action=action, resource_type=resource_type,
+            conditions=conditions, assigned_by="test", db=session,
+        )
+
+
+async def create_user_with_extra_access(client, created_emails, email: str):
+    """An ordinary user plus one action a user manager does not hold."""
+    await create_verified_user(client, created_emails, email)
+    await grant_direct(email, "policies:assign", "policies")
 
 
 async def create_system_user(client, created_emails, email: str):

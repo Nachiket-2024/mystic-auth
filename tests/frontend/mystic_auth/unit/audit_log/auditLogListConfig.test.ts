@@ -12,10 +12,10 @@ import type { Translate } from '@/translations/translate';
 const NOW_MS = Date.parse('2026-01-15T12:00:00.000Z');
 
 describe('timeRangeToApiParams', () => {
-  it('resolves a preset to a `from`/`to` bound spanning exactly that many days, ending now', () => {
+  it('resolves a preset to a `from`/`to` bound spanning exactly that many days, with no end bound', () => {
     const { from, to, days } = timeRangeToApiParams({ range: '7', customFrom: '', customTo: '' }, NOW_MS);
     expect(days).toBe(7);
-    expect(to).toBe(new Date(NOW_MS).toISOString());
+    expect(to).toBeUndefined();
     // from = local midnight of the day 6 days before now (7 days inclusive of today) - setHours
     // resolves in the runner's own timezone, so the expectation is built the same way rather
     // than a hardcoded UTC string (which would only pass in a UTC-local test environment).

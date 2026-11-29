@@ -125,8 +125,8 @@ async def test_purge_raises_when_the_row_no_longer_exists(mocker):
 
 
 @pytest.mark.asyncio
-async def test_purge_proceeds_for_a_still_active_account_an_admin_purges_directly(mocker):
-    """An admin purging a never-soft-deleted account (DELETE /users/{email}/purge
+async def test_purge_proceeds_for_a_still_active_account_a_caller_purges_directly(mocker):
+    """a manager purging a never-soft-deleted account (DELETE /users/{email}/purge
     with no prior soft delete) is a legitimate, separate call shape with no
     deleted_at precondition to regress on -- must not be rejected by the
     reactivation-race guard above."""
@@ -162,7 +162,7 @@ async def test_purge_passes_the_users_id_to_the_row_lock(mocker):
 async def test_purge_returns_the_revoked_session_count_unchanged(mocker):
     """The cache-invalidation addition must not alter this function's
     existing return contract (account_purge_tasks.py's own caller doesn't
-    use it, but the admin purge route reports it in its response)."""
+    use it, but the management purge route reports it in its response)."""
     mocker.patch(f"{MODULE}.authorization_cache_service.invalidate_user_policies", new_callable=AsyncMock)
     mocker.patch(f"{MODULE}.authorization_cache_service.invalidate_user_permissions", new_callable=AsyncMock)
     user = _FakeUser("count-check@example.com")

@@ -32,7 +32,7 @@ $ExcludedKeys = @(
 
 $AppFieldsFile = "scripts/app/env-tools/rotate-secrets/fields.env"
 if (Test-Path $AppFieldsFile) {
-    foreach ($line in Get-Content $AppFieldsFile) {
+    foreach ($line in Get-Content $AppFieldsFile -Encoding UTF8) {
         if ($line -eq "" -or $line.StartsWith("#") -or -not $line.Contains("=")) {
             continue
         }
@@ -40,12 +40,12 @@ if (Test-Path $AppFieldsFile) {
     }
 }
 
-$newContent = Get-Content $NewFile -Raw
+$newContent = Get-Content $NewFile -Raw -Encoding UTF8
 $copied = @()
 $notInNew = @()
 $preservedNewDefaults = @()
 
-foreach ($line in Get-Content $OldFile) {
+foreach ($line in Get-Content $OldFile -Encoding UTF8) {
     $trimmed = $line.Trim()
     if ($trimmed -eq "" -or $trimmed.StartsWith("#") -or -not $trimmed.Contains("=")) {
         continue
@@ -58,7 +58,7 @@ foreach ($line in Get-Content $OldFile) {
 
     # Keep a newly introduced production default when the old env file is blank.
     if ($key -eq "BACKUP_UPLOAD_COMMAND" -and $value -eq "") {
-        $newLine = Get-Content $NewFile | Where-Object { $_ -match "^$([regex]::Escape($key))=" } | Select-Object -First 1
+        $newLine = Get-Content $NewFile -Encoding UTF8 | Where-Object { $_ -match "^$([regex]::Escape($key))=" } | Select-Object -First 1
         if ($null -ne $newLine -and $newLine.Substring($newLine.IndexOf("=") + 1) -ne "") {
             $preservedNewDefaults += $key
             continue
@@ -75,7 +75,8 @@ foreach ($line in Get-Content $OldFile) {
     }
 }
 
-Set-Content -Path $NewFile -Value $newContent -NoNewline
+# UTF-8 without BOM: Windows PowerShell's Set-Content would write ANSI.
+[IO.File]::WriteAllText((Resolve-Path -LiteralPath $NewFile).ProviderPath, $newContent)
 
 $allFields = @($copied) + @($notInNew)
 

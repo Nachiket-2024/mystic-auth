@@ -51,8 +51,8 @@ git restore --source=upstream/main --worktree -- scripts/mystic_auth/upstream-sy
 ```
 
 Use the upstream default branch name if it is not `main`. This replaces the
-whole tools folder (the entry point plus the review, apply, and finalize
-stages, which must all come from the same version). It only changes the working
+whole tools folder (the entry point and the sibling files it loads,
+which must all come from the same version). It only changes the working
 tree: do not commit it. The sync stages these files together with the rest of
 the result. Never restore an older copy of these scripts from a stash.
 
@@ -78,6 +78,12 @@ tools are out of date.
     say yes, run `printf 'abandon\n' | scripts/mystic_auth/upstream-sync/sync-upstream.sh --abort`.
     The script puts back any work it saved aside earlier. It never touches
     stashes it did not create.
+
+- If there is **no `.mystic-auth-sync-state` file**, record the template
+  baseline first, following "Record your starting point" in the
+  [sync guide](../../docs/mystic_auth/template-usage/syncing-upstream/README.md).
+  It needs one commit, so ask the maintainer to make it. If no upstream commit
+  matches, say so; never guess a baseline.
 
 ## Step 3: Run the sync
 
@@ -114,17 +120,31 @@ these. Do not start a second sync.
   conflicts are unresolved. The output prints the exact command, like
   `git stash pop stash@{0}`. Once every conflict is resolved and staged, run
   that command so their work comes back, and check it landed.
+- **The apply itself failed** ("silent partial apply", or "git apply failed
+  outright"). Follow the commands the script prints, in order, including the one
+  that records the baseline in `.mystic-auth-sync-state`: the script stopped
+  before doing that. Then check the migration history with
+  `check-alembic-heads.sh`, which also did not run. A printed
+  `git restore --source=upstream/...` command replaces the project's version of
+  that file, so compare first and ask before discarding project edits. See
+  [Troubleshooting](../../docs/mystic_auth/template-usage/syncing-upstream/troubleshooting.md).
 - **"Already identical to upstream"** in the output is fine: the project already
   had that version.
-- **Multiple Alembic heads.** If the template and the project each added a
-  migration, create one merge migration in the project (for example
-  `alembic merge heads -m "merge migration branches"` inside the backend
-  container), review it, and stage it. Then confirm `alembic upgrade head` and
-  `alembic check` pass on a fresh database.
+- **Database migrations.** Handle any migration change as described in
+  "Database changes" below.
 - **Env files.** If runtime files need new fields, use the documented env-copy
   workflow (rename the real files aside, run `setup-env`, then
   `copy-env-values`). Keep app-only values in `env/app/`. Real env files need
   the maintainer's approval first (rule 2).
+- **Logo settings.** `VITE_APP_LOGO_URL` and `EMAIL_LOGO_PATH` are no longer
+  read. If the project used either (check key names only), tell the maintainer
+  to save one PNG under 256 KB as `frontend/public/logo.png`. Without it, the
+  app and emails show the default logos.
+- **Python and Node versions.** A sync can raise them (`backend.Dockerfile`,
+  `frontend.Dockerfile`, `ci.yml`). If it does, say so in your report: the
+  project's own code and dependencies must work on the new version, and a host
+  environment on the old one needs updating. Ask before changing the
+  maintainer's environments.
 - **Database major-version changes.** The sync applies files but does not migrate
   data volumes. Read the upgrade guide before starting Compose, including the
   PostgreSQL dump-and-restore steps if a major version is incoming.
@@ -133,6 +153,37 @@ these. Do not start a second sync.
   the project's own extensions in mind. Confirm the app still uses the
   supported SDKs and extension hooks and that its own code, tests, docs, env
   files, and Compose overrides are intact.
+
+### Database changes
+
+Do this after every sync that adds, removes or edits anything under
+`backend/alembic/`, even when it applied without conflicts.
+
+1. **Find the instructions first.** Read the incoming commit messages and the
+   changed docs, then read the guide for what you see. Do not work out a
+   database procedure yourself.
+
+   | What you see | Read (under `docs/mystic_auth/`) |
+   |---|---|
+   | New migrations | `deployment/database-migrations.md` |
+   | Migrations removed or replaced, a new `*_baseline.py`, `missing parent revision(s)`, or `Can't locate revision` | `database/migration-baseline.md` |
+   | Two or more heads | `template-usage/syncing-upstream/troubleshooting.md` |
+   | A newer Procrastinate version | `background-workers/procrastinate.md` |
+   | A newer Postgres major version | `deployment/database-migrations.md` |
+
+   If nothing matches, search `docs/` for the error or file name. If no guide
+   covers it, stop and report that.
+2. **Fix the project's code only.** Do what the guide says to the project's own
+   migration files, such as adding a merge migration or changing the
+   `down_revision` of a migration that points at a removed revision. Never edit
+   or recreate a template migration to make an error go away. Then confirm
+   `alembic upgrade head` and `alembic check` pass on an empty, throwaway
+   database.
+3. **Leave existing databases alone.** Do not migrate, stamp, restore, reset or
+   drop any database or volume that already holds data, including the local dev
+   one, unless the maintainer asks for that database. Put the guide's steps in
+   your report. Say if a step needs the old code: it is still available in the
+   commit from before this sync.
 
 ## Step 5: Run the full CI pipeline
 
@@ -159,6 +210,9 @@ rewrites `.env.dev` from the example, so do not edit the env file first: run
 ci/mystic_auth/frontend-e2e-stack.sh prepare` (`up` refuses a name or subnet
 already in use). Never point them at the project's real env files.
 
+Run the host jobs on the Python and Node versions `ci.yml` pins. If the host
+has other versions, use a temporary environment.
+
 Host tools these jobs need: `jq` (SBOM validation; install it or use a
 containerized one), and, when Playwright runs inside the
 `mcr.microsoft.com/playwright` image, the `docker` CLI, the compose plugin and
@@ -178,11 +232,14 @@ upstream, so do not edit them; mention them. Fix any in the project's own files.
 
 ## Step 6: Report
 
-Never say the sync is complete while conflicts, multiple migration heads, or
+Never say the sync is complete while conflicts, a broken or branched migration history, or
 failed required checks remain. Give the maintainer:
 
 - what came in from upstream (the notable changes);
 - every conflict and how you resolved it, and why;
+- every step the maintainer still has to do by hand (databases, env fields,
+  data volumes), in order, with a link to the guide for each, and which ones
+  must happen before the new code is started or deployed;
 - every check you ran, with pass or fail, and anything you could not run and why;
 - the final state: what is staged, and that nothing was committed or pushed;
 - **MysticAuth issues:** anything wrong in the template itself that you found

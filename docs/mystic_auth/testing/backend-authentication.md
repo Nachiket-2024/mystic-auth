@@ -25,7 +25,8 @@ same rules across HTTP, Postgres, and Valkey.
   validation before the service is called.
 - `unit/auth/security/test_client_ip_unit.py` verifies trusted-proxy client-IP
   resolution. `test_login_protection_unit.py` verifies account/IP counters,
-  thresholds, lockout, and recovery. `test_rate_limiter_unit.py` verifies
+  thresholds, lockout, and recovery. `test_rate_limit_filter_list_unit.py` checks that the Rate Limits page filter
+  lists every limited endpoint. `test_rate_limiter_unit.py` verifies
   fixed-window decisions, retry metadata, and unavailable-Valkey behavior.
 - `integration/auth/test_login_integration.py` verifies signup-to-verification-
   to-login session issuance and that `/auth/me` exposes the user's effective
@@ -63,7 +64,7 @@ leak policy or credential-state detail.
   chain version reads/writes used to invalidate tokens.
 - `unit/auth/refresh_token_logic/test_refresh_token_unit.py` verifies valid
   rotation, malformed/wrong issuer/audience/type rejection, missing chain or
-  email handling, pre-chain versus chain-scoped replay revocation, same-IP duplicate rejection without token branching, and garbage-token decoding.
+  email handling, rejection of tokens without a chain claim, chain-scoped replay revocation, same-IP duplicate rejection without token branching, and garbage-token decoding.
 - `unit/auth/refresh_token_logic/test_refresh_token_handler_unit.py` verifies
   request orchestration and refresh-cookie responses.
 - `unit/auth/refresh_token_logic/test_refresh_token_valkey_unavailable_unit.py`
@@ -175,6 +176,9 @@ stack, and a real browser. The feature itself is explained in
 - `integration/auth/test_passkey_google_step_up_integration.py` verifies the Google confirmation:
   it unlocks changes without replacing the session, rejects a different or unverified Google
   account, consumes the state on cancel, and requires a signed-in session.
+- `integration/auth/test_first_password_step_up_integration.py` verifies that an old session
+  cannot set a first password, a fresh login or Google confirmation can, the
+  change is audited, and an unknown return tab is never echoed into the redirect.
 - The audit side lives in `unit/audit_log/test_audit_log_repository_unit.py`: the `passkey_login`
   and `passkey_step_up` filter aliases expand to success and failure rows, and passkey attempts
   count in the Sign-in activity chart. `unit/procrastinate_tasks/test_maintenance_tasks_unit.py`

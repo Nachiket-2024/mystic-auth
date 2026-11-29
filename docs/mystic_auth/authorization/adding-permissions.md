@@ -67,39 +67,37 @@ Every member of `Permission` is treated as one of this app's own **known-sensiti
 
 ## How to update seed policies
 
-The three original baseline policies (`self_service`, `user_management`, `system_superuser`) are seeded by Alembic migrations, **not** read from application code at migration time:
+Every new database gets eight policies from the [baseline migration](../database/migration-baseline.md). They are written out in `backend/mystic_auth/database/baseline_schema/seed_policies.py`, **not** read from the permission constants when the migration runs:
 
-- `backend/alembic/versions/b7d3a1c9e4f2_add_pbac_policies.py`: the original seed.
-- `backend/alembic/versions/e2b6c8a4f1d5_split_policies_manage_action.py`: an example of a later **data-only migration** that updated one seeded policy's `actions` array in place.
-- `backend/alembic/versions/c4d5e6f7a8b9_grant_rate_limits_read.py` and `backend/alembic/versions/44a59c2f57a3_grant_rate_limits_reset.py`: a more recent pair of data-only migrations, one per new `Permission` member, each granting a single new action to `system_superuser` via `array_append`/`array_remove` rather than restating the whole `actions` array. Same effect as the `sa.table(...)`/`.update()` pattern below, just via a raw `sa.text()` `UPDATE ... SET actions = array_append(actions, ...)`: prefer this `array_append`/`array_remove` form for every grant. A migration that restates the whole list overwrites actions a downstream project added to the same policy in its own migrations, so a later upstream sync would silently drop them (`7e2f9c1a8b4d_grant_users_manage_privileged.py` now uses the append form for that reason).
-- `backend/alembic/versions/e0291417b733_add_five_scoped_policies.py`: seeds five more, non-protected policies the same way (`policy_management`, `policy_maintainer`, `rate_limit_management`, `security_audit_access`, `user_lifecycle`) - each correctly scoped to exactly one `resource_type`, unlike the original mistake this migration's own docstring recounts (grafting cross-resource-type actions onto `user_management`, which never took effect because its `resource_type` stayed `"users"` - see troubleshooting.md's "UI shows a capability that then 403s" entry). These are migration-seeded purely so they survive a fresh volume/environment the same way the original three do; they are **not** protected (see below) and remain freely editable/deletable through the management API like any policy an operator creates by hand.
+- `self_service`, `user_management` and `system_superuser` are **protected**. `authorization/policies/default_policies.py` holds only their **name** constants (`SELF_SERVICE_POLICY_NAME`, etc.), used to look them up and assign them, never their action lists.
+- `policy_management`, `policy_maintainer`, `rate_limit_management`, `security_audit_access` and `user_lifecycle` each cover one `resource_type`. A policy's actions only apply to its own resource type, so do not add another type's actions to one of them. They are not protected and can be edited or deleted like any policy an operator creates. Nobody gets them by default.
 
-This is deliberate: migrations are a historical record and must keep producing the same rows years from now even if `permissions.py`'s constants are later renamed or removed. `authorization/policies/default_policies.py` only holds the three *protected* baseline policy **name** constants (`SELF_SERVICE_POLICY_NAME`, etc.): used to look up and assign already-seeded policies: never the actual action lists, and never the five extended ones above (those aren't auto-assigned to anyone by default; an operator assigns them deliberately through the Policies page).
+This is deliberate: a migration must keep producing the same rows years from now, even if `permissions.py`'s constants are later renamed or removed. The baseline never runs again on an existing database, so editing it changes new databases only.
 
-**To grant a new permission to an existing baseline policy**, write a new data-only migration (do not edit the old seed migration):
+**To grant a new permission to a seeded policy**, write a new data-only migration (do not edit the baseline). Append the action instead of restating the whole list: a restated list overwrites actions a downstream project added to the same policy, so a later upstream sync would silently drop them.
 
 ```python
 """add projects:create to user_management"""
-from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
+
+from alembic import op
+
 
 def upgrade() -> None:
-    connection = op.get_bind()
-    policies_table = sa.table(
-        'policies',
-        sa.column('name', sa.String),
-        sa.column('actions', postgresql.ARRAY(sa.String())),
-    )
-    connection.execute(
-        policies_table.update()
-        .where(policies_table.c.name == 'user_management')
-        .values(actions=['users:list_all', 'users:update_any', 'users:deactivate_any', 'users:assign_role', 'projects:create'])
+    op.execute(
+        sa.text(
+            "UPDATE policies SET actions = array_append(actions, :action) "
+            "WHERE name = 'user_management' AND NOT (:action = ANY(actions))"
+        ).bindparams(action="projects:create")
     )
 
+
 def downgrade() -> None:
-    # revert to the previous actions list
-    ...
+    op.execute(
+        sa.text(
+            "UPDATE policies SET actions = array_remove(actions, :action) WHERE name = 'user_management'"
+        ).bindparams(action="projects:create")
+    )
 ```
 
 **To add a brand-new (non-baseline) policy**, just use the management API (`POST /authorization/policies`, requires `policies:create`: see [Policy JSON Examples](policy-examples.md)): no migration needed.
@@ -109,7 +107,7 @@ def downgrade() -> None:
 ## Migration considerations
 
 - Never edit an already-applied migration's seed data in place: write a new migration.
-- A migration that changes a seeded policy's `actions` should also update `downgrade()` symmetrically (restore the previous array) so the migration is safely reversible.
+- A migration that changes a seeded policy's `actions` should also update `downgrade()` symmetrically (remove only what it added) so the migration is safely reversible.
 - If you rename or remove a `Permission` enum member that's referenced by a seeded policy, the seeded row's `actions` array (a plain string array in the database, not a foreign key to the enum) is completely unaffected: but update it via a new migration if the old action string should no longer be granted.
 - Test new fine-grained actions the same way the existing `policies:read/create/update/delete/assign/revoke` split was tested: real-API integration tests proving a caller holding *only* the new action can do the one thing it should, and nothing else (see `tests/backend/mystic_auth/integration/authorization/test_policy_action_separation_integration.py`'s `_attempt_policy_routes` pattern).
 
@@ -123,7 +121,7 @@ Use a direct grant instead of a policy when the access is genuinely one-off for 
 
 Direct grants reuse the exact same `conditions` shape/semantics as `Policy.conditions` (see [Condition Schema Reference](condition-schema-reference.md)), and go through the identical privilege-escalation guard (`assert_authorized_to_grant`) as policy assignment: a caller can never grant an action they don't already hold themselves.
 
-At evaluation time, `PolicyEvaluationEngine` never sees a `UserPermission` row directly. `AuthorizationService._get_effective_policies` fetches a user's assigned policies and active direct grants together, and normalizes each grant into a transient, unpersisted `Policy` object (named `"direct:{action}"`, never `db.add()`-ed) before handing the combined list to the evaluator. So a direct grant flows through the exact same action/resource_type/condition matching as a real policy, and shows up as `direct:{action}` in `matched_policies`/`rejected_policies` on the resulting `AuthorizationDecision`, distinguishable from a real named policy with no schema change.
+At evaluation time, `PolicyEvaluationEngine` never sees a `UserPermission` row directly. `AuthorizationService.get_effective_policies` fetches a user's assigned policies and active direct grants together, and normalizes each grant into a transient, unpersisted `Policy` object (named `"direct:{action}"`, never `db.add()`-ed) before handing the combined list to the evaluator. So a direct grant flows through the exact same action/resource_type/condition matching as a real policy, and shows up as `direct:{action}` in `matched_policies`/`rejected_policies` on the resulting `AuthorizationDecision`, distinguishable from a real named policy with no schema change.
 
 Managed via `POST`/`DELETE /authorization/users/{email}/permissions` (see `api/pbac_routes/permissions/permission_assignment_routes.py`), or in bulk via `POST /authorization/bulk/permissions/assign` and `/remove` (`api/pbac_routes/bulk/bulk_permission_routes.py`) for granting/revoking the same action to many users at once. In the UI: the Permissions tab of `users/dialogs/UserAccessDialog.tsx` for a single user, the bulk action toolbar's "Grant Permission" dialog for multiple.
 

@@ -1,3 +1,4 @@
+import traceback
 from datetime import UTC, datetime, timedelta
 
 from ..auth.token_logic.token_version_store import TokenVersionUnavailableError
@@ -34,6 +35,8 @@ async def purge_expired_soft_deleted_accounts(timestamp: int) -> int:
     skipped_count = 0
     async with database.async_session() as session:
         expired_users = await user_crud.get_deleted_before(cutoff, session)
+        # Detached, so a rollback below cannot expire the accounts still to come.
+        session.expunge_all()
         for user in expired_users:
             # purge_user_account fails closed on an unconfirmed session
             # revoke (see its own docstring): caught here per-user, not left
@@ -46,6 +49,7 @@ async def purge_expired_soft_deleted_accounts(timestamp: int) -> int:
                 await purge_user_account(user, session, purged_by="system:grace_period_purge")
                 purged_count += 1
             except TokenVersionUnavailableError:
+                await session.commit()  # release the row lock
                 skipped_count += 1
                 logger.error(
                     "Grace-period purge: skipped %s, session revocation could not be confirmed "
@@ -53,11 +57,19 @@ async def purge_expired_soft_deleted_accounts(timestamp: int) -> int:
                     user.email,
                 )
             except AccountNoLongerEligibleForPurgeError:
+                await session.commit()  # release the row lock
                 skipped_count += 1
                 logger.info(
                     "Grace-period purge: skipped %s, account was reactivated (or already purged) "
                     "after this batch was read",
                     user.email,
+                )
+            except Exception:
+                await session.rollback()  # release the row lock, discard partial work
+                skipped_count += 1
+                logger.error(
+                    "Grace-period purge: failed for user id %s; will retry on a future run:\n%s",
+                    user.id, traceback.format_exc(),
                 )
 
     logger.info(

@@ -33,9 +33,9 @@ npm run test:browser  # Playwright browser matrix against the running stack
 ```
 
 Vitest coverage enforces a 90% floor for statements, branches, functions, and
-lines. Browser-owned route and layout composition is covered by Playwright;
-see the [frontend testing overview](../docs/mystic_auth/testing/overview.md)
-for the boundary and the required stack setup. Lint, typecheck, build and Vitest
+lines across the source files, pages included. The
+[frontend testing overview](../docs/mystic_auth/testing/overview.md#frontend-vitest)
+lists the few exclusions. Lint, typecheck, build and Vitest
 need no backend. Anything that runs a real signed-in session (the app itself and
 the real-login browser specs) needs the Docker stack, because sessions live in
 the backend, Postgres and Valkey.

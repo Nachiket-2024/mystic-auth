@@ -9,7 +9,7 @@ test.describe("policies page browser behavior", () => {
   test("filters and create, edit, delete dialog cancel behavior work", async ({ page }) => {
     await page.goto("/policies");
     await expect(page.getByText("self_service")).toBeVisible();
-    await page.getByPlaceholder(/search by name or description/i).fill("policy_admin");
+    await page.getByPlaceholder(/search by name or description/i).fill("policy_manager");
     await page.locator('select[aria-label="Filter by resource type"]').selectOption("policies");
     await page.locator('select[aria-label="Filter by status"]').selectOption("true");
 
@@ -24,7 +24,7 @@ test.describe("policies page browser behavior", () => {
 
   test("keeps the policy page usable at 125% and 150% zoom", async ({ page }) => {
     await page.goto("/policies");
-    await expect(page.getByText("policy_admin")).toBeVisible();
+    await expect(page.getByText("policy_manager")).toBeVisible();
 
     for (const zoom of [1.25, 1.5]) {
       await page.evaluate((value) => {
@@ -44,8 +44,8 @@ test.describe("policies page browser behavior", () => {
 
   test("keeps Details and Edit in one dialog and saves Actions immediately with Undo", async ({ page }) => {
     await page.goto("/policies");
-    const policyAdminCard = page.getByText("policy_admin", { exact: true }).locator("xpath=ancestor::div[.//button[@aria-label='View']][1]");
-    await policyAdminCard.getByRole("button", { name: /^view$/i }).click();
+    const policyManagerCard = page.getByText("policy_manager", { exact: true }).locator("xpath=ancestor::div[.//button[@aria-label='View']][1]");
+    await policyManagerCard.getByRole("button", { name: /^view$/i }).click();
 
     const dialog = page.getByRole("dialog");
     const detailsTab = dialog.getByRole("tab", { name: /details/i });
@@ -55,7 +55,7 @@ test.describe("policies page browser behavior", () => {
 
     await page.keyboard.press("ArrowRight");
     await expect(editTab).toHaveAttribute("aria-selected", "true");
-    await expect(dialog.getByRole("textbox", { name: /^name$/i })).toHaveValue("policy_admin");
+    await expect(dialog.getByRole("textbox", { name: /^name$/i })).toHaveValue("policy_manager");
 
     const basicsTab = dialog.getByRole("tab", { name: /Basics/ });
     const actionsTab = dialog.getByRole("tab", { name: /^Actions/ });
@@ -66,22 +66,22 @@ test.describe("policies page browser behavior", () => {
     await expect(dialog.getByRole("button", { name: /^close$/i })).toBeVisible();
 
     const updateRequest = page.waitForRequest((request) =>
-      request.method() === "PUT" && request.url().endsWith("/authorization/policies/policy_admin"),
+      request.method() === "PUT" && request.url().endsWith("/authorization/policies/policy_manager"),
     );
     await dialog.getByRole("switch", { name: "Read policies" }).click();
     const request = await updateRequest;
     expect(request.postDataJSON()).toEqual({ actions: ["policies:create", "policies:update"] });
 
-    await expect(page.getByText(/Removed Read policies from "policy_admin"\./)).toBeVisible();
+    await expect(page.getByText(/Removed Read policies from "policy_manager"\./)).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByText(/Granted Read policies in "policy_admin"\./)).toBeVisible();
+    await expect(page.getByText(/Granted Read policies in "policy_manager"\./)).toBeVisible();
     await expect(dialog.getByRole("switch", { name: "Read policies" })).toBeChecked();
   });
 
   test("flips the active switch before a slow update response arrives", async ({ page }) => {
     let releaseUpdate!: () => void;
     const updateStarted = new Promise<void>((resolve) => {
-      page.route("**/authorization/policies/policy_admin", async (route) => {
+      page.route("**/authorization/policies/policy_manager", async (route) => {
         if (route.request().method() !== "PUT") return route.fallback();
         resolve();
         await new Promise<void>((release) => {
@@ -92,7 +92,7 @@ test.describe("policies page browser behavior", () => {
     });
 
     await page.goto("/policies");
-    const card = page.getByText("policy_admin", { exact: true }).locator("xpath=ancestor::div[.//button[@aria-label='View']][1]");
+    const card = page.getByText("policy_manager", { exact: true }).locator("xpath=ancestor::div[.//button[@aria-label='View']][1]");
     const activeSwitch = card.getByRole("switch", { name: "Deactivate" });
     await activeSwitch.click();
     await updateStarted;
@@ -109,7 +109,7 @@ test.describe("policies page browser behavior", () => {
   test("hides edit-only policy controls from a read-only policy caller", async ({ page }) => {
     await installAuthenticatedMysticAuthApiRoutes(page, policiesReadOnlyProfile);
     await page.goto("/policies");
-    const card = page.getByText("policy_admin", { exact: true }).locator("xpath=ancestor::div[.//button[@aria-label='View']][1]");
+    const card = page.getByText("policy_manager", { exact: true }).locator("xpath=ancestor::div[.//button[@aria-label='View']][1]");
     await expect(card.getByRole("button", { name: "View" })).toBeVisible();
     await expect(card.getByRole("button", { name: "Edit" })).toHaveCount(0);
     await expect(card.getByRole("switch")).toHaveCount(0);

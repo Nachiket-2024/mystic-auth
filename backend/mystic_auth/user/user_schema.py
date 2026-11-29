@@ -33,55 +33,49 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    """Schema used when registering a new user account. Role defaults to
-    'user'; accounts with the admin role are assigned separately."""
+    """Schema used when registering a new user account. The role label defaults
+    to 'user' and is changed separately."""
 
     password: str = Field(..., max_length=128)
 
 
-class UserUpdate(BaseModel):
-    """Schema for user-controlled profile updates only. Role changes are
-    intentionally excluded; use management endpoints for that.
+class UserManagementUpdate(BaseModel):
+    """PUT /users/{email}: what a users:update_any holder may change on an
+    account. No password: whoever picks someone's password can sign in as
+    them, so a password is only set by its owner (PUT /users/me or the
+    password reset email).
 
-    Backs both PUT /users/me and PUT /users/{email} (management), so the
-    same max_length caps as signup_schema.SignupSchema must apply here too:
-    an unbounded password submitted through either route would otherwise
-    feed straight into Argon2 hashing uncapped.
-
-    extra="forbid": role/is_active/is_verified/id/email mass-assignment
-    attempts are harmless under Pydantic's default "ignore" behavior
-    (the fields are silently dropped), but
-    silently succeeding with a 200 meant the attempt itself left zero
-    trace anywhere - indistinguishable from an ordinary profile update in
-    every log. "forbid" turns the same attempt into an immediate 422,
-    which is both a stronger guarantee (impossible to even partially
-    succeed, not just policy-enforced-away downstream) and gives any
-    future log-everything-422 middleware a real signal to work with,
-    instead of this being an invisible no-op today.
+    extra="forbid": an ignored field such as password or role would answer 200
+    and look like it worked. 422 makes the refusal visible.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, max_length=100)
-    password: str | None = Field(default=None, max_length=128)
 
+    # Runs only when the field is sent, so an omitted name is fine but an
+    # explicit null (the column is required) is rejected here, not by Postgres.
     @field_validator("name")
     @classmethod
-    def _reject_blank_name(cls, value: str | None) -> str | None:
+    def _reject_blank_name(cls, value: str | None) -> str:
         if value is None:
-            return value
+            raise ValueError("name cannot be blank")
         stripped = value.strip()
         if not stripped:
             raise ValueError("name cannot be blank")
         return stripped
 
-    # Required (by PUT /users/me's own handler, not this schema) when an
-    # account with a password changes it via self-service: otherwise a
-    # hijacked access-token cookie alone could lock the real owner out by
-    # setting a new password, no proof of the old one needed. Not required
-    # for the management route (PUT /users/{email}, which reuses this
-    # schema) or for an OAuth-only account setting a password for the first
-    # time (nothing to confirm against).
+
+class UserUpdate(UserManagementUpdate):
+    """PUT /users/me: the caller's own profile. Role changes are intentionally
+    excluded; use management endpoints for that. Inherits extra="forbid"."""
+
+    # Capped like signup: an unbounded password would feed straight into Argon2.
+    password: str | None = Field(default=None, max_length=128)
+
+    # Required (by the route handler, not this schema) when an account with a
+    # password changes it: otherwise a hijacked access-token cookie alone could
+    # lock the account holder out. A first password needs the passkey step-up instead.
     current_password: str | None = Field(default=None, max_length=128)
 
     # Per-user re-skin override (#rrggbb); see user_model.py's brand_color
@@ -177,13 +171,5 @@ class UserSelfUpdateResponse(UserRead):
     password was changed but Valkey was unreachable, so other sessions were
     NOT revoked and remain valid; see user_self_service_routes.py's
     update_my_profile."""
-
-    sessions_revoked: bool | None = None
-
-
-class UserManagementUpdateResponse(UserRead):
-    """PUT /users/{email}'s response shape (a permission holder editing another user's
-    account). Same sessions_revoked contract as UserSelfUpdateResponse
-    above; see user_management_update_routes.py's update_any_user."""
 
     sessions_revoked: bool | None = None

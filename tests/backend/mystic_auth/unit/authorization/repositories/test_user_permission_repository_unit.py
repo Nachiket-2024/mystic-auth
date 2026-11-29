@@ -40,6 +40,7 @@ def _make_grant(**overrides):
 def _mock_cache(mocker, get_return=None):
     cache = MagicMock(
         get_user_permissions=AsyncMock(return_value=get_return),
+        read_stamp=AsyncMock(return_value="0:0"),
         set_user_permissions=AsyncMock(),
         invalidate_user_permissions=AsyncMock(),
         invalidate_user_permissions_bulk=AsyncMock(),
@@ -79,7 +80,7 @@ async def test_get_active_permissions_for_user_queries_db_and_populates_cache_on
 
     assert result == fetched_grants
     db.execute.assert_awaited_once()
-    cache.set_user_permissions.assert_awaited_once_with("user@example.com", fetched_grants)
+    cache.set_user_permissions.assert_awaited_once_with("user@example.com", fetched_grants, "0:0")
 
 
 # ---------------------------- assign_permission_to_user ----------------------------
@@ -204,6 +205,8 @@ async def test_bulk_assign_permissions_commits_once_and_invalidates_each_affecte
     db = MagicMock()
     db.execute = AsyncMock(return_value=MagicMock(scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))))
     db.add = MagicMock()
+    db.begin_nested = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(), __aexit__=AsyncMock(return_value=False)))
+    db.flush = AsyncMock()
     db.commit = AsyncMock()
 
     results = await UserPermissionRepository.bulk_assign_permissions(valid_items, db, assigned_by="admin@example.com")
@@ -251,6 +254,8 @@ async def test_bulk_assign_permissions_returns_commit_failed_for_every_item_on_d
     db = MagicMock()
     db.execute = AsyncMock(return_value=MagicMock(scalars=MagicMock(return_value=MagicMock(all=MagicMock(return_value=[])))))
     db.add = MagicMock()
+    db.begin_nested = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(), __aexit__=AsyncMock(return_value=False)))
+    db.flush = AsyncMock()
     db.commit = AsyncMock(side_effect=RuntimeError("db exploded"))
     db.rollback = AsyncMock()
 

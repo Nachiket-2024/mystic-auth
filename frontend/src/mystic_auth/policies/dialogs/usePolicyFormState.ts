@@ -178,25 +178,32 @@ export function usePolicyFormState({
       description,
       actions,
       resourceType,
-      conditionsText,
+      conditionsEnabled ? conditionsText : "",
     ]) !== initialSnapshot;
 
   // A themed ConfirmDialog, not window.confirm, which is an unstyled
   // native dialog, the only one in an otherwise fully themed app.
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const hasUnsavedResourceType = !!policy && resourceType !== policy.resource_type;
   const handleActionsChange = (nextActions: string[]) => {
     const previousActions = actions;
-    const previousSnapshot = initialSnapshot;
-    const nextSnapshot = JSON.stringify([name, description, nextActions, resourceType, conditionsText]);
-    setActions(nextActions);
-    setInitialSnapshot(nextSnapshot);
-    onActionsChange?.(nextActions, () => {
-      setActions(previousActions);
-      setInitialSnapshot(previousSnapshot);
-    }, previousActions, () => {
+    // Saved at once only when editing, and not while a new resource type is
+    // unsaved: that would put its actions on the old type. Save sends both.
+    if (!onActionsChange || hasUnsavedResourceType) {
       setActions(nextActions);
-      setInitialSnapshot(nextSnapshot);
-    });
+      return;
+    }
+    // Only the actions become "saved"; other edits stay unsaved.
+    const markSaved = (saved: string[]) => {
+      setActions(saved);
+      setInitialSnapshot((snapshot) => {
+        const fields = JSON.parse(snapshot) as unknown[];
+        fields[2] = saved;
+        return JSON.stringify(fields);
+      });
+    };
+    markSaved(nextActions);
+    onActionsChange(nextActions, () => markSaved(previousActions), previousActions, () => markSaved(nextActions));
   };
 
   // Changing resource type invalidates any selected actions that don't
@@ -265,7 +272,9 @@ export function usePolicyFormState({
       return;
     }
 
-    let conditions: Record<string, unknown> | undefined;
+    // An edit that removes conditions must send null: a missing field
+    // leaves the old conditions in place.
+    let conditions: Record<string, unknown> | null | undefined = policy?.conditions ? null : undefined;
     if (conditionsEnabled && conditionsText.trim()) {
       conditions = JSON.parse(conditionsText) as Record<string, unknown>;
     }
@@ -312,6 +321,7 @@ export function usePolicyFormState({
     conditionsError,
     resourceTypeOptions,
     actionOptions,
+    hasUnsavedResourceType,
     handleActionsChange,
     handleResourceTypeChange,
     requestClose,

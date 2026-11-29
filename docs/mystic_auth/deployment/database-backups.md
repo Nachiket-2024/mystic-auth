@@ -53,7 +53,7 @@ CBC has no authenticated-encryption mode of its own (`openssl enc -aes-256-gcm` 
 
 Run `scripts/mystic_auth/db/backup-verification/backup-freshness-check.sh` from an external
 monitoring scheduler to verify that every required database has a recent,
-non-empty dump. It defaults to twice `BACKUP_INTERVAL_HOURS` and checks
+non-empty dump. It defaults to twice `BACKUP_INTERVAL_HOURS` (24 if unset, as in Compose) and checks
 `POSTGRES_DB` plus `bugsink`; set `BACKUP_MAX_AGE_HOURS` or pass the directory
 and maximum age explicitly when the deployment needs a different policy:
 
@@ -67,7 +67,7 @@ itself for off-host freshness.
 
 Run `scripts/mystic_auth/db/backup-verification/check-backup-encryption.sh`
 periodically (or from the same external scheduler as the freshness check) to
-find plaintext `.dump`/`.sql` files and encrypted dumps with missing, empty, or
+find plaintext `.dump`/`.sql` files, leftover decrypted `.verify` files, and encrypted dumps with missing, empty, or
 malformed HMAC sidecars. This catches backup artifacts left behind during a
 format change even though restore itself tolerates a missing HMAC tag on an
 older dump (see above). The check defaults to `./backups`; pass a directory

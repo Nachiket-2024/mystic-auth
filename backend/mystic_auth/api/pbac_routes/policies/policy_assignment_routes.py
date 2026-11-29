@@ -168,8 +168,10 @@ async def remove_policy_from_user(
     # system_superuser would leave no one able to manage the authorization
     # system at all, not even to reassign it back.
     if policy_name == SYSTEM_SUPERUSER_POLICY_NAME:
-        holder_count = await policy_repository.count_assignments(policy.id, db)
-        if holder_count <= 1:
+        # Locks the holder rows until the removal commits, so two concurrent
+        # revokes cannot both see a second holder and strip every assignment.
+        holders = await policy_repository.get_holder_emails_for_update(policy.id, db)
+        if len(holders) <= 1:
             raise AppError(
                 status_code=status.HTTP_409_CONFLICT,
                 code="CANNOT_REMOVE_LAST_SUPERUSER_ASSIGNMENT",
@@ -263,8 +265,10 @@ async def revoke_policy_action_from_user(
     # removing the last assignment would still leave no one able to manage
     # the authorization system as system_superuser itself.
     if policy_name == SYSTEM_SUPERUSER_POLICY_NAME:
-        holder_count = await policy_repository.count_assignments(policy.id, db)
-        if holder_count <= 1:
+        # Locks the holder rows until the removal commits, so two concurrent
+        # revokes cannot both see a second holder and strip every assignment.
+        holders = await policy_repository.get_holder_emails_for_update(policy.id, db)
+        if len(holders) <= 1:
             raise AppError(
                 status_code=status.HTTP_409_CONFLICT,
                 code="CANNOT_REMOVE_LAST_SUPERUSER_ASSIGNMENT",
@@ -321,7 +325,8 @@ async def list_user_policies(
 ):
     """Every policy assigned to this user (active or not, for inspection,
     not an authorization decision)."""
-    await get_or_404(user_crud.get_by_email(user_email, db), "User not found", code="USER_NOT_FOUND")
+    user = await get_or_404(user_crud.get_by_email(user_email, db), "User not found", code="USER_NOT_FOUND")
+    user_email = user.email
 
     policies = await policy_repository.get_policies_for_user(user_email, db)
     return UserPoliciesRead(user_email=user_email, policies=[PolicyRead.model_validate(p) for p in policies])

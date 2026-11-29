@@ -118,7 +118,7 @@ describe('useUserAccessDialogState: direct permission grant/revoke', () => {
 });
 
 describe('useUserAccessDialogState: recentAccessChangesQuery (Details tab "Recent access changes")', () => {
-  it('fetches the target user\'s access-change log via the admin route when the caller holds security_audit:read', async () => {
+  it('fetches the target user\'s access-change log via the management route when the caller holds security_audit:read', async () => {
     useAuthStore.setState({ email: SELF_EMAIL, isAuthenticated: true, permissions: ['policies:read', 'permissions:read', 'security_audit:read'] });
     mock
       .onGet(`/audit/security-log/users/${encodedTarget}`)
@@ -130,7 +130,7 @@ describe('useUserAccessDialogState: recentAccessChangesQuery (Details tab "Recen
     expect(result.current.canReadSecurityAudit).toBe(true);
   });
 
-  it('never fires the admin route for another user without security_audit:read - the section is simply omitted', async () => {
+  it('never fires the management route for another user without security_audit:read - the section is simply omitted', async () => {
     useAuthStore.setState({ email: SELF_EMAIL, isAuthenticated: true, permissions: ['policies:read', 'permissions:read'] });
     const { result } = renderState();
     await waitFor(() => expect(result.current.userPoliciesQuery.isSuccess).toBe(true));

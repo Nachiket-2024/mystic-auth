@@ -42,6 +42,7 @@
     "CANNOT_PURGE_OWN_ACCOUNT": "You cannot permanently remove your own account through this action",
     "USER_NOT_DELETED": "This user has not been deleted",
     "PASSWORD_MUST_DIFFER_FROM_CURRENT": "New password must be different from the current password",
+    "FIRST_PASSWORD_ALREADY_SET": "This account already has a password",
     "CURRENT_PASSWORD_INCORRECT": "Current password is incorrect",
     "NAME_EMAIL_PASSWORD_REQUIRED": "Name, email, and password are required",
     "NO_REFRESH_TOKEN_COOKIE": "No active session was found",
@@ -56,7 +57,7 @@
     "OAUTH_STATE_INVALID": "Your sign-in attempt expired or could not be verified. Please try again",
     "OAUTH_EMAIL_NOT_VERIFIED": "Your Google account's email address is not verified. Please verify it with Google and try again",
     "OAUTH_CANCELLED": "Sign-in with Google was cancelled",
-    "PASSKEY_STEP_UP_REQUIRED": "Confirm your identity to change passkeys",
+    "PASSKEY_STEP_UP_REQUIRED": "Confirm your identity to continue",
     "PASSKEY_STEP_UP_FAILED": "Google confirmation did not match this account. Use the Google account you signed up with",
     "PASSKEY_STEP_UP_PASSWORD_UNAVAILABLE": "This account has no password. Confirm with a passkey instead"
 }

@@ -56,7 +56,12 @@ export function PolicyActionsTable({
               "flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border-default bg-bg-surface px-3 py-2.5",
               canToggle && "cursor-pointer",
             )}
-            onClick={toggleFromContent}
+            onClick={(event) => {
+              // The switch and copy button handle their own clicks; without
+              // this the switch would send the revoke twice.
+              if ((event.target as HTMLElement).closest("button,[role='switch']")) return;
+              toggleFromContent();
+            }}
           >
             <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
               <p

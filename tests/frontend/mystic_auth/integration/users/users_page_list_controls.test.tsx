@@ -21,7 +21,7 @@ function seed(permissions: string[], email = 'admin@example.com') {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: 'Test Admin',
+    name: 'Test Manager',
     email,
     role: 'admin',
     permissions,
@@ -46,7 +46,7 @@ function renderPage(initialEntries = ['/users']) {
 const SAMPLE_USERS = [
   {
     id: 1,
-    name: 'Admin User',
+    name: 'Manager User',
     email: 'admin@example.com',
     role: 'admin',
     is_verified: true,
@@ -124,7 +124,7 @@ describe('UsersPage list controls', () => {
 
     renderPage(['/users?policy=report_viewer']);
 
-    expect(await screen.findByText('Admin User')).toBeInTheDocument();
+    expect(await screen.findByText('Manager User')).toBeInTheDocument();
     expect(screen.queryByText('Regular User')).toBeNull();
     expect(mock.history.get.filter((request) => request.url === '/users/').at(-1)?.params)
       .toMatchObject({ policy: 'report_viewer' });
@@ -145,9 +145,9 @@ describe('UsersPage list controls', () => {
     await screen.findByText('Regular User');
     await user.type(screen.getByPlaceholderText('Search by name or email...'), 'regular');
 
-    // Debounced: the filtered result (and the admin row disappearing)
+    // Debounced: the filtered result (and the manager row disappearing)
     // shouldn't show up until after the debounce window.
-    await waitFor(() => expect(screen.queryByText('Admin User')).toBeNull(), { timeout: 2000 });
+    await waitFor(() => expect(screen.queryByText('Manager User')).toBeNull(), { timeout: 2000 });
     expect(await screen.findByText('Regular User')).toBeInTheDocument();
 
     const lastRequest = mock.history.get[mock.history.get.length - 1];
@@ -173,7 +173,7 @@ describe('UsersPage list controls', () => {
     await user.selectOptions(screen.getByLabelText('Filter by role', { selector: 'select' }), 'admin');
 
     await waitFor(() => expect(screen.queryByText('Regular User')).toBeNull());
-    expect(screen.getByText('Admin User')).toBeInTheDocument();
+    expect(screen.getByText('Manager User')).toBeInTheDocument();
 
     const lastRequest = mock.history.get[mock.history.get.length - 1];
     expect(lastRequest.params).toMatchObject({ role: 'admin' });
@@ -201,7 +201,7 @@ describe('UsersPage list controls', () => {
     await user.click(screen.getByRole('button', { name: 'user_management' }));
 
     await waitFor(() => expect(screen.queryByText('Regular User')).toBeNull());
-    expect(screen.getByText('Admin User')).toBeInTheDocument();
+    expect(screen.getByText('Manager User')).toBeInTheDocument();
 
     const lastRequest = mock.history.get.filter((r) => r.url === '/users/').at(-1);
     expect(lastRequest?.params).toMatchObject({ policy: 'user_management' });
@@ -229,7 +229,7 @@ describe('UsersPage list controls', () => {
     await user.selectOptions(screen.getByLabelText('Filter by verified status', { selector: 'select' }), 'true');
 
     await waitFor(() => expect(screen.queryByText('Regular User')).toBeNull());
-    expect(screen.getByText('Admin User')).toBeInTheDocument();
+    expect(screen.getByText('Manager User')).toBeInTheDocument();
     const lastRequest = mock.history.get.filter((r) => r.url === '/users/').at(-1);
     expect(lastRequest?.params).toMatchObject({ policy: 'self_service', is_verified: true });
   });
@@ -253,7 +253,7 @@ describe('UsersPage list controls', () => {
     await user.click(await screen.findByRole('button', { name: formatPolicyActionLabel('users:list_all') }));
 
     await waitFor(() => expect(screen.queryByText('Regular User')).toBeNull());
-    expect(screen.getByText('Admin User')).toBeInTheDocument();
+    expect(screen.getByText('Manager User')).toBeInTheDocument();
 
     const lastRequest = mock.history.get.filter((r) => r.url === '/users/').at(-1);
     expect(lastRequest?.params).toMatchObject({ permission: 'users:list_all' });

@@ -1,5 +1,5 @@
 # Unit coverage for RateLimitDashboardService.list_active_limits /
-# reset_counter, the admin Rate Limit Dashboard's read/reset primitives.
+# reset_counter, the management Rate Limit Dashboard's read/reset primitives.
 # Patches valkey_client's individual methods directly rather than
 # standing up a real Valkey, since these are pure request/response-shape
 # tests (see test_rate_limit_routes_integration.py for the real-Valkey

@@ -42,7 +42,7 @@ if ($Args.Count -eq 0) {
     # convention as env_file ordering elsewhere in this template.
     foreach ($valuesFile in @($ValuesFile, $AppValuesFile)) {
         if (-not (Test-Path $valuesFile)) { continue }
-        foreach ($line in Get-Content $valuesFile) {
+        foreach ($line in Get-Content $valuesFile -Encoding UTF8) {
             if ($line -eq "" -or $line.StartsWith("#") -or -not $line.Contains("=")) {
                 continue
             }
@@ -104,7 +104,7 @@ foreach ($f in $Files) {
         continue
     }
 
-    $content = Get-Content $f -Raw
+    $content = Get-Content $f -Raw -Encoding UTF8
 
     foreach ($key in $Assignments.Keys) {
         $pattern = "(?m)^$([regex]::Escape($key))=.*"
@@ -115,7 +115,8 @@ foreach ($f in $Files) {
         }
     }
 
-    Set-Content -Path $f -Value $content -NoNewline
+    # UTF-8 without BOM: Windows PowerShell's Set-Content would write ANSI.
+    [IO.File]::WriteAllText((Resolve-Path -LiteralPath $f).ProviderPath, $content)
 }
 
 if ($MissingFiles.Count -gt 0) {

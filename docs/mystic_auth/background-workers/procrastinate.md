@@ -17,11 +17,11 @@ The queue is [Procrastinate](https://procrastinate.readthedocs.io/), which store
 
 Request handlers enqueue mail by calling `backend/mystic_auth/procrastinate_tasks/email_tasks.py::send_email_task.defer_async(...)`. Procrastinate inserts the job as a row in the `procrastinate_jobs` table (in the same Postgres database everything else here already uses), and the `procrastinate_worker` container's worker process picks it up.
 
-`backend/mystic_auth/procrastinate_tasks/procrastinate_app.py` defines the `procrastinate.App` and its connector, split into its own module so the `App` instance exists before any `@app.task`/`@app.periodic` decorator runs (both task modules import `app` from here, avoiding a circular import between them):
+`backend/mystic_auth/procrastinate_tasks/procrastinate_app.py` defines the `procrastinate.App` and its connector, split into its own module so the `App` instance exists before any `@app.task`/`@app.periodic` decorator runs (every task module imports `app` from here, which avoids circular imports):
 
 ```python
 connector = PsycopgConnector(
-    conninfo=settings.procrastinate_database_url,
+    conninfo=settings.procrastinate_worker_database_url,
     min_size=1,
     max_size=10,
 )
@@ -31,14 +31,16 @@ app = App(
     import_paths=[
         "mystic_auth.procrastinate_tasks.email_tasks",
         "mystic_auth.procrastinate_tasks.account_purge_tasks",
-        "mystic_auth.procrastinate_tasks.account_lifecycle_tasks",
         "mystic_auth.procrastinate_tasks.audit_log_tasks",
+        "mystic_auth.procrastinate_tasks.alert_tasks",
         "mystic_auth.procrastinate_tasks.maintenance_tasks",
+        "mystic_auth.procrastinate_tasks.account_lifecycle_tasks",
+        # plus the paths from PROCRASTINATE_TASK_IMPORT_PATHS
     ],
 )
 ```
 
-`settings.procrastinate_database_url` (`core/settings.py`) translates `DATABASE_URL`'s SQLAlchemy `postgresql+asyncpg://` dialect prefix into the bare `postgresql://` DSN Procrastinate's `PsycopgConnector` expects. The connector opens its own psycopg connection pool, entirely separate from the SQLAlchemy engine `database/connection.py` builds: two independent pools onto the same database, not a shared one.
+`settings.procrastinate_worker_database_url` (`core/settings.py`) takes `APP_DATABASE_URL` (or `DATABASE_URL` if that is empty) and translates its SQLAlchemy `postgresql+asyncpg://` dialect prefix into the bare `postgresql://` DSN Procrastinate's `PsycopgConnector` expects. The connector opens its own psycopg connection pool, entirely separate from the SQLAlchemy engine `database/connection.py` builds: two independent pools onto the same database, not a shared one.
 
 The FastAPI process itself needs this connector open too, since request handlers call `.defer_async(...)` directly: `backend/app/main.py`'s lifespan opens it (`await procrastinate_app.open_async()`) before serving traffic and closes it on shutdown, the same pattern as the Valkey client and the SQLAlchemy engine.
 
@@ -158,7 +160,9 @@ credentials or one-time tokens.
 
 | Task | Enqueued from | Purpose |
 |---|---|---|
-| `send_email_task(to_email, subject, body, is_html=True)` | `auth/verify_account/account_verification_service.py`, `auth/password_logic/password_reset_service.py`, `user_lifecycle/account_deletion_service.py` | Sends email from the Procrastinate worker via the configured SMTP sender (`aiosmtplib`) |
+| `send_email_task(to_email, subject, body, is_html=True)` | `auth/verify_account/account_verification_service.py`, `auth/password_logic/password_reset_service.py`, `user_lifecycle/account_deletion_service.py`, `auth/passkeys/passkey_notification_service.py` | Sends email from the Procrastinate worker via the configured SMTP sender (`aiosmtplib`) |
+| `log_authorization_decision_task(entry)` | `authorization/services/authorization_audit_logger.py` | Writes one authorization audit row off the request path, up to 3 attempts |
+| `deliver_security_alert_task(event_type, payload)` | `error_monitoring/sentry_service.py` | Posts one metadata-only security alert to the webhook, up to 5 attempts |
 | `purge_expired_soft_deleted_accounts(timestamp)` | `@app.periodic(cron="0 3 * * *")`, deferred automatically by the worker's internal `PeriodicDeferrer` | Daily hard-purge of accounts past their soft-delete grace period; see [Account Deletion](../authentication/account-deletion/README.md) |
 | `purge_expired_sessions(timestamp)` | `@app.periodic(cron="30 3 * * *")` | Removes session-mirror rows that expired without an explicit revoke |
 | `purge_consumed_refresh_tokens(timestamp)` | `@app.periodic(cron="35 3 * * *")` | Removes expired durable refresh-token replay claims in bounded batches |
@@ -170,7 +174,7 @@ credentials or one-time tokens.
 
 `send_email_task` itself doesn't talk to SMTP directly: it delegates to `emails/email_sender.py::email_sender` (an `EmailSender` protocol with one concrete `SMTPEmailSender` implementation). This is not a plugin system: swapping providers (e.g. SES, SendGrid, Postmark) means writing one new class and pointing `email_sender` at it, without touching the Procrastinate task or its callers.
 
-Both email call sites build the HTML body via `emails/email_template_service.py::render_transactional_email` (a shared template with the app name/support address baked in from settings), then enqueue with `send_email_task.defer_async(...)`:
+The email call sites build the HTML body via `emails/email_template_service.py::render_transactional_email` (a shared template with the app name/support address baked in from settings), then enqueue with `send_email_task.defer_async(...)`:
 
 ```python
 await send_email_task.defer_async(
@@ -194,7 +198,7 @@ Procrastinate's own job-lifecycle logging (distinct from the app's `send_email_t
 
 | Setting | Purpose |
 |---|---|
-| `DATABASE_URL` | Same Postgres database as everything else; `settings.procrastinate_database_url` derives the bare `postgresql://` DSN Procrastinate needs from it |
+| `APP_DATABASE_URL`, else `DATABASE_URL` | Same Postgres database as everything else; `settings.procrastinate_worker_database_url` derives the bare `postgresql://` DSN Procrastinate needs from it |
 | `FROM_EMAIL` | SMTP "From" address, also the account authenticating to the SMTP server |
 | `GMAIL_APP_PASSWORD` | App password for the `FROM_EMAIL` account (Gmail requires a per-app password for SMTP with 2FA enabled) |
 | `SUPPORT_EMAIL` | Used as the email's `Reply-To` and footer contact. The variable must exist, but an empty value falls back to `FROM_EMAIL` |
@@ -233,9 +237,9 @@ That's the dead-letter queue this template has: no separate infrastructure or UI
 
 ## Testing
 
-`tests/backend/mystic_auth/unit/procrastinate_tasks/test_email_tasks_unit.py` exercises `send_email_task` directly (the success path, the failure-raises-for-retry path) and `EMAIL_RETRY` directly (the exponential-backoff-plus-jitter formula, the 3-attempt cap). `tests/backend/mystic_auth/unit/procrastinate_tasks/test_account_purge_tasks_unit.py` covers the periodic task's cron registration and its CRUD/service wiring with mocked collaborators; `tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_app_unit.py` covers worker lifecycle observers and safe failure handling; `tests/backend/mystic_auth/unit/user_lifecycle/test_account_lifecycle_events_unit.py` covers event payloads and listener retry behavior; `tests/backend/mystic_auth/integration/user/test_account_purge_task_integration.py` covers the same job end-to-end against real Postgres. The call sites (`account_verification_service.py`, `password_reset_service.py`, `account_deletion_service.py`) are separately tested with `send_email_task.defer_async` mocked/patched. See [Testing Overview](../testing/overview.md).
+`tests/backend/mystic_auth/unit/procrastinate_tasks/test_email_tasks_unit.py` exercises `send_email_task` directly (the success path, the failure-raises-for-retry path) and `EMAIL_RETRY` directly (the exponential-backoff-plus-jitter formula, the 3-attempt cap). `tests/backend/mystic_auth/unit/procrastinate_tasks/test_account_purge_tasks_unit.py` covers the periodic task's cron registration and its CRUD/service wiring with mocked collaborators; `tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_app_unit.py` covers worker lifecycle observers and safe failure handling; `tests/backend/mystic_auth/unit/user_lifecycle/test_account_lifecycle_events_unit.py` covers event payloads and listener retry behavior; `tests/backend/mystic_auth/integration/user/test_account_purge_task_integration.py` covers the same job end-to-end against real Postgres. The call sites (`account_verification_service.py`, `password_reset_service.py`, `account_deletion_service.py`, `passkey_notification_service.py`) are separately tested with `send_email_task.defer_async` mocked/patched. See [Testing Overview](../testing/overview.md).
 
-`tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_schema_migrations_unit.py` and the migration round-trip integration test cover the schema upgrade path described in [Upgrading Procrastinate](#upgrading-procrastinate).
+`tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_schema_migrations_unit.py` guards the process described in [Upgrading Procrastinate](#upgrading-procrastinate), and the migration round-trip integration test checks that a downgrade leaves no Procrastinate object behind.
 
 `tests/backend/conftest.py`'s `_procrastinate_app_lifecycle` fixture opens and closes `procrastinate_app`'s connector fresh around every test, the same per-event-loop reasoning as the Postgres/Valkey pool fixtures beside it: pytest-asyncio hands each test its own event loop, and a psycopg connection pool opened in one test's loop isn't safe to reuse from another's. That same file also points tests at a dedicated `mystic_auth_test` database rather than the real one a running dev stack's own `procrastinate_worker` container reads from - see [Testing Overview: Dedicated test database](../testing/overview.md#dedicated-test-database) for why.
 
@@ -243,14 +247,14 @@ That's the dead-letter queue this template has: no separate infrastructure or UI
 
 ## Upgrading Procrastinate
 
-Procrastinate keeps its own schema (`procrastinate_jobs` and its functions and types). Migration `a4c1e8f2b6d3` applies the installed package's full schema once, so a database created on an older release keeps the older schema when the package version moves. Each release that changes the schema ships SQL migration scripts for exactly that case, and a revision under `backend/alembic/versions/` has to apply them. Migration `b7d4e1a9c2f6` does this for 3.12: it adds the `lock_mode` column and the newer defer functions, and builds and drops the two indexes concurrently, outside a transaction, as Procrastinate requires. A fresh database already has the 3.12 schema, so the revision skips itself there.
+Procrastinate keeps its own schema (`procrastinate_jobs` and its functions and types). The [baseline migration](../database/migration-baseline.md) applies the installed package's full schema once, so an existing database keeps its schema when the package version moves. Each release that changes the schema ships SQL migration scripts for exactly that case, and a new revision under `backend/alembic/versions/` has to apply them.
 
 ```mermaid
 flowchart TD
     Bump["Bump procrastinate in requirements.in"] --> Test["Unit test compares the newest packaged\nmigration with the newest Alembic revision"]
     Test -->|"package has a newer migration"| Fail["Test fails"]
     Fail --> Revision["Add a guarded revision that applies the\nscripts and set PROCRASTINATE_SCHEMA_VERSION"]
-    Revision --> Check["Integration test upgrades a database built on the\nprevious schema and compares it with a fresh one"]
+    Revision --> Check["Add an integration test that upgrades a database\non the previous schema and compares it with a fresh one"]
     Test -->|"nothing newer"| Done["Nothing to add"]
     Check --> Done
 ```
@@ -258,8 +262,53 @@ flowchart TD
 When you bump `procrastinate`:
 
 1. Run the unit test `test_procrastinate_schema_migrations_unit.py`. It fails when the installed package ships a migration that no revision handles.
-2. Copy the pattern of `b7d4e1a9c2f6` for the new version: skip when a fresh database already has the new objects, apply the packaged scripts in name order, and run the ones that use `CONCURRENTLY` in `autocommit_block()`.
-3. Extend `test_database_on_the_previous_procrastinate_schema_upgrades_to_head`, which builds a database on the previous schema from the packaged scripts, inserts a queued job, upgrades to head and compares the result with a fresh database.
+2. Add a revision that applies that release's scripts to existing databases, using the example below.
+3. Add an integration test that builds a database on the previous schema from the packaged scripts, inserts a queued job, upgrades to head and compares the result with a fresh database.
+
+A fresh database already gets the new schema from the baseline, so the revision must skip itself there. Check for an object that only the new release has:
+
+```python
+from importlib import resources
+
+import sqlalchemy as sa
+from sqlalchemy.util import await_only
+
+from alembic import op
+
+PROCRASTINATE_SCHEMA_VERSION = "NN.NN.NN"  # the release whose scripts this applies
+
+
+def upgrade() -> None:
+    # Replace the name with a type or function that is new in this release.
+    if op.get_bind().execute(sa.text("SELECT to_regtype('procrastinate_new_type')")).scalar() is not None:
+        return  # fresh database: the baseline already applied this schema
+    migrations = resources.files("procrastinate").joinpath("sql/migrations")
+    # "pre" scripts are numbered below "post" ones, so name order is apply order.
+    scripts = sorted(
+        (f for f in migrations.iterdir() if f.name.startswith(f"{PROCRASTINATE_SCHEMA_VERSION}_")),
+        key=lambda f: f.name,
+    )
+    if not scripts:
+        raise RuntimeError(f"No {PROCRASTINATE_SCHEMA_VERSION} scripts in the installed procrastinate package.")
+    for script in scripts:
+        sql = script.read_text()
+        if "CONCURRENTLY" in sql.upper():
+            # Must run as a single statement outside a transaction.
+            with op.get_context().autocommit_block():
+                _execute(sql)
+        else:
+            _execute(sql)
+
+
+def _execute(sql: str) -> None:
+    # Alembic's own connection (a second one would wait on its locks). The asyncpg
+    # connection accepts scripts with several statements.
+    connection = op.get_bind().connection.driver_connection
+    assert connection is not None
+    await_only(connection.execute(sql, timeout=300))
+```
+
+Applying both the "pre" and "post" scripts in one revision is safe here because Alembic finishes before the backend and worker start.
 
 ---
 

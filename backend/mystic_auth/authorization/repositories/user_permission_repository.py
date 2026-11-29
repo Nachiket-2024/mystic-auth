@@ -30,6 +30,7 @@ class UserPermissionRepository:
         if cached is not None:
             return cached
 
+        stamp = await authorization_cache_service.read_stamp(user_email)
         stmt = (
             select(UserPermission)
             .join(User, User.id == UserPermission.user_id)
@@ -38,7 +39,7 @@ class UserPermissionRepository:
         result = await db.execute(stmt)
         grants = list(result.scalars().all())
 
-        await authorization_cache_service.set_user_permissions(user_email, grants)
+        await authorization_cache_service.set_user_permissions(user_email, grants, stamp)
         return grants
 
     @staticmethod
@@ -181,12 +182,30 @@ class UserPermissionRepository:
                 db.add(row)
             else:
                 already_held = False
-                db.add(
-                    UserPermission(
-                        user_id=user.id, action=item.action, resource_type=item.resource_type,
-                        conditions=item.conditions, assigned_by=assigned_by,
-                    )
+                row = UserPermission(
+                    user_id=user.id, action=item.action, resource_type=item.resource_type,
+                    conditions=item.conditions, assigned_by=assigned_by,
                 )
+                try:
+                    # SAVEPOINT, as in assign_permission_to_user: a concurrent
+                    # grant of this item must not fail the rest of the batch.
+                    async with db.begin_nested():
+                        db.add(row)
+                        await db.flush()
+                except IntegrityError:
+                    winner = await db.execute(
+                        select(UserPermission).where(
+                            UserPermission.user_id == user.id,
+                            UserPermission.action == item.action,
+                            UserPermission.resource_type == item.resource_type,
+                        )
+                    )
+                    row = winner.scalar_one()
+                    row.conditions = item.conditions
+                    row.is_active = True
+                    row.assigned_by = assigned_by
+                # A repeat of this item later in the batch updates this row.
+                existing_by_key[key] = row
             status: Literal["success", "already_held"] = "already_held" if already_held else "success"
             results.append(BulkItemResult(user_email=user.email, identifier=item.action, status=status))
 

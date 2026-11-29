@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { readStored, writeStored } from "./safeStorage";
+
 export type ColorMode = "light" | "dark";
 
 interface ThemeState {
@@ -11,7 +13,7 @@ interface ThemeState {
 const STORAGE_KEY = "color-mode";
 
 function getInitialColorMode(): ColorMode {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = readStored(STORAGE_KEY);
     if (stored === "light" || stored === "dark") return stored;
     // No stored preference yet: respect the OS/browser setting once, on first visit
     // only (any toggle immediately writes to storage above, so this never overrides
@@ -40,13 +42,13 @@ export const useThemeStore = create<ThemeState>((set) => ({
     toggleColorMode: () =>
         set((state) => {
             const next: ColorMode = state.colorMode === "dark" ? "light" : "dark";
-            window.localStorage.setItem(STORAGE_KEY, next);
+            writeStored(STORAGE_KEY, next);
             applyColorModeClass(next);
             return { colorMode: next };
         }),
 
     setColorMode: (mode) => {
-        window.localStorage.setItem(STORAGE_KEY, mode);
+        writeStored(STORAGE_KEY, mode);
         applyColorModeClass(mode);
         set({ colorMode: mode });
     },

@@ -34,6 +34,10 @@ export const matrixPermissionProfiles = [
     "users:read_own", "users:update_own", "rate_limits:read", "rate_limits:reset",
   ]),
   matrixProfile("matrix-security-auditor", ["users:read_own", "users:update_own", "security_audit:read"]),
+  matrixProfile("matrix-lifecycle-maintainer", [
+    "users:read_own", "users:update_own", "policies:read", "policies:update",
+    "policies:revoke", "security_audit:read", "users:delete_any", "users:reactivate",
+  ]),
   matrixProfile("matrix-direct-policy-reader", [
     "users:read_own", "users:update_own", "users:list_all", "policies:read",
   ]),

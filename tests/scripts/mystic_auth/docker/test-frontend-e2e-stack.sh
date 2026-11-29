@@ -34,6 +34,15 @@ script=ci/mystic_auth/frontend-e2e-stack.sh
 fail() { echo "FAIL: $*" >&2; exit 1; }
 env_file=env/mystic_auth/.env.dev
 
+# The script's refusals start with ::error::, which GitHub Actions turns into
+# an annotation. Capture them here so a passing run shows none.
+expect_refusal() { # <VAR=value> <expected message>
+  local output
+  if output="$(env "$1" "$script" up 2>&1)"; then fail "up must refuse: $2"; fi
+  # On a mismatch, show the output with "::" broken so it stays plain text.
+  grep -qF "$2" <<<"$output" || fail "expected '$2', got: ${output//::/: :}"
+}
+
 E2E_COMPOSE_PROJECT_NAME=iso-e2e E2E_DOCKER_SUBNET=172.31.9.0/24 "$script" prepare
 grep -qx 'COMPOSE_PROJECT_NAME=iso-e2e' "$env_file" || fail "project name override not applied"
 grep -qx 'DOCKER_SUBNET=172.31.9.0/24' "$env_file" || fail "subnet override not applied"
@@ -42,8 +51,8 @@ grep -qx 'DOCKER_SUBNET=172.31.9.0/24' "$env_file" || fail "subnet override not 
 grep -q 'compose.*up -d' "$FAKE_LOG" || fail "up did not reach compose"
 
 : > "$FAKE_LOG"
-if FAKE_CONTAINERS=abc123 "$script" up 2>/dev/null; then fail "up must refuse an existing project"; fi
-if FAKE_SUBNETS=172.31.9.0/24 "$script" up 2>/dev/null; then fail "up must refuse a used subnet"; fi
+expect_refusal FAKE_CONTAINERS=abc123 "Compose project 'iso-e2e' already has containers"
+expect_refusal FAKE_SUBNETS=172.31.9.0/24 "Docker subnet 172.31.9.0/24 is already used by another network"
 [ ! -s "$FAKE_LOG" ] || fail "compose ran despite a refusal"
 
 rm -f "$env_file" env/app/.env.dev env/mystic_auth/.env.dev.ci-created

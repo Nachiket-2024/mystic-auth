@@ -106,7 +106,7 @@ async def test_bulk_assign_policies_is_best_effort_not_all_or_nothing(client, cr
 async def test_bulk_assign_policies_reports_already_held_without_duplicating_the_row(client, created_emails):
     """Assigning a policy a user already holds must not error and must not
     add a second row - it's reported "already_held", distinct from a fresh
-    "success", so a bulk-assign-across-many-users UI can tell an admin
+    "success", so a bulk-assign-across-many-users UI can tell a manager
     which selected users this action actually changed anything for (see
     BulkOperationResultList.tsx)."""
     system_email = unique_email("system")
@@ -180,7 +180,7 @@ async def test_concurrent_bulk_assigns_of_the_same_pair_do_not_fail_the_whole_ba
     Uses two independent authenticated clients (real cookie sessions, real
     Postgres) firing concurrently: one shared (user, policy) pair plus one
     distinct, non-conflicting pair per request, exactly like two different
-    admins in two different browser tabs each bulk-assigning an overlapping
+    managers in two different browser tabs each bulk-assigning an overlapping
     selection.
     """
     system_email = unique_email("system")

@@ -1,4 +1,4 @@
-# AuthorizationService._get_effective_policies fetches both the user's assigned
+# AuthorizationService.get_effective_policies fetches both the user's assigned
 # policies and their direct permission grants. Most tests in this directory only
 # care about the policy-fetching side, so this autouse fixture stubs the
 # direct-grants fetch to "the user holds none" by default. Tests that exercise

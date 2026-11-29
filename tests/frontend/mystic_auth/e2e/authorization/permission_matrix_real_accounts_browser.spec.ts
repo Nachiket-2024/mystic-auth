@@ -126,6 +126,18 @@ test.describe("permission matrix - real seeded accounts, real backend", () => {
       await page.goto("/dashboard");
       await expect(page.locator("main")).toBeVisible();
 
+      const nav = page.getByRole("navigation");
+      await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+      const navExpectations = [
+        ["Users", has(actualPermissions, "users:list_all")],
+        ["Policies", has(actualPermissions, "policies:read") || has(actualPermissions, "policies:create")],
+        ["Permissions", has(actualPermissions, "permissions:read")],
+        ["Rate Limits", has(actualPermissions, "rate_limits:read")],
+      ] as const;
+      for (const [name, allowed] of navExpectations) {
+        await expect(nav.getByRole("link", { name, exact: true }), `${name} sidebar link`).toHaveCount(allowed ? 1 : 0);
+      }
+
       const routeExpectations = [
         ["/users", has(actualPermissions, "users:list_all")],
         [

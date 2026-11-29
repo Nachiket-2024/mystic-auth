@@ -19,7 +19,7 @@ export interface PolicyFormValues {
   description: string;
   actions: string[];
   resource_type: string;
-  conditions?: Record<string, unknown>;
+  conditions?: Record<string, unknown> | null;
 }
 
 interface PolicyFormDialogProps {
@@ -72,6 +72,7 @@ const PolicyFormDialog: React.FC<PolicyFormDialogProps> = ({
     conditionsError,
     resourceTypeOptions,
     actionOptions,
+    hasUnsavedResourceType,
     handleActionsChange,
     handleResourceTypeChange,
     requestClose,
@@ -131,7 +132,7 @@ const PolicyFormDialog: React.FC<PolicyFormDialogProps> = ({
             </form>
           </div>
           </div>
-          <PolicyFormDialogFooter saveSummary={saveSummary} isSaving={isSaving} canSave={canSave} isEditing={!!policy} showSave={tab === "basics" || !policy} onClose={requestClose} />
+          <PolicyFormDialogFooter saveSummary={saveSummary} isSaving={isSaving} canSave={canSave} isEditing={!!policy} showSave={tab === "basics" || !policy || hasUnsavedResourceType} onClose={requestClose} />
     </>
   );
 

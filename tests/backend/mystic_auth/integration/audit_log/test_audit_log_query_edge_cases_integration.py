@@ -88,7 +88,8 @@ async def test_my_audit_log_offset_past_the_end_returns_an_empty_list(client, cr
         assert resp.status_code == 200
         return resp.json()
 
-    await poll_for_entries(_fetch, lambda es: len(es) >= 1)
+    # Once a second: the route is rate limited.
+    await poll_for_entries(_fetch, lambda es: len(es) >= 1, interval=1.0)
 
     resp = await client.get("/authorization/audit-log/me", params={"offset": 10_000_000})
     assert resp.status_code == 200

@@ -6,7 +6,7 @@ $ErrorActionPreference = "Continue"
 # Command Prompt, so no MSYS_NO_PATHCONV equivalent is needed (see
 # docs/mystic_auth/docker/dev-workflow.md#running-a-one-off-command-inside-a-container).
 #
-# Usage: .\scripts\mystic_auth\docker\dev\backend-exec.ps1 python -m pytest tests/backend/mystic_auth/unit
+# Usage: .\scripts\mystic_auth\docker\dev\backend-exec.ps1 alembic heads
 #        .\scripts\mystic_auth\docker\dev\backend-exec.ps1 alembic heads
 #
 # -w /repo is needed for pytest (paths are relative to the repo root).

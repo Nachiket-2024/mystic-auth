@@ -49,8 +49,8 @@ async def test_regular_user_cannot_manage_policies(client, created_emails):
 @pytest.mark.asyncio
 async def test_management_without_policies_read_cannot_manage_policies(client, created_emails):
     # user_management doesn't include any policies:* action; only
-    # system_superuser does, so an ordinary admin must be denied here.
-    email = unique_email("admin")
+    # system_superuser does, so an ordinary manager must be denied here.
+    email = unique_email("manager")
     await create_verified_user(client, created_emails, email, [SELF_SERVICE_POLICY_NAME, USER_MANAGEMENT_POLICY_NAME])
 
     resp = await client.get("/authorization/policies")

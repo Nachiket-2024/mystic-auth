@@ -39,8 +39,7 @@ class SMTPEmailSender:
             # The template points at cid:brand-logo; ship the logo inside the
             # message so it shows in every client with nothing to host or fetch.
             if f"cid:{LOGO_CONTENT_ID}" in body:
-                logo_bytes, logo_subtype = load_email_logo()
-                message.add_related(logo_bytes, maintype="image", subtype=logo_subtype, cid=f"<{LOGO_CONTENT_ID}>")
+                message.add_related(load_email_logo(), maintype="image", subtype="png", cid=f"<{LOGO_CONTENT_ID}>")
         else:
             message.set_content(body)
 

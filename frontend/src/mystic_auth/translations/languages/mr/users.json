@@ -183,6 +183,12 @@
         "pageSelected_other": "या पानावरील सर्व {{count}} वापरकर्ते निवडलेले आहेत.",
         "selectAllMatching": "फिल्टरशी जुळणारे सर्व {{count}} निवडा",
         "allMatchingSelected_one": "सध्याच्या फिल्टरशी जुळणारा {{count}} वापरकर्ता निवडलेला आहे.",
+        "selectedUsers_one": "{{count}} वापरकर्ता निवडलेला",
+        "selectedUsers_other": "{{count}} वापरकर्ते निवडलेले",
+        "searchSelectedUsers": "निवडलेले वापरकर्ते शोधा",
+        "noSelectedUsersMatch": "तुमच्या शोधाशी कोणताही निवडलेला वापरकर्ता जुळत नाही.",
+        "matchingUsers_one": "{{count}} जुळणारा वापरकर्ता",
+        "matchingUsers_other": "{{count}} जुळणारे वापरकर्ते",
         "allMatchingSelected_other": "सध्याच्या फिल्टरशी जुळणारे सर्व {{count}} वापरकर्ते निवडलेले आहेत."
     },
     "columns": {
@@ -272,6 +278,10 @@
         "allPermissions": "सर्व परवानग्या",
         "permissionViaPolicy": "स्रोत: धोरणाद्वारे",
         "permissionDirect": "स्रोत: थेट परवानगी",
+        "filterChipSearch": "शोध: {{value}}",
+        "filterChipRole": "भूमिका: {{value}}",
+        "filterChipPolicy": "धोरण: {{value}}",
+        "filterChipPermission": "परवानगी: {{value}}",
         "clearFilters": "फिल्टर साफ करा",
         "deactivated": "निष्क्रिय",
         "failedToLoadUsers": "वापरकर्ते लोड करण्यात अयशस्वी",

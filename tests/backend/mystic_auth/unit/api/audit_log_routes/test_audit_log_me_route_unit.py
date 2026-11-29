@@ -23,7 +23,8 @@ async def test_list_my_audit_log_scopes_to_caller_email(mocker):
     )
     mocker.patch(f"{MODULE}.authorization_audit_log_repository.count_for_user", new_callable=AsyncMock, return_value=2)
 
-    result = await list_my_audit_log(
+    result = await list_my_audit_log.__wrapped__(
+        request=None,
         response=Response(),
         limit=50,
         offset=10,
@@ -62,7 +63,8 @@ async def test_list_my_audit_log_default_paging(mocker):
     )
     mocker.patch(f"{MODULE}.authorization_audit_log_repository.count_for_user", new_callable=AsyncMock, return_value=0)
 
-    await list_my_audit_log(
+    await list_my_audit_log.__wrapped__(
+        request=None,
         response=Response(),
         limit=100,
         offset=0,
@@ -102,7 +104,8 @@ async def test_list_my_audit_log_passes_field_filters_through(mocker):
     )
     mocker.patch(f"{MODULE}.authorization_audit_log_repository.count_for_user", new_callable=AsyncMock, return_value=0)
 
-    await list_my_audit_log(
+    await list_my_audit_log.__wrapped__(
+        request=None,
         response=Response(),
         limit=50,
         offset=0,

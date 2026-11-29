@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import func, select
 
 from backend.mystic_auth.auth.passkeys.passkey_model import PasskeyCredential
+from backend.mystic_auth.authorization.policies.default_policies import USER_MANAGEMENT_POLICY_NAME
 from backend.mystic_auth.database.connection import database
 from backend.mystic_auth.user.user_crud_collector import user_crud
 from backend.mystic_auth.user.user_model import UserRole
@@ -45,9 +46,9 @@ async def _count(email: str) -> int:
         )
 
 
-async def _make_target(client, created_emails, role=UserRole.user, passkeys=2):
+async def _make_target(client, created_emails, role=UserRole.user, passkeys=2, policies=()):
     email = unique_email("passkey-target")
-    await create_verified_user(client, created_emails, email, [])
+    await create_verified_user(client, created_emails, email, list(policies))
     if role != UserRole.user:
         async with database.async_session() as db:
             await user_crud.update_role(await user_crud.get_by_email(email, db), role, db)
@@ -96,7 +97,7 @@ async def test_caller_without_the_permission_is_forbidden_and_nothing_is_removed
 
 @pytest.mark.asyncio
 async def test_permission_alone_cannot_touch_a_privileged_target(client, created_emails):
-    target, _ = await _make_target(client, created_emails, role=UserRole.admin)
+    target, _ = await _make_target(client, created_emails, policies=[USER_MANAGEMENT_POLICY_NAME])
     await create_user_with_custom_policy(
         client, created_emails, unique_email("passkey-only"), ["users:manage_passkeys"], "users"
     )
@@ -109,7 +110,7 @@ async def test_permission_alone_cannot_touch_a_privileged_target(client, created
 
 @pytest.mark.asyncio
 async def test_permission_plus_manage_privileged_can_touch_a_privileged_target(client, created_emails):
-    target, _ = await _make_target(client, created_emails, role=UserRole.admin)
+    target, _ = await _make_target(client, created_emails, policies=[USER_MANAGEMENT_POLICY_NAME])
     await create_user_with_custom_policy(
         client,
         created_emails,

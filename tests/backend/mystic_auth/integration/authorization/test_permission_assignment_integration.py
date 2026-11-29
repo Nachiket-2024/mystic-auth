@@ -39,7 +39,7 @@ async def test_granting_a_direct_permission_actually_grants_access(client, creat
 
     # After the grant: target can list users - authorization is evaluated
     # fresh from the DB (direct grants normalized into the same evaluation
-    # path as policies, see AuthorizationService._get_effective_policies),
+    # path as policies, see AuthorizationService.get_effective_policies),
     # no new login/token needed.
     await client.post("/auth/login", json={"email": target_email, "password": PASSWORD})
     allowed = await client.get("/users/")
@@ -199,7 +199,7 @@ async def test_users_me_permissions_returns_the_callers_own_grants_without_permi
 
 
 @pytest.mark.asyncio
-async def test_users_me_permissions_is_not_shadowed_by_the_admin_route(client, created_emails):
+async def test_users_me_permissions_is_not_shadowed_by_the_management_route(client, created_emails):
     """Registration-order regression guard, same as the policies equivalent:
     /users/me/permissions must not be swallowed by
     /users/{user_email}/permissions."""

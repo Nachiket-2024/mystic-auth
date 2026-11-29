@@ -39,14 +39,15 @@ ENV_FILE="env/mystic_auth/.env${ENV_SUFFIX}"
 APP_ENV_FILE="env/app/.env${ENV_SUFFIX}"
 ENV_FILES=("$ENV_FILE" "$APP_ENV_FILE")
 
+# "|| true": a missing file or key must reach the clear message below, not exit silently.
 if [ -z "${POSTGRES_USER:-}" ]; then
-  POSTGRES_USER="$(grep -hm1 '^POSTGRES_USER=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2-)"
+  POSTGRES_USER="$(grep -hm1 '^POSTGRES_USER=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- || true)"
 fi
 if [ -z "${POSTGRES_DB:-}" ]; then
-  POSTGRES_DB="$(grep -hm1 '^POSTGRES_DB=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2-)"
+  POSTGRES_DB="$(grep -hm1 '^POSTGRES_DB=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- || true)"
 fi
 if [ -z "${BACKUP_ENCRYPTION_KEY:-}" ]; then
-  BACKUP_ENCRYPTION_KEY="$(grep -hm1 '^BACKUP_ENCRYPTION_KEY=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2-)"
+  BACKUP_ENCRYPTION_KEY="$(grep -hm1 '^BACKUP_ENCRYPTION_KEY=' "$APP_ENV_FILE" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- || true)"
   export BACKUP_ENCRYPTION_KEY
 fi
 

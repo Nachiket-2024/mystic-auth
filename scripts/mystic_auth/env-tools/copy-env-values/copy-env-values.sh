@@ -88,8 +88,9 @@ while IFS= read -r line || [ -n "$line" ]; do
   fi
 
   if grep -q "^${key}=" "$tmp"; then
-    awk -v key="$key" -v val="$value" '
-      BEGIN { pattern = "^" key "=" }
+    # ENVIRON, not -v: awk -v would rewrite backslashes inside the value.
+    key="$key" val="$value" awk '
+      BEGIN { key = ENVIRON["key"]; val = ENVIRON["val"]; pattern = "^" key "=" }
       $0 ~ pattern { print key "=" val; next }
       { print }
     ' "$tmp" > "${tmp}.next"

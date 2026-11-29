@@ -218,7 +218,7 @@ const SignupForm: React.FC<SignupFormProps> = ({ onSignedUp }) => {
             <div className="lg:col-span-2">
                 <PasswordStrengthPanel
                     password={password}
-                    label={t("signup.strengthLabel", { strength: passwordStrength || "-" })}
+                    label={t("signup.strengthLabel", { strength: passwordStrength ? t(`passwordRules.strength${passwordStrength}`) : "-" })}
                     rules={rules}
                     pristine={!password}
                     className="mt-0"

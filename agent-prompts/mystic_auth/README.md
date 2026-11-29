@@ -11,7 +11,8 @@ following the docs by hand.
 
 Each file is a task brief. Hand it to the agent with the project-specific
 context it needs, such as the target branch for an upstream sync. The prompt
-sets the goal and key safety boundaries; the agent should use the linked guide
+sets the goal and key safety boundaries (including never changing a database that holds
+data unless you ask); the agent should use the linked guide
 and current implementation for exact commands, then report concrete results
 and blockers.
 

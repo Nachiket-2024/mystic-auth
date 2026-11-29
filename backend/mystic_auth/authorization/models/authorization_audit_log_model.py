@@ -24,8 +24,7 @@ class AuthorizationAuditLog(Base):
     __tablename__ = "authorization_audit_log"
     __table_args__ = (
         # Declared here (rather than left implicit) so alembic's autogenerate
-        # sees the same composite index migration c7f1a3e9d2b6 created via
-        # raw SQL for exact column-direction control, otherwise `alembic
+        # sees this composite index and its column directions, otherwise `alembic
         # check`/`revision --autogenerate` would propose dropping it, since
         # nothing in the model would otherwise reference its existence.
         Index(
@@ -41,8 +40,7 @@ class AuthorizationAuditLog(Base):
     # The acting user's email, never their role (see PBAC decision-making).
     # No `index=True` here: this column is covered by the composite
     # `ix_audit_log_user_email_created_at` index instead (its leftmost
-    # prefix already serves plain user_email lookups), see migration
-    # c7f1a3e9d2b6 for the query-plan evidence behind that decision.
+    # prefix already serves plain user_email lookups).
     user_email: Mapped[str]
     action: Mapped[str] = mapped_column(index=True)
     resource_type: Mapped[str]

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import {
     getAuthorizationAuditLogApi,
@@ -35,6 +35,7 @@ export function useAuthorizationAuditLogQuery(page: number, pageSize: number, fi
             toPageResult(
                 await getAuthorizationAuditLogApi({ limit: pageSize, offset: (page - 1) * pageSize, ...filters })
             ),
+        placeholderData: keepPreviousData,
     });
 }
 
@@ -47,6 +48,7 @@ export function useMyAuthorizationAuditLogQuery(
             toPageResult(
                 await getMyAuthorizationAuditLogApi({ limit: pageSize, offset: (page - 1) * pageSize, ...filters })
             ),
+        placeholderData: keepPreviousData,
     });
 }
 

@@ -44,8 +44,8 @@ A keyboard-triggered (Cmd/Ctrl+K) search-and-jump UI in the frontend for quickly
 ## brand mark
 
 The visible app logo area rendered by `Logo.tsx` in the sidebar and auth
-layout. By default it is an icon plus `APP_NAME`. Setting
-`VITE_APP_LOGO_URL` makes it render that image instead. This is separate from
+layout. By default it is an icon plus `APP_NAME`. Adding
+`frontend/public/logo.png` makes it render that image instead (emails use it too). This is separate from
 the browser favicon, which uses `public/favicon.svg` until a signed-in user
 picks a per-user brand color. See [Appearance: Per-User Brand Color](../appearance/overview.md).
 

@@ -44,6 +44,9 @@ function invalidateSelfIfIncluded(emails: string[], options?: { marksPermissionC
 
 function wrapError(action: string) {
     return (error: unknown) => {
+        // Earlier batches may already be saved, so refetch instead of
+        // leaving the screen on the old data.
+        void queryClient.invalidateQueries();
         throw new Error(extractApiErrorMessage(error, action), { cause: error });
     };
 }

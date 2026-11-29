@@ -22,7 +22,7 @@ export function seed(permissions: string[], email = "admin@example.com") {
   useAuthStore.setState(initialAuthState, true);
   useAuthStore.getState().setAuthenticated(true);
   useAuthStore.getState().setProfile({
-    name: "Test Admin",
+    name: "Test Manager",
     email,
     role: "admin",
     permissions,
@@ -53,7 +53,7 @@ export function renderPage({ withToaster = false } = {}) {
 export const SAMPLE_USERS = [
   {
     id: 1,
-    name: "Admin User",
+    name: "Manager User",
     email: "admin@example.com",
     role: "admin",
     is_verified: true,

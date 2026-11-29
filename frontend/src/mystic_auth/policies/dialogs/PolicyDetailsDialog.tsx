@@ -95,13 +95,13 @@ function humanizeConditionKey(key: string): string {
     return label ? label.charAt(0).toUpperCase() + label.slice(1) : key;
 }
 
-function readableConditionValue(value: unknown): string {
+function readableConditionValue(value: unknown, yes: string, no: string): string {
     if (value === null || value === undefined) return "-";
-    if (typeof value === "boolean") return value ? "Yes" : "No";
-    if (Array.isArray(value)) return value.length ? value.map(readableConditionValue).join(", ") : "-";
+    if (typeof value === "boolean") return value ? yes : no;
+    if (Array.isArray(value)) return value.length ? value.map((item) => readableConditionValue(item, yes, no)).join(", ") : "-";
     if (typeof value === "object") {
         return Object.entries(value as Record<string, unknown>)
-            .map(([key, nestedValue]) => `${humanizeConditionKey(key)}: ${readableConditionValue(nestedValue)}`)
+            .map(([key, nestedValue]) => `${humanizeConditionKey(key)}: ${readableConditionValue(nestedValue, yes, no)}`)
             .join("\n");
     }
     return String(value);
@@ -271,7 +271,7 @@ const PolicyDetailsDialog: React.FC<PolicyDetailsDialogProps> = ({ isOpen, polic
                                             {Object.entries(policy.conditions).map(([key, value]) => (
                                                 <React.Fragment key={key}>
                                                     <dt className="text-fg-muted">{humanizeConditionKey(key)}</dt>
-                                                    <dd className="min-w-0 whitespace-pre-wrap break-words">{readableConditionValue(value)}</dd>
+                                                    <dd className="min-w-0 whitespace-pre-wrap break-words">{readableConditionValue(value, t("ui_text:yes"), t("ui_text:no"))}</dd>
                                                 </React.Fragment>
                                             ))}
                                         </dl>

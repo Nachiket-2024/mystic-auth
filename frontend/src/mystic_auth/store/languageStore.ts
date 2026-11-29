@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { readStored, writeStored } from "./safeStorage";
+
 import translations, { loadLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "../translations/translations";
 
 // A "mode" is what the user picks from LanguageToggle. The plain ones (en/hi/mr) mean
@@ -59,7 +61,7 @@ function isLanguageMode(value: string | null): value is LanguageMode {
 }
 
 function getInitialMode(): LanguageMode {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = readStored(STORAGE_KEY);
     if (isLanguageMode(stored)) return stored;
     // No stored preference yet: respect the browser's language once, on first visit
     // only (any toggle immediately writes to storage above, so this never overrides
@@ -98,7 +100,7 @@ export const useLanguageStore = create<LanguageState>((set) => ({
     ...resolveLanguages(initialMode),
 
     setMode: (mode) => {
-        window.localStorage.setItem(STORAGE_KEY, mode);
+        writeStored(STORAGE_KEY, mode);
         applyMode(mode);
         set({ mode, ...resolveLanguages(mode) });
     },

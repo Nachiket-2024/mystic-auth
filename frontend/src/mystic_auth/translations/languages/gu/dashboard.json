@@ -11,6 +11,7 @@
     "memberSince": "સભ્ય બન્યાની તારીખ",
     "previousLogin": "અગાઉનું લોગિન",
     "noPreviousLogin": "આ પહેલાં કોઈ નહીં",
+    "previousLoginRateLimited": "એક મિનિટ પછી ફરી પ્રયાસ કરો",
     "activeSession": "સક્રિય સત્ર",
     "activeSessions": "સક્રિય સત્રો",
     "goToActiveSessions_one": "{{count}} સક્રિય સત્ર, સત્રોની યાદી પર જાઓ",

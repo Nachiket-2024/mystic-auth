@@ -42,6 +42,7 @@
     "CANNOT_PURGE_OWN_ACCOUNT": "तुम्ही या क्रियेद्वारे तुमचे स्वतःचे खाते कायमचे काढून टाकू शकत नाही",
     "USER_NOT_DELETED": "हा वापरकर्ता काढून टाकण्यात आलेला नाही",
     "PASSWORD_MUST_DIFFER_FROM_CURRENT": "नवीन पासवर्ड सध्याच्या पासवर्डपेक्षा वेगळा असणे आवश्यक आहे",
+    "FIRST_PASSWORD_ALREADY_SET": "या खात्यात आधीपासून पासवर्ड आहे",
     "CURRENT_PASSWORD_INCORRECT": "सध्याचा पासवर्ड चुकीचा आहे",
     "NAME_EMAIL_PASSWORD_REQUIRED": "नाव, ईमेल आणि पासवर्ड आवश्यक आहेत",
     "NO_REFRESH_TOKEN_COOKIE": "कोणतेही सक्रिय सत्र सापडले नाही",
@@ -56,7 +57,7 @@
     "OAUTH_STATE_INVALID": "तुमचा साइन-इन प्रयत्न कालबाह्य झाला किंवा त्याची पडताळणी होऊ शकली नाही. कृपया पुन्हा प्रयत्न करा",
     "OAUTH_EMAIL_NOT_VERIFIED": "तुमच्या Google खात्याचा ईमेल पत्ता पडताळलेला नाही. कृपया तो Google सोबत पडताळून पुन्हा प्रयत्न करा",
     "OAUTH_CANCELLED": "Google सह साइन-इन रद्द करण्यात आले",
-    "PASSKEY_STEP_UP_REQUIRED": "पासकी बदलण्यासाठी तुमची ओळख निश्चित करा",
+    "PASSKEY_STEP_UP_REQUIRED": "सुरू ठेवण्यासाठी तुमची ओळख निश्चित करा",
     "PASSKEY_STEP_UP_FAILED": "Google पुष्टी या खात्याशी जुळली नाही. ज्या Google खात्याने साइन अप केले तेच वापरा",
     "PASSKEY_STEP_UP_PASSWORD_UNAVAILABLE": "या खात्यात पासवर्ड नाही. त्याऐवजी पासकीने खात्री करा"
 }

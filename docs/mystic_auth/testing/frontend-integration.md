@@ -16,6 +16,8 @@ and the real-account browser matrix.
 
 - `tests/frontend/app/app_routing.test.tsx` verifies the host application's
   route selection and the boundary between app-owned and MysticAuth routes.
+- `tests/frontend/app/app_route_table.test.tsx` verifies every route renders
+  its own page and the command palette shortcut works only when signed in.
 - `tests/frontend/app/app_import_boundary.test.ts` verifies files under
   `frontend/src/app/` import MysticAuth code only through `sdk.ts`,
   `app_sdk.ts` and the shared entry points.
@@ -30,7 +32,7 @@ and the real-account browser matrix.
 
 - `mystic_auth/integration/account_settings/account_settings_page.test.tsx`
   verifies settings navigation, profile/password/appearance data, save states,
-  and permission-sensitive controls.
+  permission-sensitive controls, and the identity check before a first password.
 - `account_settings/account_settings_tab_persistence.test.tsx` verifies that
   the selected settings tab survives the supported navigation and reload cases.
 - `account_settings/appearance_card.test.tsx` verifies appearance choices,
@@ -134,6 +136,15 @@ boundary and explain how the scenarios are made repeatable:
 
 - `tests/frontend/mystic_auth/integration/users/user_passkeys_dialog.test.tsx` verifies the operator passkey dialog lists names without credential material and removes one or all after confirmation.
 - `tests/frontend/mystic_auth/integration/users/users_page_need_to_know.test.tsx` verifies a caller without `policies:read` sees no policy controls and the page does not request them.
+- `tests/frontend/mystic_auth/integration/account_settings/account_settings_first_password.test.tsx` verifies a first password on an older session is saved after one identity check, and never kept in browser storage.
+- `tests/frontend/mystic_auth/integration/audit_log/audit_log_filtering.test.tsx` verifies, in all four log views, that drawer shortcuts, chips, sorting, and empty-state actions change what is requested.
+- `tests/frontend/mystic_auth/integration/audit_log/audit_log_live_data.test.tsx` verifies new events arriving do not move the open event or cut off preset time ranges.
+- `tests/frontend/mystic_auth/integration/permissions/permissions_page_stat_tiles.test.tsx` verifies the stat tiles and held-by filters, expand and collapse, and retrying failed requests.
+- `tests/frontend/mystic_auth/integration/policies/policies_page_unsaved_state.test.tsx` verifies Undo and unsaved-change warnings reflect what is really saved.
+- `tests/frontend/mystic_auth/integration/rate_limits/rate_limits_filters.test.tsx` verifies the counter tiles, scope and identifier filters, and their chips.
+- `tests/frontend/mystic_auth/integration/users/bulk_user_access_dialog.test.tsx` verifies the requests the bulk access dialog sends, its per-user results and errors, and that closing it drops every choice.
+- `tests/frontend/mystic_auth/integration/users/users_page_access_dialog_conditions.test.tsx` verifies editing the conditions of a direct grant, including rejected input.
+- `tests/frontend/mystic_auth/integration/users/users_page_bulk_dialog_state.test.tsx` verifies bulk choices and late replies cannot apply to a different set of users.
 - `tests/frontend/app/legal/legal_policy_parity.test.ts` verifies every language's policy matches the English structure and technical facts.
 
 ---

@@ -127,3 +127,11 @@ async def test_list_active_limits_escapes_valkey_glob_metacharacters_in_filters(
         match=r"login\[\*\]\?\\:ip:*a\[\*\]\?\\b*",
         count=rate_limit_dashboard_service._SCAN_BATCH,
     )
+
+
+@pytest.mark.parametrize(("scope", "expected"), [("ip", 50), ("account", 5)])
+def test_effective_limit_uses_the_ip_override_only_for_ip_counters(monkeypatch, scope, expected):
+    monkeypatch.setitem(RateLimiterService.ENDPOINT_OVERRIDES, "ip_override_endpoint", (5, 60))
+    monkeypatch.setitem(RateLimiterService.IP_LIMIT_OVERRIDES, "ip_override_endpoint", 50)
+
+    assert RateLimitDashboardService._effective_limit("ip_override_endpoint", scope) == expected

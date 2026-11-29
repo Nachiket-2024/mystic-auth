@@ -78,9 +78,7 @@ It's gated behind the `geoip` Compose profile, so it never starts (and never res
    docker compose -f docker/mystic_auth/compose/docker-compose.prod.yml -f docker/app/compose/docker-compose.prod.yml --env-file env/mystic_auth/.env.prod --env-file env/app/.env.prod --profile geoip up -d --build
    ```
 
-   (swap in your tunnel's `docker-compose.local-prod-*.yml` and matching env files for local-prod). For dev, use the normal dev Compose files. Raw `docker compose` commands in every mode need `--profile geoip`; each mode's `*-up` wrapper adds that profile automatically when `GEOIP_DB_PATH` is non-empty and fails early if either updater credential is missing. Without the profile, `geoipupdate` is skipped entirely and `backend` mounts an empty volume, so a configured path makes readiness fail until the profile is enabled.
-
----
+   (swap in your tunnel's `docker-compose.local-prod-*.yml` and matching env files for local-prod). For dev, use the normal dev Compose files. Raw `docker compose` commands in every mode need `--profile geoip`; each mode's `*-up` wrapper (Bash and PowerShell) adds that profile automatically when `GEOIP_DB_PATH` is non-empty in that mode's env files (the `env/app` file wins) and fails early if either updater credential is missing. Without the profile, `geoipupdate` is skipped entirely and `backend` mounts an empty volume, so a configured path makes readiness fail until the profile is enabled.
 
 6. `geoipupdate` needs one successful run before the file exists. Its Compose healthcheck requires a non-empty `GeoLite2-City.mmdb`; while the first download is pending it is `starting`, and invalid credentials, network failure, or a missing file make it `unhealthy` instead of reporting a false healthy state. Check both the service health and the mounted file:
 
@@ -105,6 +103,8 @@ It's gated behind the `geoip` Compose profile, so it never starts (and never res
    The updater uses Docker's default resolver, which follows the host's DNS settings, so it works wherever the host itself can resolve `updates.maxmind.com`. If it logs `lookup updates.maxmind.com ... i/o timeout`, fix DNS on the host (or its VPN or firewall) first.
 
 See [Docker Overview: services](../docker/overview.md#services) for where `geoipupdate` fits among the rest of the stack, and the deployment walkthroughs ([Prod](../deployment/prod.md), and local-prod's [Cloudflare Quick Tunnel](../deployment/local-prod/cloudflare-quick-tunnel.md), [Named Tunnel](../deployment/local-prod/cloudflare-named-tunnel.md), [ngrok](../deployment/local-prod/ngrok-tunnel.md), and [Tailscale Funnel](../deployment/local-prod/tailscale-funnel.md)) for this as a step in context.
+
+**Volume ownership:** the updater runs as a non-root user. Before it starts, the one-shot `geoipupdate-init` service gives that user the `geoip_data` volume, so a volume first used by an older, root-run updater needs no manual step. It shows as `Exited (0)` once done.
 
 ---
 

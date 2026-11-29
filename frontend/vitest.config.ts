@@ -68,6 +68,25 @@ function resolveExternalTestImports(): Plugin {
   };
 }
 
+// Wiring with no behaviour to assert: the browser entry point, the fork's
+// static theme settings, test setup and type declarations.
+const startupAndSetupFiles = [
+  'src/app/main.tsx',
+  'src/app/theme.ts',
+  'src/**/__tests__/**',
+  'src/**/*.d.ts',
+];
+
+// Styling-only wrappers from the shadcn kit, with no project behaviour.
+// badge, card and textarea are kit files nothing imports yet. Remove a file
+// from this list when you add logic or brand styling to it. The customised
+// ones (dialog, popover, select, sheet, tabs) are measured.
+const unmodifiedUiPrimitives = [
+  'alert', 'avatar', 'badge', 'badge-variants', 'button', 'button-variants', 'card',
+  'checkbox', 'dropdown-menu', 'input', 'label', 'separator', 'skeleton', 'switch',
+  'table', 'textarea', 'tooltip',
+].map((name) => `src/mystic_auth/ui/shadcn/${name}.{ts,tsx}`);
+
 export default defineConfig({
   plugins: [react(), resolveExternalTestImports()],
 
@@ -129,29 +148,12 @@ export default defineConfig({
         'json',
         'html',
       ],
-      // The large route compositions below are covered by the Playwright
-      // browser suite (which exercises their real query/router/layout wiring)
-      // rather than by Vitest's jsdom unit/integration suite. Keep the
-      // reusable controls, stores, API clients, and feature logic in this
-      // report; excluding only the browser-owned compositions avoids making
-      // the aggregate number depend on uninstrumented E2E execution.
+      // Every source file counts, including files no test imports. Pages the
+      // Playwright suite also visits stay in: its runs are not measured here.
+      include: ['src/**/*.{ts,tsx}'],
       exclude: [
-        '**/src/app/App.tsx',
-        '**/src/mystic_auth/account_settings/**',
-        '**/src/mystic_auth/active_sessions/**',
-        '**/src/mystic_auth/audit_log/**',
-        '**/src/mystic_auth/auth/**',
-        '**/src/mystic_auth/permissions/**',
-        '**/src/mystic_auth/policies/**',
-        '**/src/mystic_auth/rate_limits/**',
-        '**/src/mystic_auth/users/**',
-        '**/src/mystic_auth/ui/shadcn/**',
-        '**/src/mystic_auth/ui/badges/**',
-        '**/src/mystic_auth/ui/buttons/**',
-        '**/src/mystic_auth/ui/cards/**',
-        '**/src/mystic_auth/ui/inputs/**',
-        '**/src/mystic_auth/ui/links/**',
-        '**/src/mystic_auth/ui/table_actions/**',
+        ...startupAndSetupFiles,
+        ...unmodifiedUiPrimitives,
       ],
       // Keep every aggregate metric at or above the requested 90% floor.
       // Only enforced when coverage is actually collected (`vitest run

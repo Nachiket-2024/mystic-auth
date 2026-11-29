@@ -31,6 +31,14 @@ restore_worktree_stash() {
   fi
 }
 
+# A sync that stops before finalize has not recorded how far it got. Without
+# this step the next sync starts from the old baseline, and neither a new sync
+# nor --abort recognises the staged files as a sync.
+print_record_baseline_step() {
+  echo "Then record the new sync baseline (needed before you commit this sync, and before --abort if you would rather drop it):"
+  echo "  echo ${UPSTREAM_SHA} > ${SYNC_STATE_FILE} && git add ${SYNC_STATE_FILE}"
+}
+
 cleanup() {
   local exit_status=$?
   if ! restore_worktree_stash; then
@@ -144,9 +152,14 @@ else
       # the "silent partial apply" case below (one file's hunk breaks the
       # apply), but caught here instead because this one fails loudly rather
       # than silently -- so it gets the same "exclude and re-diff" recipe.
-      FAILED_PATHS="$(grep -E '^error: ' "$SYNC_LOG" | sed -E 's/^error: ([^:]+):.*/\1/' | sort -u)"
+      FAILED_PATHS="$(grep -E '^error: ' "$SYNC_LOG" | sed -E 's/^error: (patch failed: )?([^:]+):.*/\2/' | sort -u)"
       if [ -n "$FAILED_PATHS" ]; then
+        # Same exclusions as the real patch, so the printed command can never
+        # overwrite the project's root docs or kept starter files.
         EXCLUDE_ARGS=""
+        for p in ':!README.md' ':!SECURITY.md' ':!CONTRIBUTING.md' "${STRUCTURAL_PATH_ARGS[@]}" "${KEEP_LOCAL_PATHSPECS[@]}" "${TOOLS_PATHSPEC[@]}"; do
+          EXCLUDE_ARGS="$EXCLUDE_ARGS '$p'"
+        done
         while IFS= read -r p; do
           EXCLUDE_ARGS="$EXCLUDE_ARGS ':!$p'"
         done <<<"$FAILED_PATHS"
@@ -155,8 +168,12 @@ else
         echo "$FAILED_PATHS" | sed 's/^/  /'
         echo ""
         echo "This usually means upstream moved or deleted one of these paths (e.g. renamed a file you've customized) and there's nothing on either side for a 3-way merge to reconcile. Nothing has been committed."
-        echo "Work around it by re-diffing with the listed path(s) excluded, applying that, then handling the excluded file(s) by hand (diff upstream's old and new location yourself and reapply your customization at the new path):"
-        echo "  git diff --binary ${LAST_SYNCED_SHA:-HEAD} upstream/${UPSTREAM_BRANCH} -- .$EXCLUDE_ARGS | git apply --3way --index -"
+        echo "Work around it by applying everything except the listed path(s), then handling those by hand (diff upstream's old and new location yourself and reapply your customization at the new path):"
+        echo "  git diff --binary ${LAST_SYNCED_SHA} upstream/${UPSTREAM_BRANCH} -- .$EXCLUDE_ARGS | git apply --3way --index -"
+        if [ "${#STRUCTURAL_PATH_ARGS[@]}" -gt 0 ]; then
+          echo "That command also leaves out some removals/renames listed above. Check each one and apply it by hand."
+        fi
+        print_record_baseline_step
       fi
       exit 1
     fi
@@ -234,8 +251,14 @@ if [ -n "$MISSING_FILES" ]; then
   echo "$MISSING_FILES" | sed 's/^/  /'
   echo ""
   echo "This is the 'silent partial apply' failure mode -- usually one file in the patch (often a binary file, e.g. a changed screenshot) broke the whole apply without leaving a normal conflict marker behind. Nothing has been committed."
-  echo "Work around it by re-diffing with the listed path(s) excluded (':!path' per file), then applying that instead, e.g. for a single file:"
-  echo "  git diff --binary ${LAST_SYNCED_SHA:-HEAD} upstream/${UPSTREAM_BRANCH} -- . ':!path/to/the/file' | git apply --3way --index -"
-  echo "Then handle the excluded file(s) by hand (e.g. copy the file straight from upstream's working tree)."
+  echo "The rest of this sync is already applied, so bring in only the listed file(s). For each one:"
+  if [ -n "$LAST_SYNCED_SHA" ]; then
+    echo "  git diff --binary ${LAST_SYNCED_SHA} upstream/${UPSTREAM_BRANCH} -- path/to/the/file | git apply --3way --index -"
+    echo "If that does not apply either, take upstream's copy (this replaces your version of the file):"
+  else
+    echo "take upstream's copy (this replaces your version, so compare first if you edited it):"
+  fi
+  echo "  git restore --source=upstream/${UPSTREAM_BRANCH} --staged --worktree -- path/to/the/file"
+  print_record_baseline_step
   exit 1
 fi
