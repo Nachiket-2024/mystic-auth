@@ -8,12 +8,12 @@ Which service waits for which health signal:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
-    PG["postgres\npg_isready"] --> AL["alembic\none-shot"]
-    VK["valkey\nvalkey-cli ping"] --> BE
-    AL -- "completed successfully" --> BE["backend\nGET /health/ready"]
-    AL -- "completed successfully" --> WK["procrastinate_worker\nprocrastinate healthchecks"]
-    BE -- "healthy" --> FE["frontend (prod)\nwget /"]
+flowchart TD
+    PG["postgres<br/>pg_isready"] --> AL["alembic<br/>one-shot"]
+    VK["valkey<br/>valkey-cli ping"] --> BE
+    AL -- "completed successfully" --> BE["backend<br/>GET /health/ready"]
+    AL -- "completed successfully" --> WK["procrastinate_worker<br/>procrastinate healthchecks"]
+    BE -- "healthy" --> FE["frontend (prod)<br/>wget /"]
 
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
     class FE terminal

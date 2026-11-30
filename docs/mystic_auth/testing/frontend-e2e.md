@@ -244,6 +244,8 @@ The Docker socket and CLI mounts are only needed because some specs seed and del
 - **Some tests need a real backend.** The "disposable seeded system user" tests in `auth/login_and_logout_browser_flow.spec.ts` run `docker compose exec backend` to seed and delete a throwaway account. Start the dev postgres, valkey, backend and alembic services first, or they fail with "service backend is not running", which is an environment gap and not a test bug.
 - **Stale route strings.** The live smoke test once checked `/settings` (the real route is `/account-settings`) and silently tested the 404 page. If you suspect another, run `grep -rn '"/settings"\|"/setting"' tests/frontend`.
 
+---
+
 ## See also
 
 - [Frontend Test Map](frontend.md)

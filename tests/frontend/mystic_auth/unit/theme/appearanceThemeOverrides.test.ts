@@ -7,7 +7,6 @@ import {
   deriveSidebar,
 } from '@/theme/appearanceThemeOverrides';
 import { generateBrandScale } from '@/theme/generateBrandScale';
-import { BRAND_COLOR } from '@/core/settings';
 
 extend([mixPlugin]);
 
@@ -48,8 +47,9 @@ describe('deriveSidebar', () => {
   // canvas's actual chrome darkness (#160f0d, L=6.9) no matter the blend
   // weight, so Sidebar/Navbar rendered a visibly lighter, flatter dark-mode
   // background than the intended design at the app's own default brand color.
-  it("comes within a few RGB values of the intended #fbf4f2/#160f0d at the app's actual default brand color", () => {
-    const scale = generateBrandScale(BRAND_COLOR);
+  it("comes within a few RGB values of the intended #fbf4f2/#160f0d at the shipped default brand color", () => {
+    // Pinned: the target colors belong to this hex, not to a project's own brand.
+    const scale = generateBrandScale('#b5533c');
     const { light, dark } = deriveSidebar(scale);
 
     const closeEnough = (a: string, b: string, maxChannelDelta: number) => {

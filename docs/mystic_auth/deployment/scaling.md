@@ -68,7 +68,7 @@ one host is the capacity ceiling, run multiple identical backend containers
 behind a load balancer and move the data services to shared infrastructure:
 
 ```mermaid
-flowchart LR
+flowchart TD
     Browser --> LB[Load balancer / reverse proxy]
     LB --> B1[Backend container 1]
     LB --> B2[Backend container 2]

@@ -297,11 +297,11 @@ in shell history or paste one into tickets or chat.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    BErr["Backend: unhandled exception\n reaches main.py's global\n exception handler"]
-    FErr["Frontend: uncaught render error\n caught by ErrorBoundary"]
-    BErr --> SentrySDK["Sentry SDK protocol\n sentry-sdk / @sentry/react"]
+    BErr["Backend: unhandled exception<br/>reaches main.py's global<br/>exception handler"]
+    FErr["Frontend: uncaught render error<br/>caught by ErrorBoundary"]
+    BErr --> SentrySDK["Sentry SDK protocol<br/>sentry-sdk / @sentry/react"]
     FErr --> SentrySDK
-    SentrySDK --> Bugsink[("Bugsink\n (self-hosted)")]
+    SentrySDK --> Bugsink[("Bugsink<br/>(self-hosted)")]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

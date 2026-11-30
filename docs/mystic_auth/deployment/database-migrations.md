@@ -7,8 +7,8 @@ Startup order in the production-shaped Compose files:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
-    PG["postgres\n(healthy)"] --> AL["alembic\nupgrade head, then exits"]
+flowchart TD
+    PG["postgres<br/>(healthy)"] --> AL["alembic<br/>upgrade head, then exits"]
     AL -- "service_completed_successfully" --> BE["backend"]
     AL -- "service_completed_successfully" --> WK["procrastinate_worker"]
     AL -- "service_completed_successfully" --> BK["db_backup"]
@@ -18,6 +18,8 @@ flowchart LR
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
     linkStyle default stroke:#334155,stroke-width:2px
 ```
+
+---
 
 ## Database migrations
 ---
@@ -62,14 +64,14 @@ Overview of the upgrade, with the old stack kept until acceptance:
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    A["Old PG stack:\nencrypted dumps of app + bugsink"]
-    B["Restore drill on the old stack,\ncopy dumps + .hmac off-host"]
-    C["New unique COMPOSE_PROJECT_NAME\n(new postgres_data volume)"]
-    D["Start only postgres (PG 19),\ncreate the app role, restore both dumps"]
-    E["Restore drill on the new project,\nthen start the full stack"]
-    F{"Readiness, frontend, worker\nand smoke checks pass?"}
-    G["Direct traffic to the new stack,\nkeep the old volume until accepted"]
-    H["Stay on the old stack,\nfix and repeat"]
+    A["Old PG stack:<br/>encrypted dumps of app + bugsink"]
+    B["Restore drill on the old stack,<br/>copy dumps + .hmac off-host"]
+    C["New unique COMPOSE_PROJECT_NAME<br/>(new postgres_data volume)"]
+    D["Start only postgres (PG 19),<br/>create the app role, restore both dumps"]
+    E["Restore drill on the new project,<br/>then start the full stack"]
+    F{"Readiness, frontend, worker<br/>and smoke checks pass?"}
+    G["Direct traffic to the new stack,<br/>keep the old volume until accepted"]
+    H["Stay on the old stack,<br/>fix and repeat"]
 
     A --> B --> C --> D --> E --> F
     F -- "yes" --> G

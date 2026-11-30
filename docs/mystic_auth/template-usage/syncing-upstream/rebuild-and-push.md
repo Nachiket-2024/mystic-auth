@@ -4,14 +4,14 @@
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
-    Sync["Staged sync result\n(or resolved conflicts)"]
-    DB{"Database major version\nchanged in the diff?"}
-    Up["Follow the data-volume\nupgrade first"]
-    Build["Step 7: compose up --build,\nbackend tests, frontend typecheck + build"]
+flowchart TD
+    Sync["Staged sync result<br/>(or resolved conflicts)"]
+    DB{"Database major version<br/>changed in the diff?"}
+    Up["Follow the data-volume<br/>upgrade first"]
+    Build["Step 7: compose up --build,<br/>backend tests, frontend typecheck + build"]
     Ok{"All green?"}
-    Fix["Fix the break\n(for example a renamed dependency)"]
-    Push["Step 8: commit, then push or open\nyour own pull request"]
+    Fix["Fix the break<br/>(for example a renamed dependency)"]
+    Push["Step 8: commit, then push or open<br/>your own pull request"]
 
     Sync --> DB
     DB -- "yes" --> Up --> Build
@@ -28,6 +28,8 @@ flowchart LR
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
     linkStyle default stroke:#334155,stroke-width:2px
 ```
+
+---
 
 ## Step 7: Rebuild and test before you trust any of it
 
@@ -65,7 +67,7 @@ The sync never commits by itself: its result is staged, waiting for you. Once th
 
 Behind the scenes, the script keeps a small tracked file, `.mystic-auth-sync-state`, containing the exact upstream commit you last synced to. It updates that file automatically every time you sync and stages it with the rest of the result, so it lands in the same commit. Each new sync uses that file to look at only what changed upstream *since then*, rather than re-checking your entire codebase from scratch every time. That's what keeps the "what's new" list accurate and keeps unrelated files from ever being flagged, no matter how many releases you've already pulled in. You never read or edit this file yourself; just don't delete it. If it ever goes missing, the next sync behaves like a first sync, which stops if you have customized seeded files. Restore the file from your git history before syncing.
 
-`scripts/mystic_auth/upstream-sync/sync-upstream.sh` and the `sync-upstream-*.sh` files beside it (abort, ownership, review, apply and finalize) are upstream-owned, same rule as [the rest of `mystic_auth/`](../ownership-split.md): don't hand-edit them in a downstream project. Keep them all together. If you're contributing a change to the sync mechanism, `tests/scripts/mystic_auth/upstream-sync/test-sync-upstream.sh` regression-tests it end-to-end against throwaway fake repos, without touching this repo's own history. Run it after changing any of them.
+`scripts/mystic_auth/upstream-sync/sync-upstream.sh` and the `sync-upstream-*.sh` files beside it (abort, record, ownership, review, apply and finalize) are upstream-owned, same rule as [the rest of `mystic_auth/`](../ownership-split.md): don't hand-edit them in a downstream project. Keep them all together. If you're contributing a change to the sync mechanism, `tests/scripts/mystic_auth/upstream-sync/test-sync-upstream.sh` regression-tests it end-to-end against throwaway fake repos, without touching this repo's own history. Run it after changing any of them.
 
 `sync-upstream.ps1`/`sync-upstream.cmd` are thin platform entry points, not a second implementation: they locate Git Bash and run the real `sync-upstream.sh` through it, so there's no separate logic for `test-sync-upstream.sh` to cover and nothing to keep in sync by hand. They only need touching if the real script's invocation contract changes (its arguments, or what it expects on stdin for the `y/N` prompt).
 

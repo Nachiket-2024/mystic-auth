@@ -42,15 +42,15 @@ FastAPI application (`backend/mystic_auth/`, with the entry point and extension 
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Request["Request"]
-    Correlation["CorrelationIdMiddleware\n outermost, sets request.state.request_id first"]
-    Security["SecurityHeadersMiddleware\n attaches response headers on the way out"]
-    Origin["OriginCheckMiddleware\n rejects cross-origin state-changing requests"]
-    Host["TrustedHostMiddleware\n allowed Host headers"]
-    Logging["LoggingMiddleware\n logs incoming request / outgoing response"]
-    Cors["CORSMiddleware\n allowed origins: FRONTEND_BASE_URL +\n FRONTEND_ADDITIONAL_BASE_URLS"]
-    Deps["Route dependency chain\n get_current_user / require_authorization,\n rate limiting"]
+    Correlation["CorrelationIdMiddleware<br/>outermost, sets request.state.request_id first"]
+    Security["SecurityHeadersMiddleware<br/>attaches response headers on the way out"]
+    Origin["OriginCheckMiddleware<br/>rejects cross-origin state-changing requests"]
+    Host["TrustedHostMiddleware<br/>allowed Host headers"]
+    Logging["LoggingMiddleware<br/>logs incoming request / outgoing response"]
+    Cors["CORSMiddleware<br/>allowed origins: FRONTEND_BASE_URL +<br/>FRONTEND_ADDITIONAL_BASE_URLS"]
+    Deps["Route dependency chain<br/>get_current_user / require_authorization,<br/>rate limiting"]
     Handler["Route handler"]
-    Error["Global exception handler\n @app.exception_handler(Exception): generic 500"]
+    Error["Global exception handler<br/>@app.exception_handler(Exception): generic 500"]
     Request --> Correlation --> Security --> Origin --> Host --> Logging --> Cors --> Deps --> Handler
     Handler -. "unhandled exception" .-> Error
     linkStyle default stroke:#334155,stroke-width:2px

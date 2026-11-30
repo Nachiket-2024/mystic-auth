@@ -69,7 +69,12 @@ is_failed() {
 
 # --quiet-pull suppresses Compose's repainting pull-progress table. Real pull
 # errors still surface through this command's exit code.
-"${DC[@]}" up -d --quiet-pull
+if ! "${DC[@]}" up -d --quiet-pull; then
+    echo
+    echo "--- 'docker compose up' failed, see the error above ---"
+    "${DC[@]}" ps -a --format "table {{.Service}}\t{{.Status}}"
+    exit 1
+fi
 
 # Restart these services so the final tail always includes fresh startup
 # banners, even when Compose reused already-running containers.

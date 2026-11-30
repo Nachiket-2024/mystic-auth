@@ -64,11 +64,11 @@ async def send_email_task(to_email: str, subject: str, body: str, is_html: bool 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Req["Request handler\n signup / password-reset"] -- "send_email_task.defer_async(...)" --> Jobs[("procrastinate_jobs\n (Postgres)")]
+    Req["Request handler<br/>signup / password-reset"] -- "send_email_task.defer_async(...)" --> Jobs[("procrastinate_jobs<br/>(Postgres)")]
     Jobs --> Worker["procrastinate_worker"]
     Worker -->|SMTP| Gmail[("Gmail SMTP")]
-    Worker -.->|"raises on failure,\n writes retry_at back onto the same row"| Jobs
-    Worker -- "internal PeriodicDeferrer,\n same process" --> Jobs
+    Worker -.->|"raises on failure,<br/>writes retry_at back onto the same row"| Jobs
+    Worker -- "internal PeriodicDeferrer,<br/>same process" --> Jobs
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 ---
@@ -212,6 +212,8 @@ Procrastinate's own job-lifecycle logging (distinct from the app's `send_email_t
 
 Only SMTP is supported. `emails/email_sender.py` isolates the transport behind an `EmailSender` protocol with one implementation, `SMTPEmailSender`. Supporting SES, SendGrid or Postmark means writing one new class, not changing the framework, and I left that for whoever needs a specific provider.
 
+---
+
 ## Failure handling, retries, and the dead-letter queue
 
 `send_email_task` is configured with `EMAIL_RETRY`, a `procrastinate_tasks/procrastinate_app.py::ExponentialBackoffWithJitter` (`BaseRetryStrategy` subclass): up to 3 attempts total, waiting `min(5 * 2**attempts, 60)` seconds plus a random `[0, 3)` second jitter offset between each. On failure, `send_email_task` logs the full traceback and **raises** (rather than swallowing the exception): this is what lets Procrastinate's retry machinery see the failure and schedule a retry with backoff, up to 3 attempts total. A transient SMTP failure (a momentary Gmail outage, a network blip) now gets retried automatically, with backoff, instead of hammering an already-struggling SMTP server or silently dropping the email. The jitter keeps many simultaneously-failing emails (e.g. a full SMTP outage) from all retrying on the exact same tick.
@@ -251,10 +253,10 @@ Procrastinate keeps its own schema (`procrastinate_jobs` and its functions and t
 
 ```mermaid
 flowchart TD
-    Bump["Bump procrastinate in requirements.in"] --> Test["Unit test compares the newest packaged\nmigration with the newest Alembic revision"]
+    Bump["Bump procrastinate in requirements.in"] --> Test["Unit test compares the newest packaged<br/>migration with the newest Alembic revision"]
     Test -->|"package has a newer migration"| Fail["Test fails"]
-    Fail --> Revision["Add a guarded revision that applies the\nscripts and set PROCRASTINATE_SCHEMA_VERSION"]
-    Revision --> Check["Add an integration test that upgrades a database\non the previous schema and compares it with a fresh one"]
+    Fail --> Revision["Add a guarded revision that applies the<br/>scripts and set PROCRASTINATE_SCHEMA_VERSION"]
+    Revision --> Check["Add an integration test that upgrades a database<br/>on the previous schema and compares it with a fresh one"]
     Test -->|"nothing newer"| Done["Nothing to add"]
     Check --> Done
 ```
@@ -327,6 +329,8 @@ Applying both the "pre" and "post" scripts in one revision is safe here because 
 A job's arguments hold personal data (an authorization decision carries the email, IP and context; an email job carries the message). So the worker runs with `delete_jobs="successful"` (`procrastinate_app.py`): a job row is deleted the moment it succeeds. Nothing is lost by that, because the real result already lives in its own table, for example `authorization_audit_log`.
 
 Failed, aborted and cancelled jobs are kept, because a failed job can be the only record of work that never completed (an audit row that could not be written). They stay for `FAILED_JOB_RETENTION_DAYS` (default 30) so they can be inspected and re-run, then `purge_old_finished_jobs` deletes them. Every failed attempt also raises a metadata-only `background_job_failed` alert (task name, job id, attempts, error type, never the arguments), so a lost job is noticed within minutes.
+
+---
 
 ## Stalled jobs
 

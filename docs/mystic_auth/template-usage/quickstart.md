@@ -13,14 +13,14 @@ Prefer to hand this to an AI coding agent (Claude Code, Codex, or similar) inste
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Template["Use this template on GitHub\nclone your new repo"]
-    Script["quickstart.sh\n(.ps1 / .cmd)"]
-    EnvExists{"env/mystic_auth/.env.dev\nalready exists?"}
-    SetupEnv["setup-env.sh:\ngenerate every env file,\na distinct secret per password field"]
-    DevUp["dev-up.sh:\nbring up backend, frontend,\nPostgres, Valkey, Procrastinate, Bugsink\nwait for every service healthy"]
-    Superuser["Offer to create\nthe system superuser"]
-    Tail["Tail backend/frontend/\nprocrastinate_worker logs"]
-    Login["Working login at\nlocalhost:5173"]
+    Template["Use this template on GitHub<br/>clone your new repo"]
+    Script["quickstart.sh<br/>(.ps1 / .cmd)"]
+    EnvExists{"env/mystic_auth/.env.dev<br/>already exists?"}
+    SetupEnv["setup-env.sh:<br/>generate every env file,<br/>a distinct secret per password field"]
+    DevUp["dev-up.sh:<br/>bring up backend, frontend,<br/>Postgres, Valkey, Procrastinate, Bugsink<br/>wait for every service healthy"]
+    Superuser["Offer to create<br/>the system superuser"]
+    Tail["Tail backend/frontend/<br/>procrastinate_worker logs"]
+    Login["Working login at<br/>localhost:5173"]
 
     Template --> Script --> EnvExists
     EnvExists -- "no" --> SetupEnv --> DevUp

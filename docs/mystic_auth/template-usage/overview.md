@@ -18,11 +18,11 @@ This template ships the authenticated app shell (sidebar, top bar, and the auth/
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
-    Use["Use this template\non GitHub"] --> Quick["Quickstart:\nenv files, dev stack, first login"]
-    Quick --> Build["Add your code under\nbackend/app and frontend/src/app"]
-    Build --> Launch["Launch checklist:\nSMTP, OAuth, VPS, backups"]
-    Launch --> Sync["Pull template fixes\nwith sync-upstream.sh"]
+flowchart TD
+    Use["Use this template<br/>on GitHub"] --> Quick["Quickstart:<br/>env files, dev stack, first login"]
+    Quick --> Build["Add your code under<br/>backend/app and frontend/src/app"]
+    Build --> Launch["Launch checklist:<br/>SMTP, OAuth, VPS, backups"]
+    Launch --> Sync["Pull template fixes<br/>with sync-upstream.sh"]
     Sync --> Build
 
     class Launch terminal

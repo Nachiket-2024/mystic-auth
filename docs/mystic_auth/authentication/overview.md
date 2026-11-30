@@ -50,12 +50,12 @@ Expiry is configured via `ACCESS_TOKEN_EXPIRE_MINUTES`/`REFRESH_TOKEN_EXPIRE_MIN
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     A["POST /auth/refresh/"] --> B["Decode refresh token claims (once)"]
-    B --> C{"account_ver/chain_ver\n still current?"}
-    C -- "no (stale)" --> S["Reject - simply invalid,\n not treated as reuse"]
-    C -- "yes" --> D{"jti already\n claimed?"}
+    B --> C{"account_ver/chain_ver<br/>still current?"}
+    C -- "no (stale)" --> S["Reject - simply invalid,<br/>not treated as reuse"]
+    C -- "yes" --> D{"jti already<br/>claimed?"}
     D -- "yes (reused/stolen)" --> E["Bump that chain's version"]
     E --> F["Log at critical"]
-    D -- "no (clean)" --> G["Claim jti, issue new\n access + refresh pair\n (same chain_id)"]
+    D -- "no (clean)" --> G["Claim jti, issue new<br/>access + refresh pair<br/>(same chain_id)"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 ---

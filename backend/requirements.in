@@ -35,7 +35,7 @@ httpx==0.29.0
 # starlette.testclient (used by tests/backend/mystic_auth/unit/middleware/test_correlation_id_middleware_unit.py)
 # now prefers httpx2 over httpx and warns on every import if it is absent.
 # not a runtime dependency, only pulled in so that one test file stays quiet.
-httpx2==2.16.2
+httpx2==2.17.0
 
 valkey==6.2.0
 
@@ -54,4 +54,4 @@ python-json-logger==4.2.0
 # Sentry-SDK-compatible server such as Bugsink.
 # The [fastapi] extra pulls in the FastAPI/Starlette integration; a no-op
 # import-time cost when SENTRY_DSN is unset (see error_monitoring/sentry_service.py).
-sentry-sdk[fastapi]==3.0.1
+sentry-sdk[fastapi]==3.0.2

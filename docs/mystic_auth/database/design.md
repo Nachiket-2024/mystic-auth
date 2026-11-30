@@ -324,11 +324,11 @@ Two Postgres roles, not one. The [baseline migration](migration-baseline.md) cre
 %%{init: {"flowchart": {"fontSize": 18}, "themeVariables": {"lineColor": "#334155"}} }%%
 flowchart LR
     subgraph Roles["Postgres roles"]
-        superuser["postgres\n (superuser)"]
-        approle["mystic_auth_app\n (CRUD only, no DDL)"]
+        superuser["postgres<br/>(superuser)"]
+        approle["mystic_auth_app<br/>(CRUD only, no DDL)"]
     end
-    alembic["alembic service\n (DATABASE_URL)"] -->|schema changes,\n role/grant management| superuser
-    backend["backend + procrastinate_worker\n (APP_DATABASE_URL)"] -->|CRUD on\n application tables| approle
+    alembic["alembic service<br/>(DATABASE_URL)"] -->|schema changes,<br/>role/grant management| superuser
+    backend["backend + procrastinate_worker<br/>(APP_DATABASE_URL)"] -->|CRUD on<br/>application tables| approle
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 ---

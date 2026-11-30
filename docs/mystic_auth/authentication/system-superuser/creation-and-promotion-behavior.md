@@ -23,18 +23,18 @@ The access model is policy-based, not role-based: `role=system` is kept for grou
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["Run create_system_user, enter email"]) --> Exists{"Account with this\n email already exists?"}
-    Exists -- "no" --> Fresh["Prompt for name + password\n Create new row, role=system\n Assign baseline policies\n + DEFAULT_APP_POLICIES"]
-    Exists -- "yes" --> IsSystem{"Already the\n system user?"}
+    Start(["Run create_system_user, enter email"]) --> Exists{"Account with this<br/>email already exists?"}
+    Exists -- "no" --> Fresh["Prompt for name + password<br/>Create new row, role=system<br/>Assign baseline policies<br/>+ DEFAULT_APP_POLICIES"]
+    Exists -- "yes" --> IsSystem{"Already the<br/>system user?"}
     IsSystem -- "yes" --> Confirm0{"Confirm re-apply?"}
-    Confirm0 -- "y" --> Restore["Restore missing baseline policies only\n Clear authorization caches\n Password, role, app policies untouched"]
+    Confirm0 -- "y" --> Restore["Restore missing baseline policies only<br/>Clear authorization caches<br/>Password, role, app policies untouched"]
     Confirm0 -- "n/other" --> Abort
-    IsSystem -- "no" --> HasPw{"Account has\n a password set?"}
+    IsSystem -- "no" --> HasPw{"Account has<br/>a password set?"}
     HasPw -- "yes" --> Confirm1{"Confirm promotion?"}
-    Confirm1 -- "y" --> Promote["Assign missing baseline policies\n + DEFAULT_APP_POLICIES\n Set role=system\n Set a new password"]
+    Confirm1 -- "y" --> Promote["Assign missing baseline policies<br/>+ DEFAULT_APP_POLICIES<br/>Set role=system<br/>Set a new password"]
     Confirm1 -- "n/other" --> Abort["Abort, no changes, log warning"]
     HasPw -- "no (Google-only)" --> Confirm2{"Confirm delete + recreate?"}
-    Confirm2 -- "y" --> DeleteRecreate["Permanently delete old row\n Prompt for name + password\n Create new row, role=system\n Assign baselines + defaults"]
+    Confirm2 -- "y" --> DeleteRecreate["Permanently delete old row<br/>Prompt for name + password<br/>Create new row, role=system<br/>Assign baselines + defaults"]
     Confirm2 -- "n/other" --> Abort
     linkStyle default stroke:#334155,stroke-width:2px
 ```

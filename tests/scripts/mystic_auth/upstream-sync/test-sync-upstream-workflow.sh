@@ -165,3 +165,68 @@ grep -q 'Nothing to abandon' /tmp/wf-abort-none.log || fail "abort (nothing pend
 git diff --cached --name-only | grep -qx 'staged_mine.txt' || fail "abort (nothing pending): touched the user's own staged work"
 pass "abort: refuses when no sync is pending and leaves your own staged work alone"
 cd "$BASE"
+
+# ---------------------------------------------------------------------------
+echo "--- --abort after a clean sync keeps uncommitted work and ignores older stashes ---"
+cd "$BASE/wf-consumer"
+git commit -q -m "my own staged work"
+git restore --source=upstream/main --worktree -- scripts/mystic_auth/upstream-sync/
+git add -A && git commit -q -m "settle the tree"
+
+# An old stash with a sync-style name, as a project can be left holding.
+echo "OLD STASH CONTENT" > app/main.py
+git stash push -q -m "mystic-auth-sync-worktree-1"
+
+wf_upstream_change() {
+  (cd "$BASE/wf-upstream" && echo "$1" > mystic_auth/brand_new.py && git add -A && git commit -q -m "$1")
+}
+wf_clean_sync() {
+  local status
+  set +e
+  yes | MYSTIC_AUTH_SYNC_COMMIT=0 "./$WF_SYNC" "$BASE/wf-upstream" >/tmp/wf-abort-clean.log 2>&1
+  status=${PIPESTATUS[1]}
+  set -e
+  [ "$status" -eq 0 ] || { cat /tmp/wf-abort-clean.log; fail "abort after clean sync: the sync failed"; }
+}
+wf_abandon() {
+  printf 'abandon\n' | "./$WF_SYNC" --abort >/tmp/wf-abort-work.log 2>&1 \
+    || { cat /tmp/wf-abort-work.log; fail "abort after clean sync: --abort failed"; }
+}
+# Start from a sync of whatever upstream already has, so brand_new.py exists.
+wf_upstream_change "release a"
+printf 'core line 1\ncore line 2 THEIRS\ncore line 3 again\n' > mystic_auth/core.py
+git add -A && git commit -q -m "take upstream's line"
+wf_clean_sync
+git commit -q -m "commit release a"
+
+# Nothing uncommitted before this sync: the old stash must stay where it is.
+wf_upstream_change "release b"
+wf_clean_sync
+echo "edit made after the sync" >> app/main.py
+wf_abandon
+grep -q 'edit made after the sync' app/main.py || fail "abort: reverted a file the sync did not change"
+! grep -q 'OLD STASH CONTENT' app/main.py || fail "abort: restored an older stash"
+git stash list | grep -q 'mystic-auth-sync-worktree-1' || fail "abort: removed an older stash"
+[ "$(cat mystic_auth/brand_new.py)" = "release a" ] || fail "abort: did not undo the sync"
+pass "abort: leaves older sync-named stashes and unrelated edits alone"
+
+# Uncommitted work, including in a file the sync also changes.
+git restore app/main.py
+printf 'core line 1\ncore line 2 THEIRS\ncore line 3 again\n' > mystic_auth/core.py
+(cd "$BASE/wf-upstream" && printf 'top\n1\n2\n3\n4\n5\n6\n7\nbottom\n' > mystic_auth/long.py && git add -A && git commit -q -m "add long file")
+wf_clean_sync
+git commit -q -m "commit long file"
+(cd "$BASE/wf-upstream" && sed -i 's/^top$/top upstream/' mystic_auth/long.py && git add -A && git commit -q -m "change long file")
+sed -i 's/^bottom$/bottom MINE/' mystic_auth/long.py
+echo "uncommitted app edit" > app/main.py
+echo "untracked notes" > my_untracked_notes_2.txt
+wf_clean_sync
+grep -q 'top upstream' mystic_auth/long.py || fail "abort setup: upstream change did not land"
+wf_abandon
+grep -qx 'uncommitted app edit' app/main.py || fail "abort: lost uncommitted work after a clean sync"
+grep -qx 'bottom MINE' mystic_auth/long.py || fail "abort: lost uncommitted work in a file the sync changed"
+grep -qx 'top' mystic_auth/long.py || fail "abort: did not undo the sync's edit under the saved work"
+[ "$(cat my_untracked_notes_2.txt)" = "untracked notes" ] || fail "abort: lost an untracked file"
+git stash list | grep -q 'mystic-auth-sync-worktree-1' || fail "abort: removed an older stash"
+git diff --cached --quiet || fail "abort: staged changes remain"
+pass "abort: keeps uncommitted work after a clean sync"

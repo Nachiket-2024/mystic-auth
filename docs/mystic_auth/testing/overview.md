@@ -20,16 +20,18 @@ How tests flow from a local edit to a merged change:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
-    Edit["Edit code"] --> Unit["Unit tests\n(backend pytest, frontend Vitest)"]
-    Unit --> Integ["Integration and security tests\n(real Postgres + Valkey)"]
-    Integ --> E2E["Browser E2E\n(Playwright, four projects)"]
-    E2E --> CI["CI runs all of it,\nwith the 90% backend coverage gate"]
+flowchart TD
+    Edit["Edit code"] --> Unit["Unit tests<br/>(backend pytest, frontend Vitest)"]
+    Unit --> Integ["Integration and security tests<br/>(real Postgres + Valkey)"]
+    Integ --> E2E["Browser E2E<br/>(Playwright, four projects)"]
+    E2E --> CI["CI runs all of it,<br/>with the 90% backend coverage gate"]
 
     class CI terminal
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
     linkStyle default stroke:#334155,stroke-width:2px
 ```
+
+---
 
 ## Backend: pytest
 

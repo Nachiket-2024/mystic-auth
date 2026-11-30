@@ -8,16 +8,16 @@ How a scheduled backup flows from the database to off-host storage:
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Wait["db_backup waits for\nthe alembic job to finish"]
-    Dump["pg_dump of POSTGRES_DB\nand bugsink"]
-    Check{"pg_restore --list:\nany tables?"}
-    Discard["Discard dump,\nalert, retry next cycle"]
-    Enc["Encrypt with AES-256-CBC\n(BACKUP_ENCRYPTION_KEY)"]
-    Hmac["Write .hmac tag\nbeside the .dump.enc"]
-    Upload["BACKUP_UPLOAD_COMMAND\n(rclone to B2) with DUMP_FILE"]
-    Prune["Delete local dumps older than\nBACKUP_RETENTION_DAYS"]
-    Fail["Upload fails:\nalert in Bugsink"]
-    Done["Local ./backups copy\nplus off-host copy"]
+    Wait["db_backup waits for<br/>the alembic job to finish"]
+    Dump["pg_dump of POSTGRES_DB<br/>and bugsink"]
+    Check{"pg_restore --list:<br/>any tables?"}
+    Discard["Discard dump,<br/>alert, retry next cycle"]
+    Enc["Encrypt with AES-256-CBC<br/>(BACKUP_ENCRYPTION_KEY)"]
+    Hmac["Write .hmac tag<br/>beside the .dump.enc"]
+    Upload["BACKUP_UPLOAD_COMMAND<br/>(rclone to B2) with DUMP_FILE"]
+    Prune["Delete local dumps older than<br/>BACKUP_RETENTION_DAYS"]
+    Fail["Upload fails:<br/>alert in Bugsink"]
+    Done["Local ./backups copy<br/>plus off-host copy"]
 
     Wait --> Dump --> Check
     Check -- "no (app database)" --> Discard
@@ -33,6 +33,8 @@ flowchart TD
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
     linkStyle default stroke:#334155,stroke-width:2px
 ```
+
+---
 
 ## Backup scripts
 ---

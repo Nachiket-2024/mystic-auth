@@ -113,9 +113,8 @@ mystic-auth/
         rate_limits/
         store/
         theme/
-          tailwind.css
-          tailwind-tokens.css
-          application.css
+          tailwind.css, tailwind-tokens.css, application.css
+          defaultBrandColor.ts       # default brand color, including app/theme.ts
         translations/             # languages/ plus the shared Translate type
         ui/
         users/
@@ -252,6 +251,7 @@ mystic-auth/
         sync-upstream.sh                 # orchestration entry point
         sync-upstream-abort.sh
         sync-upstream-ownership.sh
+        sync-upstream-record.sh
         sync-upstream-review.sh
         sync-upstream-apply.sh
         sync-upstream-finalize.sh
@@ -298,7 +298,7 @@ mystic-auth/
         db-backup-entrypoint.sh
         ngrok.Dockerfile
         cloudflared.Dockerfile
-        geoipupdate.Dockerfile
+        geoipupdate.Dockerfile / geoipupdate-entrypoint.sh
         bugsink.Dockerfile
       cloudflared/
         cloudflared-entrypoint.go / cloudflared-healthcheck.go (+ tests)

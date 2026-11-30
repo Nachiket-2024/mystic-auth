@@ -80,12 +80,12 @@ The page background gradient's start color (`--bg-canvas-from`, the CSS variable
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Hex["User picks a hex color\n (native color input or typed hex)"] --> Scale["generateBrandScale(hex)\n 50-900 color scale"]
-    Scale --> Overrides["applyBrandCssVars()\n --brand-* + --bg-canvas-from/--bg-sidebar"]
-    Scale --> Icon["getBrandIconDataUri(hex)\n brandIcon.ts"]
-    Overrides --> Vars["Sets CSS custom properties\n directly on document.documentElement"]
-    Icon --> Favicon["applyFaviconAndMetaColor()\n favicon link + theme-color meta"]
-    Vars --> Live["Live everywhere: buttons,\n focus rings, canvas gradient, logo badge"]
+    Hex["User picks a hex color<br/>(native color input or typed hex)"] --> Scale["generateBrandScale(hex)<br/>50-900 color scale"]
+    Scale --> Overrides["applyBrandCssVars()<br/>--brand-* + --bg-canvas-from/--bg-sidebar"]
+    Scale --> Icon["getBrandIconDataUri(hex)<br/>brandIcon.ts"]
+    Overrides --> Vars["Sets CSS custom properties<br/>directly on document.documentElement"]
+    Icon --> Favicon["applyFaviconAndMetaColor()<br/>favicon link + theme-color meta"]
+    Vars --> Live["Live everywhere: buttons,<br/>focus rings, canvas gradient, logo badge"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

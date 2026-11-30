@@ -34,11 +34,11 @@ The UI is a thin client over the routes above: it does not duplicate the grant-g
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Open["Dialog opens for one user"]
-    Policies["Assigned policies\n useUserPoliciesQuery"]
-    Grants["Direct permission grants\n useUserPermissionsQuery"]
-    Build["Effective grant key set\n action/resource_type pairs\n effectiveGrants.ts"]
-    Catalog["Full policy list /\n permission catalog"]
-    Check{"Candidate adds an\n action outside the\n effective set?"}
+    Policies["Assigned policies<br/>useUserPoliciesQuery"]
+    Grants["Direct permission grants<br/>useUserPermissionsQuery"]
+    Build["Effective grant key set<br/>action/resource_type pairs<br/>effectiveGrants.ts"]
+    Catalog["Full policy list /<br/>permission catalog"]
+    Check{"Candidate adds an<br/>action outside the<br/>effective set?"}
     Offer["Offered as enabled"]
     Skip["Disabled, already covered"]
     Open --> Policies --> Build

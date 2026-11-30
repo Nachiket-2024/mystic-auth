@@ -685,18 +685,16 @@ jobs:
       - name: Run MysticAuth browser E2E tests
         env:
           EMAIL_ENABLED: "false"
-          PLAYWRIGHT_BASE_URL: http://localhost:5173
           PLAYWRIGHT_USE_PREVIEW: "1"
           PLAYWRIGHT_WORKERS: "${{ matrix.workers }}"
-        run: ci/mystic_auth/frontend-e2e.sh --project="${{ matrix.project }}"
+        run: ci/mystic_auth/frontend-e2e-stack.sh run ci/mystic_auth/frontend-e2e.sh --project="${{ matrix.project }}"
 
       - name: Run app browser E2E tests
         if: matrix.run_app_e2e
         env:
           EMAIL_ENABLED: "false"
-          PLAYWRIGHT_BASE_URL: http://localhost:5173
           PLAYWRIGHT_USE_PREVIEW: "1"
-        run: ci/app/frontend-e2e.sh
+        run: ci/mystic_auth/frontend-e2e-stack.sh run ci/app/frontend-e2e.sh
 
       - name: Upload browser test traces on failure
         if: failure()
@@ -726,7 +724,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Same CI-only Bugsink DSN shortcut as the browser-e2e stack helper.
+      # The stack helper creates the disposable env files and refuses a
+      # project, subnet or port that is already in use.
       # BACKEND_BUILD_TARGET=test builds the backend from the Dockerfile's
       # `test` stage so pytest is available inside the container below,
       # without the runtime image everyone else deploys ever shipping test
@@ -735,40 +734,25 @@ jobs:
         env:
           BACKEND_BUILD_TARGET: test
         run: |
-          if [ -e env/mystic_auth/.env.dev ] || [ -e env/app/.env.dev ]; then
-            echo "::error::Refusing to overwrite existing env/mystic_auth/.env.dev or env/app/.env.dev"
-            exit 1
-          fi
-          cp env/mystic_auth/.env.dev.example env/mystic_auth/.env.dev
-          cp env/app/.env.dev.example env/app/.env.dev
-          touch env/mystic_auth/.env.dev.ci-created
-          sed -i 's/^BUGSINK_SUPERUSER_EMAIL=.*/BUGSINK_SUPERUSER_EMAIL=/' env/mystic_auth/.env.dev
-          sed -i 's/^EMAIL_ENABLED=.*/EMAIL_ENABLED=false/' env/mystic_auth/.env.dev
-          # Keep template-owned backend tests independent of a fork's app
-          # default policies. The disposable CI copy is the only file changed.
-          if grep -q '^DEFAULT_APP_POLICIES=' env/app/.env.dev; then
-            sed -i 's/^DEFAULT_APP_POLICIES=.*/DEFAULT_APP_POLICIES=/' env/app/.env.dev
-          else
-            printf '\nDEFAULT_APP_POLICIES=\n' >> env/app/.env.dev
-          fi
-          docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev up -d --build postgres valkey alembic backend procrastinate_worker
+          ci/mystic_auth/frontend-e2e-stack.sh prepare backend-suite
+          ci/mystic_auth/frontend-e2e-stack.sh up-backend
 
       - name: Wait for backend to report healthy
-        run: timeout 180 sh -c 'until curl -sf http://localhost:8000/health/ready >/dev/null 2>&1; do sleep 3; done'
+        run: ci/mystic_auth/frontend-e2e-stack.sh wait-backend
 
       # Audit log rows (and every other Procrastinate task) are written by
       # this worker asynchronously, not inline on the request: the audit-log
       # integration suite polls for them (see its own _poll_for_entries), but
       # only succeeds if a worker is actually running to process the queue.
       - name: Wait for procrastinate_worker to report healthy
-        run: timeout 60 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" $(docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev ps -q procrastinate_worker))" = "healthy" ]; do sleep 3; done'
+        run: ci/mystic_auth/frontend-e2e-stack.sh wait-worker
 
       # Same tiers and flags as the host-run backend job, but inside the backend
       # container. --user root lets pytest-cov write coverage output to /repo,
       # the whole-repo bind mount.
       - name: Run the full backend suite inside the backend container
         run: |
-          docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev exec -T --user root backend sh -c '
+          ci/mystic_auth/frontend-e2e-stack.sh compose exec -T --user root backend sh -c '
             export PATH=/opt/venv/bin:$PATH &&
             cd /repo &&
             # The runtime backend container deliberately has DATABASE_URL
@@ -783,20 +767,16 @@ jobs:
           '
 
       - name: Boot the frontend
-        run: docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev up -d --build frontend
+        run: ci/mystic_auth/frontend-e2e-stack.sh up-frontend
 
       - name: Run the full frontend suite inside the frontend container
-        run: docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev exec -T frontend sh -c "npm run test -- --run"
+        run: ci/mystic_auth/frontend-e2e-stack.sh compose exec -T frontend sh -c "npm run test -- --run"
 
       # Prints container logs only when a previous step failed.
       - name: Show container logs (only runs on failure)
         if: failure()
-        run: docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev logs --no-color
+        run: ci/mystic_auth/frontend-e2e-stack.sh logs
 
       - name: Tear down
         if: always()
-        run: |
-          docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev down -v
-          if [ -f env/mystic_auth/.env.dev.ci-created ]; then
-            rm -f env/mystic_auth/.env.dev env/app/.env.dev env/mystic_auth/.env.dev.ci-created
-          fi
+        run: ci/mystic_auth/frontend-e2e-stack.sh down

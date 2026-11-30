@@ -6,11 +6,16 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 
 import i18next from 'i18next';
 
+import { APP_NAME } from '@/core/settings';
 import { useAuthStore } from '@/store/authStore';
 import PrivacyPolicyPage from '@app/legal/PrivacyPolicyPage';
 import TermsOfServicePage from '@app/legal/TermsOfServicePage';
 
 const initialAuthState = useAuthStore.getState();
+
+// Titles and button labels are the project's own, so they come from its bundle.
+const copy = (key: string) => i18next.t(key, { ns: 'legal' });
+const title = (key: string) => i18next.t(key, { ns: 'legal', appName: APP_NAME });
 
 function renderPage(ui: ReactElement) {
   return render(
@@ -21,9 +26,9 @@ function renderPage(ui: ReactElement) {
 describe('PrivacyPolicyPage', () => {
   it('renders the policy heading and back buttons (top and bottom)', () => {
     renderPage(<PrivacyPolicyPage />);
-    expect(screen.getByRole('heading', { name: /Privacy Policy/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: title('privacy.title') })).toBeInTheDocument();
     // Buttons, not links: back navigates browser history, not a fixed href.
-    const backButtons = screen.getAllByRole('button', { name: /Back/i });
+    const backButtons = screen.getAllByRole('button', { name: copy('back') });
     expect(backButtons).toHaveLength(2);
   });
 
@@ -31,24 +36,24 @@ describe('PrivacyPolicyPage', () => {
     // Regression guard: these facts were flagged in the data-inventory
     // review and are easy to drop by accident in a content rewrite.
     renderPage(<PrivacyPolicyPage />);
-    expect(screen.getByText(/IP address and user agent/i)).toBeInTheDocument();
-    expect(screen.getByText(/prior audit entries|prior audit entries.*not deleted/i)).toBeInTheDocument();
+    expect(screen.queryAllByText(/IP address and user agent/i)).not.toHaveLength(0);
+    expect(screen.queryAllByText(/prior audit entries|prior audit entries.*not deleted/i)).not.toHaveLength(0);
   });
 
   it('covers passkey data, encrypted backups, tunnel providers and the access/erasure rights', () => {
     renderPage(<PrivacyPolicyPage />);
-    expect(screen.getByText(/register a passkey/i)).toBeInTheDocument();
-    expect(screen.getByText(/encrypted database backups/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cloudflare, ngrok or Tailscale/i)).toBeInTheDocument();
-    expect(screen.getByText(/GDPR.*CCPA/i)).toBeInTheDocument();
+    expect(screen.queryAllByText(/register a passkey/i)).not.toHaveLength(0);
+    expect(screen.queryAllByText(/encrypted database backups/i)).not.toHaveLength(0);
+    expect(screen.queryAllByText(/Cloudflare, ngrok or Tailscale/i)).not.toHaveLength(0);
+    expect(screen.queryAllByText(/GDPR.*CCPA/i)).not.toHaveLength(0);
   });
 });
 
 describe('TermsOfServicePage', () => {
   it('renders the terms heading and back buttons (top and bottom)', () => {
     renderPage(<TermsOfServicePage />);
-    expect(screen.getByRole('heading', { name: /Terms of Service/i })).toBeInTheDocument();
-    const backButtons = screen.getAllByRole('button', { name: /Back/i });
+    expect(screen.getByRole('heading', { level: 1, name: title('terms.title') })).toBeInTheDocument();
+    const backButtons = screen.getAllByRole('button', { name: copy('back') });
     expect(backButtons).toHaveLength(2);
   });
 });
@@ -69,7 +74,7 @@ describe('Back button navigation', () => {
         </MemoryRouter>
     );
 
-    await user.click(screen.getAllByRole('button', { name: /Back/i })[0]);
+    await user.click(screen.getAllByRole('button', { name: copy('back') })[0]);
     expect(screen.getByText('Account Settings Page')).toBeInTheDocument();
   });
 
@@ -85,7 +90,7 @@ describe('Back button navigation', () => {
         </MemoryRouter>
     );
 
-    await user.click(screen.getAllByRole('button', { name: /Back/i })[0]);
+    await user.click(screen.getAllByRole('button', { name: copy('back') })[0]);
     expect(screen.getByText('Dashboard Page')).toBeInTheDocument();
   });
 
@@ -100,7 +105,7 @@ describe('Back button navigation', () => {
         </MemoryRouter>
     );
 
-    await user.click(screen.getAllByRole('button', { name: /Back/i })[0]);
+    await user.click(screen.getAllByRole('button', { name: copy('back') })[0]);
     expect(screen.getByText('Landing Page')).toBeInTheDocument();
   });
 });

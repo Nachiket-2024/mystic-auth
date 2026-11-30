@@ -97,7 +97,7 @@ services:
     # as the official image (POSTGRES_* env vars, PGDATA, initdb scripts).
     # db-backup.Dockerfile installs the matching PostgreSQL 19 client to keep pg_dump/pg_restore
     # version-matched with this server.
-    image: chainguard/postgres@sha256:2925585236f328b696d7bb0e12d70e82c0b7a0143fb6af0b268ba71bf42ccd79
+    image: chainguard/postgres@sha256:fb82fd849d4685de9f5398a5b55bebb6a98357f73c50a25e5402ec41f1189c5f
     restart: unless-stopped
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     read_only: true
@@ -262,6 +262,12 @@ services:
         condition: service_healthy
       alembic:
         condition: service_completed_successfully   # don't serve traffic on an unmigrated schema
+      # With the geoip profile on, /health/ready needs the database, so the
+      # first download must not count against this healthcheck. Ignored
+      # when the profile is off.
+      geoipupdate:
+        condition: service_healthy
+        required: false
     volumes:
       # Read-only: only bugsink-seed writes here.
       - bugsink_dsn:/shared/bugsink-dsn:ro
@@ -510,10 +516,12 @@ services:
       - geoip_data:/usr/share/GeoIP
     healthcheck:
       test: ["CMD-SHELL", "test -s /usr/share/GeoIP/GeoLite2-City.mmdb"]
-      interval: 30s
+      # Checked often because backend waits for this. The long start period
+      # allows for a slow first download.
+      interval: 5s
       timeout: 5s
       retries: 3
-      start_period: 30s
+      start_period: 300s
     deploy:
       resources:
         limits:

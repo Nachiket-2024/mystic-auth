@@ -8,6 +8,9 @@ import MockAdapter from 'axios-mock-adapter';
 import api from '@/api/axiosInstance';
 import App from '@app/App';
 import { useAuthStore } from '@/store/authStore';
+import { APP_NAME, translations } from '@app/sdk';
+import '@app/translations/registerLegalTranslations';
+import '@app/translations/registerStatusPagesTranslations';
 
 const mock = new MockAdapter(api);
 const initialAuthState = useAuthStore.getState();
@@ -17,6 +20,12 @@ function renderAppAt(path: string) {
   window.history.pushState({}, '', path);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={queryClient}><App /></QueryClientProvider>);
+}
+
+// The whole heading text, with the app name filled in.
+function appCopy(ns: string, key: string): RegExp {
+  const text = translations.t(key, { ns, appName: APP_NAME });
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 }
 
 const signedIn = () =>
@@ -49,8 +58,11 @@ describe('App route table', () => {
 
   it.each([
     ['/signup', /sign up|create/i], ['/verify-account', /verif/i], ['/password-reset-request', /password/i],
-    ['/reset-password', /password/i], ['/confirm-delete', /delet/i], ['/privacy', /privacy/i],
-    ['/terms', /terms/i], ['/not-authorized', /access/i],
+    ['/reset-password', /password/i], ['/confirm-delete', /delet/i],
+    // App-owned pages: their copy is the project's own.
+    ['/privacy', appCopy('legal', 'privacy.title')],
+    ['/terms', appCopy('legal', 'terms.title')],
+    ['/not-authorized', appCopy('status_pages', 'notAuthorized.title')],
   ])('renders the public page %s', async (path, heading) => {
     mock.onGet('/auth/me').reply(401);
     mock.onAny().reply(404);

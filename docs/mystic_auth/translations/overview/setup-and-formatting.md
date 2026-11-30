@@ -46,10 +46,10 @@ How a language loads:
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start["App starts: English namespaces\nare bundled and ready"]
+    Start["App starts: English namespaces<br/>are bundled and ready"]
     Sel{"User selects another language?"}
-    Load["loadLanguage() lazy-loads that\nlanguage's namespace JSON files"]
-    Reg["App registers landing, status_pages\nand legal copy separately"]
+    Load["loadLanguage() lazy-loads that<br/>language's namespace JSON files"]
+    Reg["App registers landing, status_pages<br/>and legal copy separately"]
     Render["Components call useTranslation(namespace)"]
     Start --> Sel
     Sel -- "no" --> Render

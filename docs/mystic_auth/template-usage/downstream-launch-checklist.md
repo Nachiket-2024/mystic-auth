@@ -18,11 +18,11 @@ features and deployment mode you will actually use.
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
+flowchart TD
     S1["1. Create and customize"] --> S2["2. Product and legal review"]
-    S2 --> S3["3. Real integrations\n(SMTP, OAuth, Bugsink)"]
+    S2 --> S3["3. Real integrations<br/>(SMTP, OAuth, Bugsink)"]
     S3 --> S4["4. Prepare the VPS"]
-    S4 --> S5["5. Recovery and operations\n(B2, restore drill, monitoring)"]
+    S4 --> S5["5. Recovery and operations<br/>(B2, restore drill, monitoring)"]
     S5 --> S6["6. Final acceptance pass"]
 
     class S6 terminal

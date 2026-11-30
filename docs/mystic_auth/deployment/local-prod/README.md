@@ -66,14 +66,14 @@ about `backend`, `frontend`, `postgres`, `valkey`, `procrastinate_worker`,
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
+flowchart TD
     internet(("Internet"))
     subgraph Tunnel["Pick one tunnel"]
-        cfn["cloudflared\n (Named Tunnel)"]
+        cfn["cloudflared<br/>(Named Tunnel)"]
         ngrok["ngrok"]
-        ts["tailscale\n (Funnel)"]
+        ts["tailscale<br/>(Funnel)"]
     end
-    frontend["frontend\n (nginx + static build)"]
+    frontend["frontend<br/>(nginx + static build)"]
     backend["backend"]
     internet --> cfn
     internet --> ngrok
@@ -81,7 +81,7 @@ flowchart LR
     cfn --> frontend
     ngrok --> frontend
     ts --> frontend
-    frontend -->|"/auth, /audit, /users,\n /authorization, /health,\n /rate-limits"| backend
+    frontend -->|"/auth, /audit, /users,<br/>/authorization, /health,<br/>/rate-limits"| backend
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

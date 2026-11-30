@@ -31,12 +31,13 @@ restore_worktree_stash() {
   fi
 }
 
-# A sync that stops before finalize has not recorded how far it got. Without
-# this step the next sync starts from the old baseline, and neither a new sync
-# nor --abort recognises the staged files as a sync.
+# A sync that stops before finalize has not recorded how far it got, restored
+# executable bits or staged the sync tools. Without this step the next sync
+# starts from the old baseline, and neither a new sync nor --abort recognises
+# the staged files as a sync.
 print_record_baseline_step() {
-  echo "Then record the new sync baseline (needed before you commit this sync, and before --abort if you would rather drop it):"
-  echo "  echo ${UPSTREAM_SHA} > ${SYNC_STATE_FILE} && git add ${SYNC_STATE_FILE}"
+  echo "Then finish the sync (needed before you commit it, and before --abort if you would rather drop it):"
+  echo "  ${SYNC_TOOLS_DIR}/sync-upstream.sh --finish=${UPSTREAM_SHA}"
 }
 
 cleanup() {
@@ -79,6 +80,8 @@ fi
 # including untracked app files, apply upstream against a clean tree, then
 # restore it at the end. Ignored files such as real env files are
 # deliberately excluded from the stash.
+# Drop the record an earlier sync left, so --abort cannot restore its work.
+git update-ref -d "$SAVED_WORK_REF"
 if [ -n "$(git status --porcelain --untracked-files=all -- . "${TOOLS_PATHSPEC[@]}")" ]; then
   WORKTREE_STASH_NAME="mystic-auth-sync-worktree-$(date +%s)"
   echo "Saving your uncommitted work aside while applying the sync: $WORKTREE_STASH_NAME"
@@ -88,6 +91,8 @@ if [ -n "$(git status --porcelain --untracked-files=all -- . "${TOOLS_PATHSPEC[@
   case "$(git stash list --format='%gs' -n 1)" in
     *"$WORKTREE_STASH_NAME"*)
       WORKTREE_STASH_CREATED=1
+      # --abort restores from this record, including after the stash is popped.
+      git update-ref "$SAVED_WORK_REF" "$(git rev-parse 'stash@{0}')"
       ;;
     *)
       echo "ERROR: could not save your uncommitted work aside; stopping before changing anything." >&2

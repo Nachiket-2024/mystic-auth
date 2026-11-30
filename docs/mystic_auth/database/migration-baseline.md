@@ -8,9 +8,11 @@ The migration history starts at one revision, `b45e11e00001` ([`b45e11e00001_bas
 | Your situation | What to do |
 |---|---|
 | New database | Nothing. `alembic upgrade head` runs the baseline. |
-| Database already at `b45e11e00001` or later | Nothing. |
+| Database already at `b45e11e00001`, or at a later revision created on top of it | Nothing. |
 | `alembic upgrade head` says `Can't locate revision identified by '...'` for one of the older revisions | [Move the database](#moving-an-existing-database). |
-| Your project added its own migrations before the baseline | [Reconnect them](#projects-with-their-own-migrations) first. |
+| Your project added its own migrations before the baseline | [Finish them on your old code](#projects-with-their-own-migrations), reconnect them, then [move each database](#moving-an-existing-database). Do this **even if you see no error**. |
+
+---
 
 ## What the baseline builds
 ---
@@ -25,6 +27,8 @@ The revision calls small modules in `backend/mystic_auth/database/baseline_schem
 | `seed_policies.py` | The eight starting policies |
 
 **Do not edit these once a database has run them.** Alembic never runs a revision twice, so an edit would reach new databases only. Add a new migration instead.
+
+---
 
 ## Moving an existing database
 ---
@@ -128,10 +132,16 @@ Then sign in and check that the app works.
 - **Before the stamp**, nothing has changed except the two step 5 statements. Your old code still runs.
 - **After the stamp**, to return to the old code, check that code out and run `$DC run --rm alembic alembic stamp --purge <old revision>`. If any newer migration ran, restore the backup instead.
 
+---
+
 ## Projects with their own migrations
 ---
 
-Do this once in your repository, before moving any of your databases.
+> **No error does not mean the database is ready.** Once your files are reconnected, a database stamped with one of **your** revision IDs looks newer than the baseline. Alembic reports no error and never runs the template changes that database missed.
+
+**Before you get the new code**, do [step 1](#moving-an-existing-database) on every database, so each one has run all the old template migrations and yours. Then back it up (step 2). If you already synced, run step 1 from a checkout of the commit before the sync.
+
+Reconnecting is done once in your repository, before moving any of your databases.
 
 Your first migration points (`down_revision`) at a template revision that no longer exists, so Alembic cannot build the history.
 
@@ -140,10 +150,12 @@ Your first migration points (`down_revision`) at a template revision that no lon
 3. Run `scripts/mystic_auth/upstream-sync/check-alembic-heads.sh`. It names every revision that is still missing. Once none are, if it reports two heads, add a merge migration (`alembic merge heads`).
 4. Run `alembic upgrade head` on an **empty** database, then `alembic check`. A migration of yours that assumed a half-built template schema will fail here, before it can affect real data.
 
-Then follow [Moving an existing database](#moving-an-existing-database) with two changes:
+Then follow [Moving an existing database](#moving-an-existing-database) for every database, including one that raises no error, with two changes:
 
 - In step 6, stamp the newest revision **whose changes the database already has**, not always the baseline. If it had all your migrations, that is your own head. Stamping `b45e11e00001` would make `upgrade head` run your migrations a second time.
 - In step 4, the reference database includes your migrations, so their tables should match too.
+
+---
 
 ## Tests
 ---

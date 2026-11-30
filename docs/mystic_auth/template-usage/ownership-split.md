@@ -30,25 +30,49 @@ keep your version when it is your own customization. Everything else under the
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TB
     subgraph upstream["Upstream-owned: never edit"]
-        MA["mystic_auth/\n template internals:\n auth, PBAC, API, UI"]
-        SDK["sdk.py / sdk.ts\n what MysticAuth exposes:\n never edit"]
+        MA["mystic_auth/<br/>template internals:<br/>auth, PBAC, API, UI"]
+        SDK["sdk.py / sdk.ts<br/>what MysticAuth exposes:<br/>never edit"]
     end
     subgraph shared["Shared: extend in place, expect occasional conflicts"]
-        ENTRY["main.py / App.tsx\n entry point, ships working"]
+        ENTRY["main.py / App.tsx<br/>entry point, ships working"]
     end
     subgraph yours["Yours: upstream rarely touches"]
-        APPSDK["app_sdk.py / app_sdk.ts\n anything sdk does not expose,\n plus your startup hooks"]
-        FEATURES["your feature folders\n e.g. app/projects/"]
-        DOCSAPP["docs/app/\n your own docs"]
+        APPSDK["app_sdk.py / app_sdk.ts<br/>anything sdk does not expose,<br/>plus your startup hooks"]
+        FEATURES["your feature folders<br/>e.g. app/projects/"]
+        DOCSAPP["docs/app/<br/>your own docs"]
     end
     MA -->|re-exported by| SDK
     SDK -->|imported by| ENTRY
     SDK -->|imported by| FEATURES
     APPSDK -->|imported by| ENTRY
     APPSDK -->|imported by| FEATURES
-    MA -.->|"import directly,\n only here"| APPSDK
+    MA -.->|"import directly,<br/>only here"| APPSDK
     linkStyle default stroke:#334155,stroke-width:2px
 ```
+---
+
+## Extending the shared test setup
+
+Do not edit the upstream test config for these. Create the app-owned file instead:
+
+| You need | Create |
+|---|---|
+| Extra frontend test setup, such as registering your translations, mocks or matchers | `tests/frontend/app/setup.ts`. `vitest.config.ts` loads it when it exists, after the upstream setup. |
+| To delete your own rows before a backend test's users are removed, because a table references `users` without `ON DELETE CASCADE` | A `delete_app_rows` fixture in `tests/backend/app/conftest.py`. It returns an `async (session, emails)` function. It applies to tests under `tests/backend/app/`. |
+
+```python
+@pytest_asyncio.fixture
+async def delete_app_rows():
+    async def _delete(session, emails):
+        await session.execute(
+            text("DELETE FROM projects WHERE owner_email = ANY(:emails)"), {"emails": emails}
+        )
+
+    return _delete
+```
+
+The starter tests under `tests/frontend/app/` read page headings and buttons from your `legal.json` and `status_pages.json`, so rewording them does not break the tests. The privacy policy tests still check that it discloses the data the app collects. If your app stops collecting one of those items, update that check with your policy.
+
 ---
 
 ## `sdk` versus `app_sdk`

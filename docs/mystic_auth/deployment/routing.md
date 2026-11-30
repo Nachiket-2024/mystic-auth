@@ -13,10 +13,10 @@ Production-shaped deployments use a single public origin by default. The fronten
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Browser["Browser request"] --> Nginx["nginx\n (frontend container)"]
-    Nginx --> Check{"Path starts with\n /auth, /audit, /users,\n /authorization, /health,\n or /rate-limits?"}
+    Browser["Browser request"] --> Nginx["nginx<br/>(frontend container)"]
+    Nginx --> Check{"Path starts with<br/>/auth, /audit, /users,<br/>/authorization, /health,<br/>or /rate-limits?"}
     Check -->|"Yes"| Backend["Proxy to backend:8000"]
-    Check -->|"No"| Static["Serve static SPA build\n (index.html for unknown paths)"]
+    Check -->|"No"| Static["Serve static SPA build<br/>(index.html for unknown paths)"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

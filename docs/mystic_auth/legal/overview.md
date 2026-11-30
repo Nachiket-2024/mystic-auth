@@ -21,7 +21,7 @@ How a legal page is built and reached:
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
+flowchart TD
     Entry["Signup, Login, Landing footer,<br/>Account Settings link"] --> Route["/privacy or /terms<br/>public route, lazy-loaded"]
     Route --> Page["PrivacyPolicyPage or<br/>TermsOfServicePage"]
     JSON["legal.json per language<br/>(legal namespace)"] --> Page

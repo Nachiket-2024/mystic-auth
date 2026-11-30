@@ -14,7 +14,7 @@ import { toaster } from "../ui/toaster/toasterInstance";
 import { useAppearanceStore } from "../store/appearanceStore";
 import { generateBrandScale, contrastRatio } from "../theme/generateBrandScale";
 import { deriveCanvasFrom } from "../theme/appearanceThemeOverrides";
-import { BRAND_COLOR as DEFAULT_BRAND_COLOR } from "../core/settings";
+import { DEFAULT_BRAND_COLOR } from "../theme/defaultBrandColor";
 
 // Quick-pick presets under the color input ("Suggested (all readable)"): a
 // curated spread of hues, each passing the same white-text contrast check as a
@@ -24,7 +24,8 @@ import { BRAND_COLOR as DEFAULT_BRAND_COLOR } from "../core/settings";
 // saturation, so vivid teal/green stays too light at the 600 step);
 // #2d6876/#2f7448 are hand-desaturated equivalents that pass. Not an exhaustive
 // palette, just enough variety to cover most tastes.
-const SUGGESTED_BRAND_COLORS = [
+// A Set, because the project default may match a preset.
+const SUGGESTED_BRAND_COLORS = [...new Set([
     DEFAULT_BRAND_COLOR,
     "#2563eb",
     "#1e40af",
@@ -35,7 +36,7 @@ const SUGGESTED_BRAND_COLORS = [
     "#ea580c",
     "#2d6876",
     "#2f7448",
-];
+])];
 
 // fg.default's fixed values in tailwind-tokens.css: text color doesn't move
 // with the derived background, so preview boxes check against these.

@@ -26,10 +26,10 @@ Besides the language toolchains, a few checks shell out to host programs:
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     A["Backend: audit, lint, typecheck, security"]
-    B["Start Postgres + Valkey,\nalembic upgrade head + check"]
-    C["Backend tests in CI order:\nunit, integration, security (90% gate), performance"]
-    D["Frontend: audit, typecheck, lint,\ntest-coverage, build"]
-    E["Tooling guards, Docker builds,\nbrowser E2E"]
+    B["Start Postgres + Valkey,<br/>alembic upgrade head + check"]
+    C["Backend tests in CI order:<br/>unit, integration, security (90% gate), performance"]
+    D["Frontend: audit, typecheck, lint,<br/>test-coverage, build"]
+    E["Tooling guards, Docker builds,<br/>browser E2E"]
     A --> B --> C --> D --> E
     class E terminal
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -193,16 +193,18 @@ ci/mystic_auth/frontend-e2e-stack.sh smoke
 ci/mystic_auth/frontend-e2e-stack.sh stop-frontend
 ```
 
-Run MysticAuth with the project name and worker count from the workflow matrix:
+Run MysticAuth with the project name and worker count from the workflow matrix.
+`run` points Playwright at the stack's ports:
 
 ```bash
-EMAIL_ENABLED=false PLAYWRIGHT_BASE_URL=http://localhost:5173 \
-PLAYWRIGHT_USE_PREVIEW=1 PLAYWRIGHT_WORKERS=2 \
-ci/mystic_auth/frontend-e2e.sh --project=chromium-desktop
+EMAIL_ENABLED=false PLAYWRIGHT_USE_PREVIEW=1 PLAYWRIGHT_WORKERS=2 \
+ci/mystic_auth/frontend-e2e-stack.sh run \
+  ci/mystic_auth/frontend-e2e.sh --project=chromium-desktop
 ```
 
 Use `PLAYWRIGHT_WORKERS=1` for WebKit. Run `ci/app/frontend-e2e.sh` once from
-the Chromium desktop run. That job also runs:
+the Chromium desktop run, also through `frontend-e2e-stack.sh run`. That job
+also runs:
 
 ```bash
 ci/mystic_auth/tooling.sh backup-roundtrip
@@ -217,21 +219,32 @@ ci/mystic_auth/frontend-e2e-stack.sh down
 
 The helper refuses to overwrite existing `env/mystic_auth/.env.dev` or
 `env/app/.env.dev` files and removes only files it created. The example values
-use the same Compose project name and subnet as a normal dev stack, and `down`
-runs `compose down -v`, which deletes that project's volumes. On a machine with
-a real dev stack, run the helper from a throwaway copy of the tree and pass
-`E2E_COMPOSE_PROJECT_NAME` and `E2E_DOCKER_SUBNET` to `prepare`, which applies
-them after it copies the examples (editing the env file before `prepare` does
-not work, because `prepare` rewrites it):
+use the same Compose project name, subnet and host ports as a normal dev stack.
+On a machine with a real dev stack, run the helper from a throwaway copy of the
+tree and give `prepare` unused values, which it applies after it copies the
+examples (editing the env file before `prepare` does not work, because
+`prepare` rewrites it):
 
 ```bash
 E2E_COMPOSE_PROJECT_NAME=mystic-auth-e2e E2E_DOCKER_SUBNET=172.31.9.0/24 \
+E2E_POSTGRES_HOST_PORT=15433 E2E_VALKEY_HOST_PORT=16380 \
+E2E_BACKEND_HOST_PORT=18000 E2E_FRONTEND_HOST_PORT=15173 \
+E2E_BUGSINK_HOST_PORT=18010 \
   ci/mystic_auth/frontend-e2e-stack.sh prepare
 ```
 
-`up` refuses to start when that Compose project already has containers or the
-subnet is already in use. Stop the real dev stack first, because the helper's health
-checks and Playwright use the default host ports.
+`prepare` also updates the matching `localhost` URLs. If `env/app/.env.dev`
+sets one of these keys, or one that `prepare` forces (`EMAIL_ENABLED`,
+`BUGSINK_SUPERUSER_EMAIL`, `MAX_REQUESTS_PER_WINDOW`), `prepare` changes it
+there too, because Compose gives that file priority. Without an `E2E_*`
+override, the app file's value is the one used and checked.
+
+A shell variable wins over both files, so the helper refuses to run when the
+shell's value differs from theirs for the project name, subnet, a host port,
+`EMAIL_ENABLED` or `BUGSINK_SUPERUSER_EMAIL`. Unset it, then run again. `up`
+refuses to start when the project already has containers, or when the subnet or
+a port is in use. The commands that use the stack, including the volume removal
+in `down`, act only after this run's `up` passed those checks.
 
 ---
 
@@ -239,10 +252,11 @@ checks and Playwright use the default host ports.
 
 The `docker-full-suite` job runs only on pushes to `main`. It builds the backend
 test target and frontend container, then reruns the complete backend and
-frontend suites through the running Compose services. Follow that job's
-commands in `.github/workflows/ci.yml` when reproducing it locally. Use a
-disposable Compose project and clean env files, because the job removes its
-database volume during teardown.
+frontend suites through the running Compose services. It uses the same stack
+helper (`prepare backend-suite`, `up-backend`, `wait-backend`, `wait-worker`,
+`up-frontend`, `compose exec`, `down`), so the isolation variables above work
+here too. Set `BACKEND_BUILD_TARGET=test` for `up-backend`, and take the test
+commands from `.github/workflows/ci.yml`.
 
 GitHub Actions artifact uploads, hosted-runner behavior, and live deployment
 checks remain GitHub- or deployment-specific. Report each one as not run when

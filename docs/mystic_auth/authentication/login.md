@@ -24,16 +24,16 @@ a bullet list.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["POST /auth/login"]) --> RL{"Rate limit\n (per-IP, per-account)?"}
+    Start(["POST /auth/login"]) --> RL{"Rate limit<br/>(per-IP, per-account)?"}
     RL -- "exceeded" --> R429["429"]
-    RL -- "ok" --> LK{"Account/source-IP pair locked\n (too many failed attempts)?"}
-    LK -- "locked" --> L429["429\n Retry-After header +\n params.minutes in body"]
-    LK -- "ok" --> CD{"Account cooling down\n (failures from any IP)?"}
+    RL -- "ok" --> LK{"Account/source-IP pair locked<br/>(too many failed attempts)?"}
+    LK -- "locked" --> L429["429<br/>Retry-After header +<br/>params.minutes in body"]
+    LK -- "ok" --> CD{"Account cooling down<br/>(failures from any IP)?"}
     CD -- "yes, no attempt slot" --> L429
-    CD -- "ok" --> Hash["Argon2 compare\n (real hash, or DUMMY_HASH\n if no account/password)\n always runs first"]
-    Hash --> Order{"Reject order:\n not found -> not verified\n -> not active -> wrong password"}
-    Order -- "any reason" --> Fail["401, log LOGIN_FAILURE\n record failed attempt for account/IP pair"]
-    Order -- "all pass" --> Success["Issue access+refresh pair\n Set cookies\n log LOGIN_SUCCESS\n reset this account/IP pair"]
+    CD -- "ok" --> Hash["Argon2 compare<br/>(real hash, or DUMMY_HASH<br/>if no account/password)<br/>always runs first"]
+    Hash --> Order{"Reject order:<br/>not found -> not verified<br/>-> not active -> wrong password"}
+    Order -- "any reason" --> Fail["401, log LOGIN_FAILURE<br/>record failed attempt for account/IP pair"]
+    Order -- "all pass" --> Success["Issue access+refresh pair<br/>Set cookies<br/>log LOGIN_SUCCESS<br/>reset this account/IP pair"]
     classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef blocked fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     classDef decision fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a

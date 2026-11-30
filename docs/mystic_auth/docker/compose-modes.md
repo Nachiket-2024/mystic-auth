@@ -65,11 +65,11 @@ this spelled out by hand - it matters when you're scripting your own
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
-    MA["docker/mystic_auth/compose/\ndocker-compose.{mode}.yml\nupstream-owned"]
-    APP["docker/app/compose/\ndocker-compose.{mode}.yml\nyours, ships empty"]
-    MERGE{{"docker compose\n-f MA -f APP"}}
-    RUN["Running stack\n(app entries override\nmatching mystic_auth ones)"]
+flowchart TD
+    MA["docker/mystic_auth/compose/<br/>docker-compose.{mode}.yml<br/>upstream-owned"]
+    APP["docker/app/compose/<br/>docker-compose.{mode}.yml<br/>yours, ships empty"]
+    MERGE{{"docker compose<br/>-f MA -f APP"}}
+    RUN["Running stack<br/>(app entries override<br/>matching mystic_auth ones)"]
     MA --> MERGE
     APP --> MERGE
     MERGE --> RUN
@@ -91,7 +91,10 @@ shipped examples set `COMPOSE_PROJECT_NAME` to `mystic-auth-dev`,
 `mystic-auth-local-prod-cloudflare`, `mystic-auth-local-prod-ngrok`,
 `mystic-auth-local-prod-tailscale`, or `mystic-auth-prod` for their matching
 mode. A downstream project that shares a host with another fork must change
-this value in its matching env file, along with the ports and subnet values.
+this value, along with the ports and subnet values, in its matching env file.
+Compose reads the `env/mystic_auth/` file first and the `env/app/` file second,
+so if both set a key, the `env/app/` value wins. A shell variable of the same
+name wins over both when Compose fills in `${...}` in a Compose file.
 
 - Without it, Compose derives the project name from the directory (`mystic-auth` for every file here, since they all live in the same directory), which means every container, network, and **named volume** (`postgres_data`, `backend_logs`, ...) from any of the five files collides on the exact same name.
 - Two of these stacks running "side by side" then aren't actually isolated: they silently share one Postgres volume, so a command that looks scoped to one stack (`docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev down -v`, or even just recreating a volume to fix a stale password) can wipe what's actually a different stack's real data.
@@ -127,7 +130,7 @@ reads from an env var with no fallback (`${COMPOSE_PROJECT_NAME}`, `${POSTGRES_H
 `${DOCKER_SUBNET}`, `${FRONTEND_STATIC_IP}`, etc.), set in the matching
 `env/mystic_auth/.env*.example`. Two local-prod ports differ: Bugsink's (`8011`, `8111`, `8211`) is fixed in the Compose file, and ntfy's `NTFY_LOCAL_PORT` falls back to `8190` in all three tunnel modes, so set a different value to run two of them at once.
 
-- A fork that needs to coexist with another on one machine uses a separate multi-project port configuration: change `COMPOSE_PROJECT_NAME`, the relevant `*_HOST_PORT` vars, and `DOCKER_SUBNET`/the `*_STATIC_IP` vars in its own `env/mystic_auth/.env*` file - see the top of each `env/mystic_auth/.env*.example`.
+- A fork that needs to coexist with another on one machine uses a separate multi-project port configuration: change `COMPOSE_PROJECT_NAME`, the relevant `*_HOST_PORT` vars, and `DOCKER_SUBNET`/the `*_STATIC_IP` vars. Setting them in the matching `env/app/.env*` file keeps the upstream-owned files unchanged. Also update any `localhost` URLs that use a changed port. The variable names are listed at the top of each `env/mystic_auth/.env*.example`.
 - The production/local-prod variants also derive `TRUSTED_PROXY_IPS` (a security-relevant anti-spoofing setting - see [get_client_ip()](../../../backend/mystic_auth/auth/security/client_ip.py)) straight from those same static-IP vars in the compose file itself, rather than setting it independently in the env file, so the two can never drift out of sync.
 - The [Quickstart](../template-usage/quickstart.md#environment-configuration) covers this too.
 

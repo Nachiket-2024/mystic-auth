@@ -27,18 +27,18 @@ whatever device they open the email link from.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Card["DeleteAccountCard.tsx\n(Account Settings)"]
+    Card["DeleteAccountCard.tsx<br/>(Account Settings)"]
     HasPassword{"hasPassword?"}
-    PwField["Re-confirm current password\n(PasswordInput)"]
+    PwField["Re-confirm current password<br/>(PasswordInput)"]
     OAuthBtn["Plain confirm button"]
     Confirm["ConfirmDialog"]
     Submit["DELETE /users/me"]
-    Branch{"confirmation_required\nin response?"}
-    Email["Show 'check your email' state\naccount + session still valid"]
-    ClearCache["Clear every 'me'-scoped\nquery cache"]
+    Branch{"confirmation_required<br/>in response?"}
+    Email["Show 'check your email' state<br/>account + session still valid"]
+    ClearCache["Clear every 'me'-scoped<br/>query cache"]
     Login["Navigate to /login"]
     Link["Emailed confirm-delete link"]
-    ConfirmPage["ConfirmDeleteAccountPage.tsx\n/confirm-delete (public, no session needed)"]
+    ConfirmPage["ConfirmDeleteAccountPage.tsx<br/>/confirm-delete (public, no session needed)"]
     ConfirmSubmit["POST /users/me/confirm-delete"]
     Result["Success / error / expired state"]
 
@@ -47,7 +47,7 @@ flowchart TD
     HasPassword -- "no (OAuth-only)" --> OAuthBtn --> Confirm
     Confirm --> Submit --> Branch
     Branch -- "yes, OAuth-only" --> Email
-    Email -.->|"caller clicks the link later,\nany device"| Link
+    Email -.->|"caller clicks the link later,<br/>any device"| Link
     Link --> ConfirmPage --> ConfirmSubmit --> Result
     Branch -- "no, password account" --> ClearCache --> Login
 

@@ -8,6 +8,9 @@ import NotFoundPage from '@app/status_pages/NotFoundPage';
 import NotAuthorizedPage from '@app/status_pages/NotAuthorizedPage';
 import { APP_NAME } from '@/core/settings';
 
+// The page copy is the project's own, so it is read from the registered bundle.
+const copy = (key: string) => i18next.t(key, { ns: 'status_pages' });
+
 function renderPage(ui: ReactElement) {
   return render(
       <MemoryRouter>{ui}</MemoryRouter>
@@ -27,18 +30,18 @@ describe('NotFoundPage', () => {
     renderPage(<NotFoundPage />);
 
     expect(screen.getByText('404')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: copy('notFound.title') })).toBeInTheDocument();
     expectConfiguredBranding();
     expect(screen.getByRole('button', { name: /switch to (light|dark) mode/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Go Home/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: copy('goBack') })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: copy('goHome') })).toBeInTheDocument();
   });
 
   it('navigates back and home from both actions', () => {
     renderPage(<NotFoundPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-    fireEvent.click(screen.getByRole('button', { name: /Go Home/i }));
-    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: copy('goBack') }));
+    fireEvent.click(screen.getByRole('button', { name: copy('goHome') }));
+    expect(screen.getByRole('button', { name: copy('goBack') })).toBeInTheDocument();
   });
 });
 
@@ -47,19 +50,19 @@ describe('NotAuthorizedPage', () => {
     renderPage(<NotAuthorizedPage />);
 
     expect(screen.getByText('403')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: copy('notAuthorized.title') })).toBeInTheDocument();
     // E3: an explicit hint, not just the bare permission message.
-    expect(screen.getByText(/ask someone with the required permission/i)).toBeInTheDocument();
+    expect(screen.getByText(copy('notAuthorized.hint'))).toBeInTheDocument();
     expectConfiguredBranding();
     expect(screen.getByRole('button', { name: /switch to (light|dark) mode/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Go Home/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: copy('goBack') })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: copy('goHome') })).toBeInTheDocument();
   });
 
   it('handles both navigation actions', () => {
     renderPage(<NotAuthorizedPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-    fireEvent.click(screen.getByRole('button', { name: /Go Home/i }));
+    fireEvent.click(screen.getByRole('button', { name: copy('goBack') }));
+    fireEvent.click(screen.getByRole('button', { name: copy('goHome') }));
     expect(screen.getByText('403')).toBeInTheDocument();
   });
 });

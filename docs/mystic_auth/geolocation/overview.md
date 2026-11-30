@@ -12,12 +12,12 @@ Off by default. Resolves each login's city/country from its IP for the "Manage S
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Login["Login or token refresh\nrecords the client IP"]
+    Login["Login or token refresh<br/>records the client IP"]
     Set{"GEOIP_DB_PATH set?"}
     Off["Location shows Unknown"]
     File{".mmdb file present?"}
     Ready503["/health/ready returns 503"]
-    Look["Offline GeoLite2-City lookup\n(city, country)"]
+    Look["Offline GeoLite2-City lookup<br/>(city, country)"]
     Show["Manage Sessions shows Location"]
 
     Login --> Set
@@ -80,7 +80,7 @@ It's gated behind the `geoip` Compose profile, so it never starts (and never res
 
    (swap in your tunnel's `docker-compose.local-prod-*.yml` and matching env files for local-prod). For dev, use the normal dev Compose files. Raw `docker compose` commands in every mode need `--profile geoip`; each mode's `*-up` wrapper (Bash and PowerShell) adds that profile automatically when `GEOIP_DB_PATH` is non-empty in that mode's env files (the `env/app` file wins) and fails early if either updater credential is missing. Without the profile, `geoipupdate` is skipped entirely and `backend` mounts an empty volume, so a configured path makes readiness fail until the profile is enabled.
 
-6. `geoipupdate` needs one successful run before the file exists. Its Compose healthcheck requires a non-empty `GeoLite2-City.mmdb`; while the first download is pending it is `starting`, and invalid credentials, network failure, or a missing file make it `unhealthy` instead of reporting a false healthy state. Check both the service health and the mounted file:
+6. `geoipupdate` needs one successful run before the file exists. Its Compose healthcheck requires a non-empty `GeoLite2-City.mmdb`. `backend` waits for it, so a slow first download delays startup instead of failing it. A failed download is retried inside the same container, after 15 seconds and then at doubling intervals up to 5 minutes. The service is `starting` while the first download is pending. If there is still no database after about 5 minutes, for example because of invalid credentials or a network failure, it turns `unhealthy`. Compose then tries `backend` anyway, which also turns `unhealthy`, so the start command fails. Check both the service health and the mounted file:
 
    ```bash
    docker compose -f docker/mystic_auth/compose/docker-compose.local-prod-ngrok.yml -f docker/app/compose/docker-compose.local-prod-ngrok.yml --env-file env/mystic_auth/.env.local-prod-ngrok --env-file env/app/.env.local-prod-ngrok exec geoipupdate ls -la /usr/share/GeoIP/

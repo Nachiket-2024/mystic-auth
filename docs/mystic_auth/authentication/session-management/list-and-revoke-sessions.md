@@ -31,14 +31,14 @@ The response never exposes `current_jti`, `chain_id`, raw JWTs, token expiry int
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["DELETE /auth/sessions/{session_id}"]) --> Own{"Row exists, active,\n and owned by caller?"}
+    Start(["DELETE /auth/sessions/{session_id}"]) --> Own{"Row exists, active,<br/>and owned by caller?"}
     Own -- "no (missing/revoked/foreign)" --> R404["404"]
-    Own -- "yes" --> Current{"Is this the caller's\n own current session?"}
+    Own -- "yes" --> Current{"Is this the caller's<br/>own current session?"}
     Current -- "yes" --> R400["400 - use Logout instead"]
     Current -- "no" --> Bump["bump_chain_version()"]
-    Bump -- "confirmed" --> Mark["delete mirror row\n log security audit event"]
+    Bump -- "confirmed" --> Mark["delete mirror row<br/>log security audit event"]
     Mark --> R200["200"]
-    Bump -- "Postgres unavailable" --> R503["503\n SESSION_REVOCATION_UNAVAILABLE\n (row left untouched)"]
+    Bump -- "Postgres unavailable" --> R503["503<br/>SESSION_REVOCATION_UNAVAILABLE<br/>(row left untouched)"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

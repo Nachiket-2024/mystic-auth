@@ -18,18 +18,18 @@
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Read["authorize() needs this user's\nactive policies and direct permissions"]
-    Ask["AuthorizationCacheService\n.get_user_policies(email)"]
-    ValkeyOk{"Valkey reachable\nand entry present?"}
-    UseCache["Use cached list\n(60s TTL)"]
-    DbFetch["Fetch from Postgres\n(authoritative)"]
+    Read["authorize() needs this user's<br/>active policies and direct permissions"]
+    Ask["AuthorizationCacheService<br/>.get_user_policies(email)"]
+    ValkeyOk{"Valkey reachable<br/>and entry present?"}
+    UseCache["Use cached list<br/>(60s TTL)"]
+    DbFetch["Fetch from Postgres<br/>(authoritative)"]
     SetCache["Cache the fresh result"]
     Change{"What changed?"}
     Update["Policy update/delete"]
-    Assign["Policy assign/revoke\n(affected users)"]
-    Grant["Direct permission grant/revoke\n(affected users)"]
-    FlushAll["Flush the whole\nauthz:user_policies:* namespace"]
-    FlushOne["Invalidate affected\nuser entries"]
+    Assign["Policy assign/revoke<br/>(affected users)"]
+    Grant["Direct permission grant/revoke<br/>(affected users)"]
+    FlushAll["Flush the whole<br/>authz:user_policies:* namespace"]
+    FlushOne["Invalidate affected<br/>user entries"]
 
     Read --> Ask --> ValkeyOk
     ValkeyOk -- "yes" --> UseCache

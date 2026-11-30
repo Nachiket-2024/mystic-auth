@@ -1,4 +1,5 @@
-import { APP_FAVICON_URL, BRAND_COLOR } from "../core/settings";
+import { APP_FAVICON_URL } from "../core/settings";
+import { DEFAULT_BRAND_COLOR } from "./defaultBrandColor";
 import { getBrandIconDataUri } from "./brandIcon";
 
 const DEFAULT_FAVICON_HREF = "/favicon.svg";
@@ -19,7 +20,7 @@ export function applyFaviconAndMetaColor(hex: string | null): void {
         if (link) link.href = href;
 
         const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-        if (meta) meta.content = hex ?? BRAND_COLOR;
+        if (meta) meta.content = hex ?? DEFAULT_BRAND_COLOR;
     } catch (error) {
         console.error("applyFaviconAndMetaColor: failed to apply", error);
     }

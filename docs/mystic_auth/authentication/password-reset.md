@@ -67,17 +67,17 @@ sequenceDiagram
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["PUT /users/me"]) --> HasPwField{"Request includes\n a new password field?"}
-    HasPwField -- "no" --> Plain["Ordinary profile update\n no session side effects"]
-    HasPwField -- "yes" --> ReConfirm{"hashed_password set\n on this account?"}
-    ReConfirm -- "yes" --> CheckCurrent{"current_password\n matches?"}
+    Start(["PUT /users/me"]) --> HasPwField{"Request includes<br/>a new password field?"}
+    HasPwField -- "no" --> Plain["Ordinary profile update<br/>no session side effects"]
+    HasPwField -- "yes" --> ReConfirm{"hashed_password set<br/>on this account?"}
+    ReConfirm -- "yes" --> CheckCurrent{"current_password<br/>matches?"}
     CheckCurrent -- "no" --> Fail400["400"]
     CheckCurrent -- "yes" --> ChangeSelf
-    ReConfirm -- "no (OAuth-only,\n first password)" --> StepUp{"Passkey step-up\n passed?"}
+    ReConfirm -- "no (OAuth-only,<br/>first password)" --> StepUp{"Passkey step-up<br/>passed?"}
     StepUp -- "no" --> Fail403["403"]
     StepUp -- "yes" --> ChangeSelf["Hash + store new password"]
-    ChangeSelf --> RevokeSelf["revoke_all_tokens_for_user_except_chain()\n bumps account_ver, exempts caller's own chain"]
-    RevokeSelf --> ReissueSelf["Reissue fresh cookies for\n the caller's current session"]
+    ChangeSelf --> RevokeSelf["revoke_all_tokens_for_user_except_chain()<br/>bumps account_ver, exempts caller's own chain"]
+    RevokeSelf --> ReissueSelf["Reissue fresh cookies for<br/>the caller's current session"]
     ReissueSelf --> Done200Self["200, caller stays logged in"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```

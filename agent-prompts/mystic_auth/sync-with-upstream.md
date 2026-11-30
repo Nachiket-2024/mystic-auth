@@ -59,6 +59,8 @@ the result. Never restore an older copy of these scripts from a stash.
 The script also checks this itself and stops with the exact command above if the
 tools are out of date.
 
+---
+
 ## Step 2: Look at the current state
 
 - Run `git status` and note the branch that will receive the update.
@@ -85,6 +87,8 @@ tools are out of date.
   It needs one commit, so ask the maintainer to make it. If no upstream commit
   matches, say so; never guess a baseline.
 
+---
+
 ## Step 3: Run the sync
 
 Run `scripts/mystic_auth/upstream-sync/sync-upstream.sh` (or its `.ps1` or
@@ -94,6 +98,8 @@ confirm: the maintainer's request is the approval.
 
 It saves the maintainer's uncommitted work aside, applies the upstream
 changes, puts that work back, and leaves the result **staged, not committed**.
+
+---
 
 ## Step 4: Resolve what the sync could not do by itself
 
@@ -121,10 +127,10 @@ these. Do not start a second sync.
   `git stash pop stash@{0}`. Once every conflict is resolved and staged, run
   that command so their work comes back, and check it landed.
 - **The apply itself failed** ("silent partial apply", or "git apply failed
-  outright"). Follow the commands the script prints, in order, including the one
-  that records the baseline in `.mystic-auth-sync-state`: the script stopped
-  before doing that. Then check the migration history with
-  `check-alembic-heads.sh`, which also did not run. A printed
+  outright"). Follow the commands the script prints, in order, including the
+  final `sync-upstream.sh --finish=<sha>`: it records the baseline, restores
+  executable bits, stages the sync tools and checks the migration history, none
+  of which happened when the script stopped. A printed
   `git restore --source=upstream/...` command replaces the project's version of
   that file, so compare first and ask before discarding project edits. See
   [Troubleshooting](../../docs/mystic_auth/template-usage/syncing-upstream/troubleshooting.md).
@@ -185,6 +191,8 @@ Do this after every sync that adds, removes or edits anything under
    your report. Say if a step needs the old code: it is still available in the
    commit from before this sync.
 
+---
+
 ## Step 5: Run the full CI pipeline
 
 Read `.github/workflows/ci.yml` and run every job it defines, locally, using the
@@ -199,16 +207,17 @@ too, since this sync changes what `main` will run.
 and check its action pins with `ci/mystic_auth/tooling.sh action-pinning`.
 
 The browser and Docker jobs boot the dev stack from `env/*/.env.dev`. The project
-name and the network subnet come from that file, so a second stack with the same
-values reuses the maintainer's containers and volumes, and
-`ci/mystic_auth/frontend-e2e-stack.sh down` removes the volumes and env files of
-the stack it started. Run those jobs in a throwaway copy of the repository that
-has only the `.example` env files, after setting a different
-`COMPOSE_PROJECT_NAME` and `DOCKER_SUBNET`. `frontend-e2e-stack.sh prepare`
-rewrites `.env.dev` from the example, so do not edit the env file first: run
-`E2E_COMPOSE_PROJECT_NAME=<unused-name> E2E_DOCKER_SUBNET=<unused-subnet>
-ci/mystic_auth/frontend-e2e-stack.sh prepare` (`up` refuses a name or subnet
-already in use). Never point them at the project's real env files.
+name, network subnet and host ports come from that file, and its defaults match
+the maintainer's dev stack. Run those jobs in a throwaway copy of the repository
+that has only the `.example` env files, using
+`ci/mystic_auth/frontend-e2e-stack.sh` for both. `prepare` rewrites `.env.dev`
+from the example, so do not edit the env file first. Pass unused values to
+`prepare` instead: `E2E_COMPOSE_PROJECT_NAME`, `E2E_DOCKER_SUBNET`,
+`E2E_POSTGRES_HOST_PORT`, `E2E_VALKEY_HOST_PORT`, `E2E_BACKEND_HOST_PORT`,
+`E2E_FRONTEND_HOST_PORT` and `E2E_BUGSINK_HOST_PORT`. Run the Playwright
+wrappers through `frontend-e2e-stack.sh run <command>` so they use those ports.
+If `up` refuses, run `down`, then start again from `prepare` with a different
+value for what it named. Never point these jobs at the project's real env files.
 
 Run the host jobs on the Python and Node versions `ci.yml` pins. If the host
 has other versions, use a temporary environment.
@@ -229,6 +238,8 @@ check and exactly why. Do not describe a check as passed if you did not run it.
 Whitespace check: run `git diff --cached --check`. Whitespace problems inside
 incoming upstream-owned files (for example `THIRD_PARTY_NOTICES`) belong to
 upstream, so do not edit them; mention them. Fix any in the project's own files.
+
+---
 
 ## Step 6: Report
 

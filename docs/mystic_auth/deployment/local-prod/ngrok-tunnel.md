@@ -48,14 +48,14 @@ and alert on failures, or review the other tunnel options in the
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    S1["1. Create a free ngrok\naccount, grab authtoken"]
-    S2["2. Copy your assigned free\nstatic development domain"]
+    S1["1. Create a free ngrok<br/>account, grab authtoken"]
+    S2["2. Copy your assigned free<br/>static development domain"]
     S3["3. Copy env.local-prod-ngrok.example"]
-    S4["4. Fill in\nNGROK_AUTHTOKEN, NGROK_DOMAIN"]
-    S5["5. Point the app at that domain\nFRONTEND_BASE_URL, JWT_ISSUER/AUDIENCE,\nGOOGLE_REDIRECT_URI"]
-    S6["6. Register the domain\nwith Google OAuth"]
+    S4["4. Fill in<br/>NGROK_AUTHTOKEN, NGROK_DOMAIN"]
+    S5["5. Point the app at that domain<br/>FRONTEND_BASE_URL, JWT_ISSUER/AUDIENCE,<br/>GOOGLE_REDIRECT_URI"]
+    S6["6. Register the domain<br/>with Google OAuth"]
     S7["7. Start the stack"]
-    S7b["7b (optional): enable\nsession geolocation"]
+    S7b["7b (optional): enable<br/>session geolocation"]
     Live["Public HTTPS URL on your assigned ngrok domain"]
 
     S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S7b --> Live

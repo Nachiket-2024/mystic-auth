@@ -18,9 +18,9 @@ Deployment overview.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    S1["Step 1: create both env/mystic_auth/.env.dev\nand env/app/.env.dev\n(or setup-env.sh)"]
-    S2["Step 2: configure a login path\nSMTP for password signup,\nGoogle OAuth, or both"]
-    S3["Step 3: dev-up.sh\nstarts stack, waits for health,\ntails backend/frontend/worker logs"]
+    S1["Step 1: create both env/mystic_auth/.env.dev<br/>and env/app/.env.dev<br/>(or setup-env.sh)"]
+    S2["Step 2: configure a login path<br/>SMTP for password signup,<br/>Google OAuth, or both"]
+    S3["Step 3: dev-up.sh<br/>starts stack, waits for health,<br/>tails backend/frontend/worker logs"]
     S4["Step 4: open localhost:5173"]
 
     S1 --> S2 --> S3 --> S4

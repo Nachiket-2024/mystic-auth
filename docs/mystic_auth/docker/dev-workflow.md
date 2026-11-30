@@ -72,14 +72,14 @@ starting the download from zero.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Up["docker compose up -d\n --quiet-pull"] --> Restart["Restart backend +\n procrastinate_worker\n (fresh startup banners)"]
-    Restart --> Poll{"Poll each\n service's status"}
+    Up["docker compose up -d<br/>--quiet-pull"] --> Restart["Restart backend +<br/>procrastinate_worker<br/>(fresh startup banners)"]
+    Restart --> Poll{"Poll each<br/>service's status"}
     Poll -- "still starting" --> Poll
-    Poll -- "one exited/restarting" --> Fail["Print status table,\n exit non-zero"]
+    Poll -- "one exited/restarting" --> Fail["Print status table,<br/>exit non-zero"]
     Poll -- "all healthy" --> Status["Print status table"]
     Status --> TailCheck{"DEV_UP_TAIL=0?"}
-    TailCheck -- "no (default)" --> Tail["Tail backend/frontend/\n procrastinate_worker logs"]
-    TailCheck -- "yes" --> Return["Print manual tail command,\n return (used by quickstart)"]
+    TailCheck -- "no (default)" --> Tail["Tail backend/frontend/<br/>procrastinate_worker logs"]
+    TailCheck -- "yes" --> Return["Print manual tail command,<br/>return (used by quickstart)"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

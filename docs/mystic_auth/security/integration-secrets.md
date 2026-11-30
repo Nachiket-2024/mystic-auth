@@ -35,7 +35,7 @@ identifiers.
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
+flowchart TD
     Src["env/app/.env.* file,<br/>host secret manager"] --> Env["process environment"]
     Env --> Prov["SecretProvider<br/>(EnvironmentSecretProvider)"]
     Prov --> Req["require_secret(provider, name)"]

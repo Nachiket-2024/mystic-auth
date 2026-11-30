@@ -11,13 +11,13 @@
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Login["Login"] --> Mint["Mint chain id\n + refresh token jti-1"]
-    Mint --> Use["Client presents\n refresh token"]
-    Use --> Check{"jti already\n claimed?"}
-    Check -->|"No: fresh"| Rotate["Rotate: claim this jti,\n issue jti-2, same chain"]
+    Login["Login"] --> Mint["Mint chain id<br/>+ refresh token jti-1"]
+    Mint --> Use["Client presents<br/>refresh token"]
+    Use --> Check{"jti already<br/>claimed?"}
+    Check -->|"No: fresh"| Rotate["Rotate: claim this jti,<br/>issue jti-2, same chain"]
     Rotate --> Use
-    Check -->|"Yes: reuse"| Bump["Bump chain_ver\n for this chain only"]
-    Bump --> Dead["Reused token AND\n any rotated descendant\n now invalid"]
+    Check -->|"Yes: reuse"| Bump["Bump chain_ver<br/>for this chain only"]
+    Bump --> Dead["Reused token AND<br/>any rotated descendant<br/>now invalid"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

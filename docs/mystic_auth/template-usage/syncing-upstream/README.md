@@ -71,17 +71,17 @@ If it reports no match, your first commit differs from every upstream commit (fo
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    S1["Step 1: review status\n(clear index first)"]
+    S1["Step 1: review status<br/>(clear index first)"]
     S2["Step 2: run sync-upstream.sh"]
-    S3{"Step 3: incoming commits\nshown, sync now?"}
-    Wait["Nothing changed,\nrun again later"]
-    S4["Step 4: script applies\nupstream's changes"]
+    S3{"Step 3: incoming commits<br/>shown, sync now?"}
+    Wait["Nothing changed,<br/>run again later"]
+    S4["Step 4: script applies<br/>upstream's changes"]
     Outcome{"Outcome"}
-    Silent["Silent partial apply\n(rare)"]
+    Silent["Silent partial apply<br/>(rare)"]
     Conflict["Merge conflict"]
-    Heads["Broken or branched\nmigration history (rare)"]
+    Heads["Broken or branched<br/>migration history (rare)"]
     Clean["Everything applied cleanly"]
-    S5["Step 5: result staged,\nsync confirmed"]
+    S5["Step 5: result staged,<br/>sync confirmed"]
     S7["Step 7: rebuild and test"]
 
     S1 --> S2 --> S3
@@ -189,7 +189,9 @@ If you decide you do not want the sync after all, abandon it instead of committi
 scripts/mystic_auth/upstream-sync/sync-upstream.sh --abort
 ```
 
-`--abort` first explains, in plain words, exactly what it will undo (which files go back to your last commit, which new files get deleted), what it leaves alone (your history, ignored files such as real env files, the sync tools), and what you lose (the sync's partial result and any edits you made on top of it). It then waits for you to type `abandon`; anything else cancels. It also puts back any work the sync had set aside. It never touches stashes it did not create, and it never touches your own staged work when no sync is pending. Do not use `git reset --hard`.
+`--abort` first explains, in plain words, exactly what it will undo (which files go back to your last commit, which new files get deleted), what it leaves alone (your history, files the sync did not change, ignored files such as real env files, the sync tools), and what you lose (the sync's partial result and any edits you made on top of it in those files). It then waits for you to type `abandon`; anything else cancels.
+
+Uncommitted work that you had before the sync comes back as it was then, even after a clean sync. The sync records it in the local ref `refs/mystic-auth/sync-saved-work`, so `--abort` never picks a stash by its name or touches an older one. It never touches your own staged work when no sync is pending. Do not use `git reset --hard`.
 
 If a sync stops on a conflict or a migration history error, do not start another
 sync. Either resolve the existing staged changes, verify the migration graph, and

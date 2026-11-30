@@ -14,11 +14,11 @@ You don't need a separate mechanism for this. A **policy with no `conditions`** 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    S1["1. One policy per role\nconditions omitted/null\n= always granted to any holder"]
-    S2["2. Assign it to whichever\nusers should hold that role\n(a user can hold several)"]
-    S3["3. Routes stay identical\nrequire_authorization() doesn't\ncare whether the granting\npolicy has conditions"]
+    S1["1. One policy per role<br/>conditions omitted/null<br/>= always granted to any holder"]
+    S2["2. Assign it to whichever<br/>users should hold that role<br/>(a user can hold several)"]
+    S3["3. Routes stay identical<br/>require_authorization() doesn't<br/>care whether the granting<br/>policy has conditions"]
     Grow{"Later need a limited editor role?"}
-    Add["Add a conditions block\nto the same/a more specific\npolicy - no migration away"]
+    Add["Add a conditions block<br/>to the same/a more specific<br/>policy - no migration away"]
 
     S1 --> S2 --> S3 --> Grow
     Grow -- "yes" --> Add

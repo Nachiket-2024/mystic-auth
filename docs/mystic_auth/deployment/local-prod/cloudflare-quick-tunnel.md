@@ -23,6 +23,8 @@ guarantee. They support up to 200 in-flight requests, do not support
 Server-Sent Events, and expose the selected local service to anyone who has
 the URL. See [Cloudflare's Quick Tunnel guide](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
 
+---
+
 ## Quick demo: share a local HTTP service
 
 These steps work on Linux, WSL, and Windows PowerShell. Install `cloudflared`
@@ -71,17 +73,19 @@ cloudflared tunnel --url http://localhost:8080 --allowed-mail alice@example.com
 The recipient must enter the one-time PIN sent to that address. This is a
 convenience gate for a demo, not a replacement for the app's own authentication.
 
+---
+
 ## Share this repository's full local-prod app
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    A["1. Install Docker and cloudflared,\nprepare local-prod env files"]
-    B["2. Start local-prod services\nexcept cloudflared"]
-    C["3. Run cloudflared quick tunnel\nto the frontend port"]
+    A["1. Install Docker and cloudflared,<br/>prepare local-prod env files"]
+    B["2. Start local-prod services<br/>except cloudflared"]
+    C["3. Run cloudflared quick tunnel<br/>to the frontend port"]
     D["Random trycloudflare.com URL printed"]
-    E["4. Set FRONTEND_BASE_URL, BACKEND_BASE_URL,\nJWT_ISSUER, JWT_AUDIENCE to that URL,\nrestart the app"]
-    F["Share the URL.\nIt changes on the next tunnel start"]
+    E["4. Set FRONTEND_BASE_URL, BACKEND_BASE_URL,<br/>JWT_ISSUER, JWT_AUDIENCE to that URL,<br/>restart the app"]
+    F["Share the URL.<br/>It changes on the next tunnel start"]
     A --> B --> C --> D --> E --> F
     class F terminal
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -161,6 +165,8 @@ origin.
    new one, so enroll a new passkey there before removing the old credential.
    For a demo without OAuth, skip the Google registration and use another
    account setup already configured in your environment.
+
+---
 
 ## When the demo needs a stable OAuth callback
 

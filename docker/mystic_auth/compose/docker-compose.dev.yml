@@ -22,7 +22,7 @@ services:
 
   postgres:
     <<: *logging_defaults
-    image: chainguard/postgres@sha256:2925585236f328b696d7bb0e12d70e82c0b7a0143fb6af0b268ba71bf42ccd79
+    image: chainguard/postgres@sha256:fb82fd849d4685de9f5398a5b55bebb6a98357f73c50a25e5402ec41f1189c5f
     restart: always
     env_file:
       - ../../../env/mystic_auth/.env.dev
@@ -124,6 +124,12 @@ services:
         condition: service_healthy
       alembic:
         condition: service_completed_successfully   # don't serve traffic on an unmigrated schema
+      # With the geoip profile on, /health/ready needs the database, so the
+      # first download must not count against this healthcheck. Ignored
+      # when the profile is off.
+      geoipupdate:
+        condition: service_healthy
+        required: false
     volumes:
       # frontend/public/logo.png is also the email logo.
       - ../../../frontend/public:/frontend/public:ro
@@ -319,10 +325,12 @@ services:
       - geoip_data:/usr/share/GeoIP
     healthcheck:
       test: ["CMD-SHELL", "test -s /usr/share/GeoIP/GeoLite2-City.mmdb"]
-      interval: 30s
+      # Checked often because backend waits for this. The long start period
+      # allows for a slow first download.
+      interval: 5s
       timeout: 5s
       retries: 3
-      start_period: 30s
+      start_period: 300s
 
   # Self-hosted error monitoring (Sentry SDK compatible), on by default. See
   # docs/mystic_auth/error-monitoring/overview.md. SENTRY_DSN is what

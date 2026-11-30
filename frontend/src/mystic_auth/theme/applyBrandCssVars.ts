@@ -1,6 +1,6 @@
 import { generateBrandScale } from "./generateBrandScale";
 import { deriveCanvasFrom, deriveSidebar } from "./appearanceThemeOverrides";
-import { BRAND_COLOR } from "../core/settings";
+import { DEFAULT_BRAND_COLOR } from "./defaultBrandColor";
 import { useAppearanceStore } from "../store/appearanceStore";
 import { useThemeStore } from "../store/themeStore";
 import appThemeOverrides from "../../app/theme";
@@ -9,7 +9,7 @@ import appThemeOverrides from "../../app/theme";
  * Plain-CSS-variable theme: writes --brand-50..900 plus the light/dark pairs
  * that do not derive from those steps (--bg-canvas-from, --bg-sidebar; see
  * appearanceThemeOverrides.ts) onto <html>, from the signed-in user's
- * Appearance pick (falling back to BRAND_COLOR, then app/theme.ts). Other
+ * Appearance pick (falling back to DEFAULT_BRAND_COLOR). Other
  * brand tokens in tailwind-tokens.css reference var(--brand-*), so overriding
  * the raw steps is enough in light and dark.
  *
@@ -32,7 +32,7 @@ function applyBrandCssVars(hex: string) {
 }
 
 function currentBrandColor(): string {
-    return useAppearanceStore.getState().brandColor ?? appThemeOverrides.brandColor ?? BRAND_COLOR;
+    return useAppearanceStore.getState().brandColor ?? DEFAULT_BRAND_COLOR;
 }
 
 // Fork-level static overrides (any tailwind-tokens.css var beyond the brand scale -

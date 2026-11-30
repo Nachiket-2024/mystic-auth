@@ -22,15 +22,15 @@ flowchart TD
     Start(["DELETE /users/me"]) --> HasPw{"hashed_password set?"}
     HasPw -- "yes (password account)" --> Verify["Verify current_password"]
     Verify -- "wrong" --> Fail400["400"]
-    Verify -- "correct" --> Finalize["finalize_self_deletion()\n soft-delete (always succeeds)"]
+    Verify -- "correct" --> Finalize["finalize_self_deletion()<br/>soft-delete (always succeeds)"]
     Finalize --> Revoke["revoke sessions"]
     Revoke -- "confirmed" --> Audit["audit: sessions_revoked_confirmed true"]
-    Revoke -- "Postgres unavailable" --> Audit2["audit: sessions_revoked_confirmed false\n (logged critical)"]
+    Revoke -- "Postgres unavailable" --> Audit2["audit: sessions_revoked_confirmed false<br/>(logged critical)"]
     Audit --> ClearCookies["Clear access/refresh cookies"]
     Audit2 --> ClearCookies
     ClearCookies --> Done200["200, account soft-deleted now"]
-    HasPw -- "no (OAuth-only account)" --> SendEmail["Mint account_delete JWT\n Store in Valkey, single-use\n Email /confirm-delete link"]
-    SendEmail --> Pending["200, confirmation_required: true\n account untouched\n session still valid"]
+    HasPw -- "no (OAuth-only account)" --> SendEmail["Mint account_delete JWT<br/>Store in Valkey, single-use<br/>Email /confirm-delete link"]
+    SendEmail --> Pending["200, confirmation_required: true<br/>account untouched<br/>session still valid"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

@@ -38,16 +38,16 @@ and an auth key are required before the tunnel comes up.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    S1["1. Create a free\nTailscale account"]
+    S1["1. Create a free<br/>Tailscale account"]
     S2["2. Generate an auth key"]
-    S3["3. Enable Funnel\nfor your tailnet"]
-    S4["4. Create both\nenv files"]
-    S5["5. Fill in auth key,\nhostname"]
-    S5b["5b: derive hostname\nand allow DNS time"]
-    S6["6. Point the app at\nthat hostname"]
-    S7["7. Register the hostname\nwith Google OAuth"]
-    S8["8. Start (or restart)\nthe stack"]
-    S8b["8b (optional): enable\nsession geolocation"]
+    S3["3. Enable Funnel<br/>for your tailnet"]
+    S4["4. Create both<br/>env files"]
+    S5["5. Fill in auth key,<br/>hostname"]
+    S5b["5b: derive hostname<br/>and allow DNS time"]
+    S6["6. Point the app at<br/>that hostname"]
+    S7["7. Register the hostname<br/>with Google OAuth"]
+    S8["8. Start (or restart)<br/>the stack"]
+    S8b["8b (optional): enable<br/>session geolocation"]
     Live["Public Tailscale Funnel URL"]
 
     S1 --> S2 --> S3 --> S4 --> S5 --> S5b --> S6 --> S7 --> S8 --> S8b --> Live

@@ -31,6 +31,8 @@ frozen and are not kept in sync with the live suite.
   ceiling produced false alarms on WSL2 and shared GitHub runners even after
   the login path's database connection amplification was fixed.
 
+---
+
 ## 10 October, 2026 verification
 
 - Added backend unit cases for both authorization-maintenance CLIs and `/auth/me`
@@ -43,6 +45,8 @@ frozen and are not kept in sync with the live suite.
   palette wiring, chart keyboard tooltips, 90-day label thinning, and
   background-refetch feedback. Vitest passed 882 tests in 138 files with
   97.28% statements, 91.59% branches, 95.53% functions, and 97.96% lines.
+
+---
 
 ## 3 November, 2026 verification
 

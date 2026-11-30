@@ -6,10 +6,12 @@
 check_silent_apply_recovery() {
   local recover record
   recover="$(grep -E '^  git restore --source=' "$1" | sed 's|path/to/the/file|mystic_auth/core.py|')"
-  record="$(grep -E '^  echo [0-9a-f]{40} > ' "$1")" || fail "silent-apply guard: no step to record the sync baseline"
+  record="$(grep -E -- '--finish=[0-9a-f]{40}$' "$1")" || fail "silent-apply guard: no step to finish the sync"
+  git update-index --chmod=-x scripts/mystic_auth/upstream-sync/check-alembic-heads.sh
   eval "$recover" && eval "$record"
   [ "$(cat .mystic-auth-sync-state)" = "$(git -C "$BASE/shim-upstream" rev-parse HEAD)" ] || fail "silent-apply guard: recovery did not record the new baseline"
-  pass "silent-apply guard: the printed recovery steps run and record the baseline"
+  git ls-files -s -- scripts/mystic_auth/upstream-sync/check-alembic-heads.sh | grep -q '^100755' || fail "silent-apply guard: finishing did not restore the executable bit"
+  pass "silent-apply guard: the printed recovery steps record the baseline and restore executable bits"
   printf 'abandon\n' | ./scripts/mystic_auth/upstream-sync/sync-upstream.sh --abort >/dev/null || fail "silent-apply guard: --abort refused the recovered sync"
   [ "$(cat mystic_auth/core.py)" = "core v1" ] || fail "silent-apply guard: --abort did not undo the recovered sync"
   pass "silent-apply guard: --abort works once the baseline is recorded"

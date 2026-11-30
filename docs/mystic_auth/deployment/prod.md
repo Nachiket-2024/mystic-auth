@@ -28,13 +28,13 @@ downstream services and settings are loaded.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    S1["Step 1: Confirm prerequisites\npublic IP, DNS already pointed,\nSMTP access, OAuth creds if used"]
-    S2["Step 2: Copy env.prod.example,\nfill in domain vars,\nrotate secrets"]
-    Check["check-env.sh env/mystic_auth/.env.prod\ncatches placeholder secrets,\nport conflicts"]
-    S3["Step 3: docker compose\n-f docker-compose.prod.yml up -d --build"]
-    Geo{"Session geolocation\nwanted?"}
-    S3b["Step 3b: re-run with\n--profile geoip"]
-    S4["Step 4: open https://PUBLIC_DOMAIN\nCaddy gets the TLS cert\nwhen it starts"]
+    S1["Step 1: Confirm prerequisites<br/>public IP, DNS already pointed,<br/>SMTP access, OAuth creds if used"]
+    S2["Step 2: Copy env.prod.example,<br/>fill in domain vars,<br/>rotate secrets"]
+    Check["check-env.sh env/mystic_auth/.env.prod<br/>catches placeholder secrets,<br/>port conflicts"]
+    S3["Step 3: docker compose<br/>-f docker-compose.prod.yml up -d --build"]
+    Geo{"Session geolocation<br/>wanted?"}
+    S3b["Step 3b: re-run with<br/>--profile geoip"]
+    S4["Step 4: open https://PUBLIC_DOMAIN<br/>Caddy gets the TLS cert<br/>when it starts"]
 
     S1 --> S2 --> Check --> S3 --> Geo
     Geo -- "yes" --> S3b --> S4

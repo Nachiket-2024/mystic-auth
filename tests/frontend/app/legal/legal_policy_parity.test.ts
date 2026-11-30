@@ -10,6 +10,8 @@ const LANGUAGES = { en, hi, mr, gu } as const;
 // The translated policies had fallen behind the English one (they still said "two cookies" and
 // described error monitoring as self-hosted only). Structure and the technical facts must match
 // in every language; the prose itself is for a native speaker to review.
+// A project rewrites this copy. If it drops a service below because the app no longer uses it,
+// it should update this list too.
 describe('privacy policy and terms stay in step across languages', () => {
   it.each(Object.keys(LANGUAGES))('%s has the same sections and paragraph counts as English', (code) => {
     const doc = LANGUAGES[code as keyof typeof LANGUAGES];

@@ -7,20 +7,20 @@
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Start["New capability needed"]
-    Owner{"MysticAuth-owned\n(user/policy management)\nor your own app domain?"}
-    Enum["Add to Permission enum\n(permissions.py)\nsubject to the\nprivilege-escalation guard"]
-    Opaque["Your own opaque action string\n(e.g. projects:create)\nsame guard applies, no enum entry needed"]
+    Owner{"MysticAuth-owned<br/>(user/policy management)<br/>or your own app domain?"}
+    Enum["Add to Permission enum<br/>(permissions.py)<br/>subject to the<br/>privilege-escalation guard"]
+    Opaque["Your own opaque action string<br/>(e.g. projects:create)<br/>same guard applies, no enum entry needed"]
     Who{"Who needs it?"}
-    Existing["Add to an existing policy\n(baseline: new migration;\ncustom: PUT the policy)"]
-    New["Create a new policy\nPOST /authorization/policies"]
-    Direct["One-off direct grant\nPOST /authorization/users/{email}/permissions"]
+    Existing["Add to an existing policy<br/>(baseline: new migration;<br/>custom: PUT the policy)"]
+    New["Create a new policy<br/>POST /authorization/policies"]
+    Direct["One-off direct grant<br/>POST /authorization/users/{email}/permissions"]
 
     Start --> Owner
     Owner -- "MysticAuth-owned" --> Enum --> Who
     Owner -- "your own domain" --> Opaque --> Who
-    Who -- "a defined group\nof people, same bundle" --> Existing
-    Who -- "a defined group,\nno existing bundle fits" --> New
-    Who -- "exactly one person,\ngenuinely one-off" --> Direct
+    Who -- "a defined group<br/>of people, same bundle" --> Existing
+    Who -- "a defined group,<br/>no existing bundle fits" --> New
+    Who -- "exactly one person,<br/>genuinely one-off" --> Direct
 
     classDef decision fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
     classDef caution fill:#fef9c3,stroke:#ca8a04,color:#713f12

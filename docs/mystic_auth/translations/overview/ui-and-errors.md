@@ -11,14 +11,14 @@ which resolves to **two separate languages**:
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart LR
-    Pick["User picks a LanguageMode\n(stored in localStorage 'language')"]
+    Pick["User picks a LanguageMode<br/>(stored in localStorage 'language')"]
     Res["Resolve to two languages"]
-    Chrome["chromeLanguage:\nNavbar, Sidebar, dates, month names"]
-    Page["pageLanguage:\neverything else\n(changeLanguage target)"]
+    Chrome["chromeLanguage:<br/>Navbar, Sidebar, dates, month names"]
+    Page["pageLanguage:<br/>everything else<br/>(changeLanguage target)"]
     Pick --> Res
     Res --> Chrome
     Res --> Page
-    Mode["Mode 'en+hi': chrome en, page hi\nMode 'hi': both hi"]
+    Mode["Mode 'en+hi': chrome en, page hi<br/>Mode 'hi': both hi"]
     Res -.-> Mode
 
     class Page,Chrome terminal

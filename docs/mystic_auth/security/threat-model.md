@@ -44,7 +44,7 @@ Out of scope: an attacker with root on the host, a compromised database superuse
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
+flowchart TD
     Browser["Browser (untrusted)"] -->|"HTTPS, cookies"| Proxy["Reverse proxy / tunnel"]
     Google["Google OAuth (trusted for identity only)"] -->|"redirect + code"| Proxy
     Proxy -->|"X-Forwarded-For only from TRUSTED_PROXY_IPS"| API["Backend API"]
@@ -144,12 +144,16 @@ These are decisions, not oversights. Open ones are tracked on the [Concerns](../
 - No point-in-time database recovery; backups are periodic dumps.
 - No TLS between containers on the same host's private network.
 
+---
+
 ## When to update this page
 
 - A new sign-in method, token type, or public route.
 - A new place that stores personal data or secrets.
 - A change to which proxy or tunnel sits in front of the API.
 - After any security incident.
+
+---
 
 ## See also
 

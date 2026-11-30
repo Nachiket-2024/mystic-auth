@@ -33,6 +33,8 @@ Tracked deliberately rather than left as silent gaps. Each entry reflects an act
 
 **Priority**: Low. Setup steps are in [Frontend E2E](../testing/frontend-e2e.md).
 
+---
+
 ## Operations and scale
 
 ---

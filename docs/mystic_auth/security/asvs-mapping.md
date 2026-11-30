@@ -237,9 +237,14 @@ Level 3 adds depth rather than new chapters. For this template the L3-only items
 ## Suggested order to close gaps
 
 1. If images start being pushed to a registry and pulled onto servers, sign them and publish provenance in CI (V10, V14).
+
+---
+
 ## Out of scope: export-control classification
 
 Whether the cryptography in this template needs an export classification (for example under US EAR) is a legal question for whoever distributes the product. This page does not make that determination. My decision (2026-11-03): I plan to run this as a hosted service from Sydney or Mumbai, so I distribute no software to customers. I will revisit this and get advice if I ever ship the software (downloadable, on-premise or published) or sell to government or defence buyers.
+
+---
 
 ## See also
 

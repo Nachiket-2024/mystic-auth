@@ -35,19 +35,25 @@ checks remain in the workflow because they exercise the assembled application.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Trigger(["Push to develop/main\n or PR to main"])
-    TriggerMain(["Push to\n main only"])
-    Trigger --> Backend["backend\n lint, type-check, bandit,\n pip-audit, pytest\n (90% cov gate)"]
-    Trigger --> Frontend["frontend\n typecheck, lint,\n test:coverage, build"]
-    Trigger --> Secrets["secrets-scan\n gitleaks,\n full git history"]
-    Trigger --> Tooling["tooling-tests\n path-lint scripts,\n env-tools + upstream-sync\n regression suites"]
-    Trigger --> Windows["windows-tooling\n PowerShell setup-env\n regression suite"]
-    Trigger --> DockerBuild["docker-build\n build and scan runtime images,\n notices, SBOMs, Compose config"]
-    Trigger --> BrowserE2E["browser-e2e matrix\n isolated stack per project,\n four Playwright projects"]
-    Trigger --> CodeQL["codeql.yml (separate workflow, also weekly)\n CodeQL security-extended,\n python + javascript-typescript"]
-    DockerBuild ~~~ TriggerMain
-    TriggerMain --> DockerFullSuite["docker-full-suite\n full backend + frontend suites,\n run inside the actual containers"]
+    Trigger(["Push to develop/main<br/>or PR to main"])
+    Trigger --> Jobs
+    subgraph Jobs["Jobs, run in parallel"]
+        direction TB
+        Backend["backend<br/>lint, type-check, bandit,<br/>pip-audit, pytest<br/>(90% cov gate)"]
+        Frontend["frontend<br/>typecheck, lint,<br/>test:coverage, build"]
+        Secrets["secrets-scan<br/>gitleaks,<br/>full git history"]
+        Tooling["tooling-tests<br/>path-lint scripts,<br/>env-tools + upstream-sync<br/>regression suites"]
+        Windows["windows-tooling<br/>PowerShell setup-env<br/>regression suite"]
+        DockerBuild["docker-build<br/>build and scan runtime images,<br/>notices, SBOMs, Compose config"]
+        BrowserE2E["browser-e2e matrix<br/>isolated stack per project,<br/>four Playwright projects"]
+        CodeQL["codeql.yml (separate workflow, also weekly)<br/>CodeQL security-extended,<br/>python + javascript-typescript"]
+        Backend ~~~ Frontend ~~~ Secrets ~~~ Tooling ~~~ Windows ~~~ DockerBuild ~~~ BrowserE2E ~~~ CodeQL
+    end
+    TriggerMain(["Push to<br/>main only"])
+    TriggerMain --> DockerFullSuite["docker-full-suite<br/>full backend + frontend suites,<br/>run inside the actual containers"]
+    Jobs ~~~ TriggerMain
     linkStyle default stroke:#334155,stroke-width:2px
+    linkStyle 1,2,3,4,5,6,7,9 stroke:none
 ```
 ---
 

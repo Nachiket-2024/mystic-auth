@@ -256,12 +256,25 @@ def created_emails():
     yield emails
 
 
+@pytest_asyncio.fixture
+async def delete_app_rows():
+    """Override in tests/backend/app/conftest.py if app tables reference users
+    without ON DELETE CASCADE. Returns an async `(session, emails)` callable that
+    runs before the test's users are deleted."""
+
+    async def _delete(session, emails: list[str]) -> None:
+        return None
+
+    return _delete
+
+
 @pytest_asyncio.fixture(autouse=True)
-async def _cleanup_users(created_emails):
+async def _cleanup_users(created_emails, delete_app_rows):
     yield
     if not created_emails:
         return
     async with database.async_session() as session:
+        await delete_app_rows(session, created_emails)
         await session.execute(text("DELETE FROM users WHERE email = ANY(:emails)"), {"emails": created_emails})
         await session.commit()
 

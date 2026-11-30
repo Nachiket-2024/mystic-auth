@@ -7,12 +7,12 @@
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Q{"Where does the secret live?"}
-    EnvOnly["SECRET_KEY / BUGSINK_SECRET_KEY\n(env file only)"]
-    Script["Run rotate-secrets --field NAME\nthen restart"]
-    Held["POSTGRES_PASSWORD, APP_DB_PASSWORD,\nBUGSINK_SUPERUSER_PASSWORD, VALKEY_PASSWORD"]
+    EnvOnly["SECRET_KEY / BUGSINK_SECRET_KEY<br/>(env file only)"]
+    Script["Run rotate-secrets --field NAME<br/>then restart"]
+    Held["POSTGRES_PASSWORD, APP_DB_PASSWORD,<br/>BUGSINK_SUPERUSER_PASSWORD, VALKEY_PASSWORD"]
     S1["1. Change it inside the running service"]
-    S2["2. Put the same value in the env file\nand any URL embedding it"]
-    S3["3. Restart dependents,\ncheck /health/ready"]
+    S2["2. Put the same value in the env file<br/>and any URL embedding it"]
+    S3["3. Restart dependents,<br/>check /health/ready"]
 
     Q -- "env file only" --> EnvOnly --> Script
     Q -- "also held by a service" --> Held --> S1 --> S2 --> S3

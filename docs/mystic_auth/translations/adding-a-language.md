@@ -20,14 +20,14 @@ replacement).
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    S1["1. Add the language code\ntranslations.ts"]
+    S1["1. Add the language code<br/>translations.ts"]
     S2["2. Add the 12 shared locale files"]
-    S3["3. Add month names\nmonthNames.ts"]
-    S4["4. Add digit glyphs\nnumerals.ts (or null for ASCII)"]
-    S5["5. Add time-of-day formatting\ntimeOfDay.ts"]
-    S6{"6. Optional: mixed\n'English + language' modes?"}
-    S6a["Add to LANGUAGE_MODES,\nLANGUAGE_MODE_LABELS,\nresolveLanguages()\nlanguageStore.ts"]
-    S7["7. Verify: typecheck,\nrun the test suite,\ncheck it live"]
+    S3["3. Add month names<br/>monthNames.ts"]
+    S4["4. Add digit glyphs<br/>numerals.ts (or null for ASCII)"]
+    S5["5. Add time-of-day formatting<br/>timeOfDay.ts"]
+    S6{"6. Optional: mixed<br/>'English + language' modes?"}
+    S6a["Add to LANGUAGE_MODES,<br/>LANGUAGE_MODE_LABELS,<br/>resolveLanguages()<br/>languageStore.ts"]
+    S7["7. Verify: typecheck,<br/>run the test suite,<br/>check it live"]
 
     S1 --> S2 --> S3 --> S4 --> S5 --> S6
     S6 -- "yes" --> S6a --> S7

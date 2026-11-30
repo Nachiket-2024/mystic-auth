@@ -41,8 +41,6 @@ See [Security Hardening: Infrastructure](hardening-infra.md) for the full entrie
 
 ---
 
----
-
 ## Standards mapping
 
 - [ASVS Level 3 mapping](asvs-mapping.md): a self-assessment against OWASP ASVS 4.0.3, with evidence per requirement and the open gaps.

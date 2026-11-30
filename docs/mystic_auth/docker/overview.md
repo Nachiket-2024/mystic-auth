@@ -30,6 +30,7 @@ day-to-day workflow.
 | `geoipupdate` | `docker/mystic_auth/dockerfiles/geoipupdate.Dockerfile` | Optional, off by default (`geoip` Compose profile): MaxMind's updater built from its digest-verified source release on the pinned Go toolchain, keeping `backend`'s GeoLite2-City `.mmdb` current when valid credentials are configured. See [Session Geolocation](../geolocation/overview.md) |
 | `db_backup` | `docker/mystic_auth/dockerfiles/db-backup.Dockerfile` | On by default in every production-style Compose file: dumps both databases to `./backups` on a loop. Its dump/upload loop runs as UID/GID 10001 after a short root-owned bind-mount normalization step. See [Database Backups](../deployment/database-backups.md) |
 
+---
 
 ## Windows PowerShell scripts
 
@@ -76,18 +77,18 @@ flowchart TD
         postgres(("postgres"))
         valkey(("valkey"))
     end
-    subgraph App["Application\n services"]
-        alembic["alembic\n runs once,\n exits"]
+    subgraph App["Application<br/>services"]
+        alembic["alembic<br/>runs once,<br/>exits"]
         backend["backend"]
-        worker["procrastinate\n _worker"]
+        worker["procrastinate<br/>_worker"]
         frontend["frontend"]
     end
     subgraph Monitoring["Error monitoring"]
         bugsink["bugsink"]
-        bugsinkseed["bugsink-seed\n runs once,\n exits"]
+        bugsinkseed["bugsink-seed<br/>runs once,<br/>exits"]
     end
     postgres --> alembic
-    alembic -->|"prod: waits for\n success,\n dev: no gate"| backend
+    alembic -->|"prod: waits for<br/>success,<br/>dev: no gate"| backend
     alembic --> worker
     postgres --> backend
     valkey --> backend

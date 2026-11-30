@@ -25,9 +25,9 @@
 # env/app examples, starter legal/ and status_pages/ components), which merge
 # three-way once they are in the recorded baseline.
 #
-# Usage: scripts/mystic_auth/upstream-sync/sync-upstream.sh [--commit | --abort] [upstream-url]
+# Usage: scripts/mystic_auth/upstream-sync/sync-upstream.sh [--commit | --abort | --finish=<sha>] [upstream-url]
 #   upstream-url defaults to the original template repo. The abort, ownership,
-#   review, apply and finalize parts are sibling files; keep the directory together.
+#   record, review, apply and finalize parts are sibling files; keep the directory together.
 
 set -euo pipefail
 
@@ -45,7 +45,7 @@ cd "$REPO_ROOT"
 # from an older single-file copy) would otherwise fail late with a bare
 # "No such file" error, so check for the whole set before touching anything.
 MISSING_STAGES=()
-for stage in abort ownership review apply finalize; do
+for stage in abort record ownership review apply finalize; do
   [ -f "$SCRIPT_DIR/sync-upstream-${stage}.sh" ] || MISSING_STAGES+=("sync-upstream-${stage}.sh")
 done
 if [ "${#MISSING_STAGES[@]}" -gt 0 ]; then
@@ -57,21 +57,27 @@ fi
 
 SYNC_STATE_FILE=".mystic-auth-sync-state"
 SYNC_TOOLS_DIR="scripts/mystic_auth/upstream-sync"
+# Local ref to the uncommitted work the latest sync set aside.
+SAVED_WORK_REF="refs/mystic-auth/sync-saved-work"
 
 # Options:
 #   --commit  also create the sync commit. By default the sync only stages its
 #             result and you review and commit it yourself.
 #   --abort   abandon an unfinished sync (asks first, explains exactly what it
-#             will do; see abort_pending_sync below).
+#             will do; see abort_pending_sync).
+#   --finish=<sha>  complete a sync you applied by hand after the script
+#             stopped; it prints this command with the right commit.
 ABORT=0
+FINISH_SHA=""
 COMMIT_SYNC="${MYSTIC_AUTH_SYNC_COMMIT:-0}"
 UPSTREAM_URL_ARG=""
 for arg in "$@"; do
   case "$arg" in
     --abort) ABORT=1 ;;
     --commit) COMMIT_SYNC=1 ;;
+    --finish=*) FINISH_SHA="${arg#--finish=}" ;;
     -*)
-      echo "ERROR: unknown option '$arg'. Supported: --commit, --abort." >&2
+      echo "ERROR: unknown option '$arg'. Supported: --commit, --abort, --finish=<sha>." >&2
       exit 2
       ;;
     *) UPSTREAM_URL_ARG="$arg" ;;
@@ -104,8 +110,13 @@ find_stash_ref_by_name() {
 
 source "$SCRIPT_DIR/sync-upstream-abort.sh"
 
+source "$SCRIPT_DIR/sync-upstream-record.sh"
+
 if [ "$ABORT" -eq 1 ]; then
   abort_pending_sync
+fi
+if [ -n "$FINISH_SHA" ]; then
+  finish_manual_sync "$FINISH_SHA"
 fi
 
 # A leftover half-finished sync blocks a new one. Explain why in plain words
@@ -173,6 +184,24 @@ fi
 LAST_SYNCED_SHA=""
 if [ -f "$SYNC_STATE_FILE" ]; then
   LAST_SYNCED_SHA="$(cat "$SYNC_STATE_FILE")"
+fi
+
+# A later sync diffs from the recorded commit, so this clone needs it. If
+# upstream rewrote its history, a new clone never downloads that commit.
+if [ -n "$LAST_SYNCED_SHA" ]; then
+  if ! git cat-file -e "${LAST_SYNCED_SHA}^{commit}" 2>/dev/null; then
+    # The server may still hand out a commit no branch points to.
+    git fetch --quiet --no-tags upstream "$LAST_SYNCED_SHA" 2>/dev/null || true
+  fi
+  if ! git cat-file -e "${LAST_SYNCED_SHA}^{commit}" 2>/dev/null; then
+    print_missing_baseline_help "$LAST_SYNCED_SHA"
+    exit 1
+  fi
+  if ! git merge-base --is-ancestor "$LAST_SYNCED_SHA" "upstream/${UPSTREAM_BRANCH}"; then
+    echo "NOTE: the recorded baseline ${LAST_SYNCED_SHA:0:7} is not in upstream/${UPSTREAM_BRANCH}, usually because upstream rewrote its history."
+    echo "This clone has the commit, so the sync can continue. See \"The recorded baseline commit\" in"
+    echo "docs/mystic_auth/template-usage/syncing-upstream/troubleshooting.md."
+  fi
 fi
 
 # With a recorded baseline, this is upstream's ancestry since that exact

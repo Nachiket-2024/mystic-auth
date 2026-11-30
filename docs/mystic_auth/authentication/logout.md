@@ -27,14 +27,15 @@ safe to call against an already-dead token.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    L1["Decode refresh token claims\n (decode_payload, not verify_token)"] --> L2["Bump chain_ver\n for this chain_id"]
-    L2 -->|confirmed| L3["Delete matching\n user_sessions mirror row"]
+    L1["Decode refresh token claims<br/>(decode_payload, not verify_token)"] --> L2["Bump chain_ver<br/>for this chain_id"]
+    L2 -->|confirmed| L3["Delete matching<br/>user_sessions mirror row"]
     L3 ~~~ L3b
-    L2 -->|Postgres unavailable| L3b["session_revoked: false\n in response body"]
-    L3 --> L4["Clear access_token +\n refresh_token cookies"]
+    L2 -->|Postgres unavailable| L3b["session_revoked: false<br/>in response body"]
+    L3 --> L4["Clear access_token +<br/>refresh_token cookies"]
     L3b --> L4
-    L4 --> L5["200\n (always, either way)"]
+    L4 --> L5["200<br/>(always, either way)"]
     linkStyle default stroke:#334155,stroke-width:2px
+    linkStyle 2 stroke:none
 ```
 ---
 
@@ -43,13 +44,14 @@ flowchart TD
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    A1["Decode refresh token claims\n (decode_payload, not verify_token)"] --> A2["Bump account_ver\n (one INCR, ends every session)"]
+    A1["Decode refresh token claims<br/>(decode_payload, not verify_token)"] --> A2["Bump account_ver<br/>(one INCR, ends every session)"]
     A2 -->|confirmed| A3["Clear cookies"]
     A3 --> A4["200"]
     A3 ~~~ A5
     A2 -->|Postgres unavailable| A5["Clear cookies"]
-    A5 --> A6["503\n SESSION_REVOCATION_UNAVAILABLE"]
+    A5 --> A6["503<br/>SESSION_REVOCATION_UNAVAILABLE"]
     linkStyle default stroke:#334155,stroke-width:2px
+    linkStyle 3 stroke:none
 ```
 ---
 

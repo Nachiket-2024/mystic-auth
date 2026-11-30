@@ -31,18 +31,18 @@ Check, in order:
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["Access denied:\n policy exists\n and is assigned"])
-    Active{"Is the policy\n is_active?"}
-    ResType{"Does resource_type\n match (or '*')?"}
-    Action{"Is the exact\n action string\n in actions?"}
-    Cond{"Do the conditions\n pass for this\n request?"}
-    Cache{"Recently changed\n a policy: could\n Valkey be stale?"}
-    Fix1["Reactivate\n the policy"]
-    Fix2["Fix the\n resource_type\n typo/mismatch"]
-    Fix3["Grant the\n correct action\n string"]
-    Fix4["Fix failed_conditions\n (see inspection\n endpoint)"]
-    Fix5["See Valkey cache\n management below"]
-    Allowed(["Should be allowed:\n re-check with the\n inspection endpoint"])
+    Start(["Access denied:<br/>policy exists<br/>and is assigned"])
+    Active{"Is the policy<br/>is_active?"}
+    ResType{"Does resource_type<br/>match (or '*')?"}
+    Action{"Is the exact<br/>action string<br/>in actions?"}
+    Cond{"Do the conditions<br/>pass for this<br/>request?"}
+    Cache{"Recently changed<br/>a policy: could<br/>Valkey be stale?"}
+    Fix1["Reactivate<br/>the policy"]
+    Fix2["Fix the<br/>resource_type<br/>typo/mismatch"]
+    Fix3["Grant the<br/>correct action<br/>string"]
+    Fix4["Fix failed_conditions<br/>(see inspection<br/>endpoint)"]
+    Fix5["See Valkey cache<br/>management below"]
+    Allowed(["Should be allowed:<br/>re-check with the<br/>inspection endpoint"])
     Start --> Active
     Active -- "no" --> Fix1
     Active -- "yes" --> ResType

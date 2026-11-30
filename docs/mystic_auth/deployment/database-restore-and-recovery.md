@@ -3,6 +3,8 @@
 
 *New to a term here? See the [Infrastructure Glossary](../glossary/infrastructure.md).*
 
+---
+
 ## Restoring into a new server
 ---
 
@@ -29,6 +31,8 @@ SQL
 
 Restoring over an existing stack does not need this, because the role is already there.
 
+---
+
 ## After a restore
 ---
 
@@ -37,6 +41,8 @@ Restart `backend` and `procrastinate_worker` after `database-restore.sh` finishe
 `--env-file` flags as the stack). Their pooled connections still hold query plans for
 the replaced tables, so the first requests on them can fail. Signup answers with its
 usual generic message even then, so a quick signup test does not show the problem.
+
+---
 
 ## Restore drill
 ---
@@ -58,12 +64,12 @@ database.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Dump["pg_dump app and\nBugsink databases"]
-    Scratch["Restore into a disposable\nscratch database\n(same Postgres server)"]
-    Smoke["Verify HMAC, schema,\ntable names, and row counts"]
+    Dump["pg_dump app and<br/>Bugsink databases"]
+    Scratch["Restore into a disposable<br/>scratch database<br/>(same Postgres server)"]
+    Smoke["Verify HMAC, schema,<br/>table names, and row counts"]
     Pass{"All checks pass?"}
     Drop["Drop the scratch database"]
-    Fail["Exit non-zero\n(dump/restore/schema/row-count mismatch)"]
+    Fail["Exit non-zero<br/>(dump/restore/schema/row-count mismatch)"]
 
     Dump --> Scratch --> Smoke --> Pass
     Pass -- "yes" --> Drop

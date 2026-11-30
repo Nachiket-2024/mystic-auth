@@ -25,11 +25,11 @@ The usual rule still applies: the caller must hold every action the policy or pe
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    A["Define app policies\n (app migration or POST /authorization/policies)"] --> B["Optional: set DEFAULT_APP_POLICIES\n in env/app/.env.mode"]
+    A["Define app policies<br/>(app migration or POST /authorization/policies)"] --> B["Optional: set DEFAULT_APP_POLICIES<br/>in env/app/.env.mode"]
     B --> C["Run migrations, then create_system_user"]
-    C --> D["System user holds baselines\n + DEFAULT_APP_POLICIES that exist"]
+    C --> D["System user holds baselines<br/>+ DEFAULT_APP_POLICIES that exist"]
     D --> E["Log in as the system user"]
-    E --> F["Assign or remove app policies and permissions\n (API or the access dialog)"]
+    E --> F["Assign or remove app policies and permissions<br/>(API or the access dialog)"]
     F --> G{"Policy is a baseline?"}
     G -- "yes" --> H["Rejected: SYSTEM_USER_CANNOT_BE_MODIFIED"]
     G -- "no" --> I["Applied, audited, caches cleared"]

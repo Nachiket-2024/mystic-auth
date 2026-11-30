@@ -84,7 +84,11 @@ function Test-ServiceFailed {
 # errors still surface as a non-zero exit code.
 docker compose @DC up -d --quiet-pull
 if ($LASTEXITCODE -ne 0) {
-    exit $LASTEXITCODE
+    $upExitCode = $LASTEXITCODE
+    Write-Host ""
+    Write-Host "--- 'docker compose up' failed, see the error above ---"
+    docker compose @DC ps -a --format "table {{.Service}}`t{{.Status}}"
+    exit $upExitCode
 }
 
 # Restart these services so the final tail always includes fresh startup

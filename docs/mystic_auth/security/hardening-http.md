@@ -86,6 +86,8 @@ still allowed to send cookies. `OriginCheckMiddleware`
 It is plain ASGI, not `BaseHTTPMiddleware`, so it does not touch streaming
 responses.
 
+---
+
 ## Middleware ordering
 
 1. `main.py` adds middleware in this order: `CORSMiddleware`, `LoggingMiddleware`, `TrustedHostMiddleware`, `OriginCheckMiddleware`, `SecurityHeadersMiddleware`, then `CorrelationIdMiddleware` last.

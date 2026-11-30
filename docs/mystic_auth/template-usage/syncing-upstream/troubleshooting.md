@@ -8,14 +8,14 @@ Which section to read, by what the script printed:
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Out{"What did the sync print?"}
-    P["ERROR: the diff said these files\nshould have changed..."]
+    P["ERROR: the diff said these files<br/>should have changed..."]
     C["Conflicts staged above"]
     H["ERROR: multiple alembic heads"]
     M["ERROR: missing parent revision(s)"]
-    M2["Reconnect your migrations,\ngit add, git commit"]
-    P2["Bring in the listed files,\nrecord the baseline"]
-    C2["Edit markers, git add,\ngit commit"]
-    H2["alembic merge heads,\ngit add, git commit"]
+    M2["Reconnect your migrations,<br/>git add, git commit"]
+    P2["Bring in the listed files,<br/>record the baseline"]
+    C2["Edit markers, git add,<br/>git commit"]
+    H2["alembic merge heads,<br/>git add, git commit"]
     Re["Rebuild and test"]
 
     Out --> P --> P2 --> Re
@@ -31,6 +31,8 @@ flowchart TD
     classDef terminal fill:#dcfce7,stroke:#16a34a,color:#14532d
     linkStyle default stroke:#334155,stroke-width:2px
 ```
+
+---
 
 ## If it reports a silent partial apply
 
@@ -49,8 +51,8 @@ The rest of this sync is already applied, so bring in only the listed file(s). F
 Nothing is committed when this fires, and the rest of the sync is already staged:
 
 1. Bring in each listed file with the printed command. If that fails too, the second printed command takes upstream's copy, which replaces your version of that file. On a first sync only the second command is printed.
-2. Run the last printed command. It records the new upstream commit in `.mystic-auth-sync-state` and stages it. The script stopped before doing this itself.
-3. Check the migration history (`scripts/mystic_auth/upstream-sync/check-alembic-heads.sh`), run the checks, then commit.
+2. Run the last printed command, `sync-upstream.sh --finish=<sha>`. The script stopped before its final steps, and this runs them: it records the new upstream commit in `.mystic-auth-sync-state`, restores executable bits, stages the sync tools and checks the migration history.
+3. Fix anything the migration history check reported, run the checks, then commit.
 
 Do not apply the whole patch again, and do not start another sync before committing. To drop the sync instead, do step 2 and then run `sync-upstream.sh --abort`; without the recorded baseline, `--abort` may not recognise the staged files as a sync.
 
@@ -63,9 +65,9 @@ Note: this template's own screenshots live under `screenshots/mystic_auth/`, fol
 On a later sync, `git apply` can refuse the whole patch without leaving conflict markers, usually because upstream moved or deleted a file you customized. Nothing is applied. The script names the paths and prints:
 
 1. A command that applies everything except those paths. It keeps the same exclusions as the sync itself, so your root docs stay as they are. Run it exactly as printed.
-2. A command that records the new upstream commit in `.mystic-auth-sync-state`. Run it too.
+2. `sync-upstream.sh --finish=<sha>`. Run it after the first command. It records the new upstream commit, restores executable bits, stages the sync tools and checks the migration history.
 
-Then move your changes to the new location by hand, apply any removals or renames the script says the command leaves out, check the migration history, run the checks and commit. If the script saved your uncommitted work aside, it has already put it back.
+Then move your changes to the new location by hand, apply any removals or renames the script says the command leaves out, run `--finish` again if you added scripts, run the checks and commit. If the script saved your uncommitted work aside, it has already put it back.
 
 ---
 
@@ -79,6 +81,33 @@ git restore --source=upstream/main --worktree -- scripts/mystic_auth/upstream-sy
 
 This only changes your working tree. Do not commit it; the sync stages these files together with the rest of the result.
 
+---
+
+## "The recorded baseline commit"
+
+Later syncs diff from the upstream commit saved in `.mystic-auth-sync-state`. If upstream rewrites its history (an amend or a force push) after you sync, no upstream branch contains that commit anymore:
+
+- **Your clone still has it:** the sync prints a note and continues. Other clones, such as one on a new machine or a teammate's, may not have it. Finishing and committing this sync records a commit that upstream still has.
+- **Your clone does not have it:** the script first asks upstream for the commit by its ID. If that fails, it prints `the recorded sync baseline is not available` and stops without changing any project files.
+
+To recover, copy the commit from a clone that has it. In that clone:
+
+```bash
+git branch mystic-auth-baseline <missing-sha>
+```
+
+Then, in the clone you are syncing, fetch it and run the sync again:
+
+```bash
+git fetch <path-or-url-of-that-clone> mystic-auth-baseline
+```
+
+If no clone has it, write an **older** upstream commit to `.mystic-auth-sync-state` and commit that change. `git log -p -- .mystic-auth-sync-state` lists the baselines the project recorded before. Pick one that passes `git merge-base --is-ancestor <sha> upstream/main`. The sync then applies some changes again, which may conflict.
+
+Never pick a newer commit, even one with the same message as the missing one. Upstream changes between the two would be skipped without a warning.
+
+---
+
 ## "An earlier sync in this project is unfinished"
 
 A sync that stopped on conflicts, or a clean one you have not committed yet, leaves staged files behind. Starting another sync on top would mix the two, so the script refuses. Either finish it (resolve, run the checks, commit) or throw it away:
@@ -87,7 +116,9 @@ A sync that stopped on conflicts, or a clean one you have not committed yet, lea
 scripts/mystic_auth/upstream-sync/sync-upstream.sh --abort
 ```
 
-`--abort` explains exactly what it will undo and what you lose, then waits for you to type `abandon`. It puts back any work the sync saved aside and never touches your other stashes.
+`--abort` explains exactly what it will undo and what you lose, then waits for you to type `abandon`. It reverts only the files the sync changed, puts back the uncommitted work that this sync saved aside, and never touches your other stashes.
+
+---
 
 ## "Already identical to upstream in this project"
 

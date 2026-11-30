@@ -10,14 +10,14 @@ Scripts under `scripts/mystic_auth/env-tools/` for setting up, maintaining, and 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Clone(["Fresh clone"]) --> Setup["setup-env\n generates every env file,\n fresh secrets per file"]
-    Setup --> Stack["quickstart\n brings up the dev stack,\n creates the superuser"]
-    Stack --> Fill["Fill in real values:\n set-env-field, or edit by hand"]
-    Fill --> Check["check-env\n preflight before local-prod/prod"]
+    Clone(["Fresh clone"]) --> Setup["setup-env<br/>generates every env file,<br/>fresh secrets per file"]
+    Setup --> Stack["quickstart<br/>brings up the dev stack,<br/>creates the superuser"]
+    Stack --> Fill["Fill in real values:<br/>set-env-field, or edit by hand"]
+    Fill --> Check["check-env<br/>preflight before local-prod/prod"]
 
-    Old(["Existing project, syncing upstream"]) --> Rename["Rename env files aside\n (*.bak)"]
-    Rename --> Setup2["setup-env\n regenerates fresh files"]
-    Setup2 --> Copy["copy-env-values\n carries old values into new files,\n never reads them itself"]
+    Old(["Existing project, syncing upstream"]) --> Rename["Rename env files aside<br/>(*.bak)"]
+    Rename --> Setup2["setup-env<br/>regenerates fresh files"]
+    Setup2 --> Copy["copy-env-values<br/>carries old values into new files,<br/>never reads them itself"]
     Copy --> Check
 
     linkStyle default stroke:#334155,stroke-width:2px

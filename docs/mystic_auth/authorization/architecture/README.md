@@ -8,17 +8,17 @@
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Request(["Request"])
-    Auth["Authentication\n current_user_dependency.py"]
-    Ctx["Authorization Context Builder\n request_context_builder.py"]
-    Svc["Authorization Service\n authorization_service.py"]
-    Cache{"Policy Cache\n Valkey\n authorization_cache_service.py"}
-    Eng["Policy Evaluation Engine\n policy_evaluator.py"]
-    Cond["Condition Evaluation Service\n condition_evaluation_service.py"]
-    Dec["Authorization Decision\n authorization_decision.py"]
-    Log["Authorization Audit Log\n authorization_audit_log_repository.py"]
+    Auth["Authentication<br/>current_user_dependency.py"]
+    Ctx["Authorization Context Builder<br/>request_context_builder.py"]
+    Svc["Authorization Service<br/>authorization_service.py"]
+    Cache{"Policy Cache<br/>Valkey<br/>authorization_cache_service.py"}
+    Eng["Policy Evaluation Engine<br/>policy_evaluator.py"]
+    Cond["Condition Evaluation Service<br/>condition_evaluation_service.py"]
+    Dec["Authorization Decision<br/>authorization_decision.py"]
+    Log["Authorization Audit Log<br/>authorization_audit_log_repository.py"]
     Request --> Auth --> Ctx --> Svc --> Cache
     Cache -- "hit" --> Eng
-    Cache -- "miss, fetch from Postgres,\n then cache 60s" --> Eng
+    Cache -- "miss, fetch from Postgres,<br/>then cache 60s" --> Eng
     Eng --> Cond --> Dec --> Log
     classDef entry fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
     classDef cache fill:#fef9c3,stroke:#ca8a04,color:#713f12

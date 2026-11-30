@@ -6,6 +6,9 @@ import MockAdapter from 'axios-mock-adapter';
 import api from '@/api/axiosInstance';
 import App from '@app/App';
 import { useAuthStore } from '@/store/authStore';
+import { translations } from '@app/sdk';
+// A project rewrites this copy, so the assertions read it from its bundle.
+import '@app/translations/registerStatusPagesTranslations';
 
 // App.tsx builds its own BrowserRouter, so we set the route via real
 // browser history before each render instead of a MemoryRouter wrapper.
@@ -26,6 +29,10 @@ describe('App routing', () => {
   beforeEach(() => {
     mock.reset();
     useAuthStore.setState(initialAuthState, true);
+    // Dashboard cards fetch these once signed in. Unmocked requests would
+    // reach the real network.
+    mock.onGet('/auth/sessions').reply(200, []);
+    mock.onGet('/audit/security-log/me').reply(200, []);
   });
 
   afterEach(() => {
@@ -88,9 +95,9 @@ describe('App routing', () => {
     mock.onGet('/auth/me').reply(401);
     renderAppAt('/');
 
-    // Stays on the landing page (not an auto-redirect to /login): it's a
-    // pre-auth marketing page whose own CTAs link to /login and /signup.
-    expect(await screen.findByRole('link', { name: 'Get started' })).toBeInTheDocument();
+    // Stays on the landing page instead of redirecting to /login. The page
+    // itself is the project's own, so only its heading is expected.
+    expect((await screen.findAllByRole('heading', {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     expect(window.location.pathname).toBe('/');
   });
 
@@ -103,13 +110,13 @@ describe('App routing', () => {
     });
     renderAppAt('/users');
 
-    expect(await screen.findByText("You don't have access to this page")).toBeInTheDocument();
+    expect(await screen.findByText(translations.t('notAuthorized.title', { ns: 'status_pages' }))).toBeInTheDocument();
   });
 
   it('renders a 404 page for an unknown route', async () => {
     mock.onGet('/auth/me').reply(401);
     renderAppAt('/this-route-does-not-exist');
 
-    expect(await screen.findByText('Page not found')).toBeInTheDocument();
+    expect(await screen.findByText(translations.t('notFound.title', { ns: 'status_pages' }))).toBeInTheDocument();
   });
 });

@@ -30,7 +30,8 @@ RUN apk upgrade --no-cache
 COPY --from=builder /src/docker/entry.sh /usr/bin/entry.sh
 COPY --from=builder /out/geoipupdate /usr/bin/geoipupdate
 COPY --from=builder /out/licenses/ /usr/share/licenses/geoipupdate/
-RUN chmod 0755 /usr/bin/entry.sh /usr/bin/geoipupdate
+COPY docker/mystic_auth/dockerfiles/geoipupdate-entrypoint.sh /usr/bin/geoipupdate-entrypoint.sh
+RUN chmod 0755 /usr/bin/entry.sh /usr/bin/geoipupdate /usr/bin/geoipupdate-entrypoint.sh
 # entry.sh only ever writes to GEOIPUPDATE_DATABASE_DIRECTORY (the geoip_data
 # volume) and /tmp (already a world-writable tmpfs mount in every compose
 # mode), so it needs no root privilege. Own the mountpoint ahead of time: an
@@ -42,4 +43,4 @@ RUN addgroup -S -g 101 geoipupdate && adduser -S -u 100 -G geoipupdate geoipupda
 WORKDIR /var/lib/geoipupdate
 VOLUME ["/usr/share/GeoIP"]
 USER geoipupdate
-ENTRYPOINT ["/usr/bin/entry.sh"]
+ENTRYPOINT ["/usr/bin/geoipupdate-entrypoint.sh"]

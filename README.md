@@ -159,16 +159,16 @@ What a signed-in user without the required permission sees when opening a protec
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Browser["Browser (SPA)"]
-    Browser -- "HTTPS\n TLS terminated in front\n production/local-prod" --> Nginx
-    Browser -. "direct API origin\n development only" .-> Backend
-    Nginx["nginx\n (static frontend build)"]
-    Backend["FastAPI backend\n (uvicorn)"]
-    Nginx -->|"same-origin API proxy\n production/local-prod"| Backend
-    Backend --> Postgres[("PostgreSQL\n users, policies, audit logs,\n durable token versions and replay claims")]
-    Backend --> Valkey[("Valkey\n rate limits, account/chain\n version cache, reset/verify\n tokens")]
-    Backend --> Bugsink["Bugsink\n self-hosted error monitoring\n own DB on same Postgres server"]
+    Browser -- "HTTPS<br/>TLS terminated in front<br/>production/local-prod" --> Nginx
+    Browser -. "direct API origin<br/>development only" .-> Backend
+    Nginx["nginx<br/>(static frontend build)"]
+    Backend["FastAPI backend<br/>(uvicorn)"]
+    Nginx -->|"same-origin API proxy<br/>production/local-prod"| Backend
+    Backend --> Postgres[("PostgreSQL<br/>users, policies, audit logs,<br/>durable token versions and replay claims")]
+    Backend --> Valkey[("Valkey<br/>rate limits, account/chain<br/>version cache, reset/verify<br/>tokens")]
+    Backend --> Bugsink["Bugsink<br/>self-hosted error monitoring<br/>own DB on same Postgres server"]
     Browser -. "unhandled errors" .-> Bugsink
-    Backend --> Procrastinate["Procrastinate worker\n (async email sending,\n same Postgres as job queue)"]
+    Backend --> Procrastinate["Procrastinate worker<br/>(async email sending,<br/>same Postgres as job queue)"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

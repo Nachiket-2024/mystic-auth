@@ -10,10 +10,10 @@
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    A["1. Decide action(s)\n + resource type"] --> B["2. Decide conditions,\n if any"]
-    B --> C["3. Create policy\n POST\n /authorization/policies\n requires policies:create"]
-    C --> D["4. Assign to a user\n POST /authorization/\n users/{email}/policies\n requires policies:assign"]
-    D --> E["5. Verify\n POST /authorization/\n users/{email}/\n authorization-check\n requires policies:read"]
+    A["1. Decide action(s)<br/>+ resource type"] --> B["2. Decide conditions,<br/>if any"]
+    B --> C["3. Create policy<br/>POST<br/>/authorization/policies<br/>requires policies:create"]
+    C --> D["4. Assign to a user<br/>POST /authorization/<br/>users/{email}/policies<br/>requires policies:assign"]
+    D --> E["5. Verify<br/>POST /authorization/<br/>users/{email}/<br/>authorization-check<br/>requires policies:read"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 ---

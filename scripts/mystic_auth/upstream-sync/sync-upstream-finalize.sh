@@ -1,33 +1,4 @@
-# The latest sync tools were kept out of the patch (they were already current
-# and running), so stage them here with the rest of the sync result.
-git add -- "$SYNC_TOOLS_DIR" 2>/dev/null || true
-
-# A synced file can land non-executable (mode 100644) on a repo running
-# core.filemode=false (the Windows default), since git never diffs a
-# mode-only change there. Fixed unconditionally rather than relying on a
-# human to notice. Two sets are restored: every tracked *.sh file anywhere
-# (not only under scripts/), and any file upstream ships as 100755 (for
-# example a runnable .py helper). Stage 0 only (`$3 == "0"`), so an
-# unresolved conflict is left untouched.
-UPSTREAM_EXEC_FILES="$(git ls-tree -r "upstream/${UPSTREAM_BRANCH}" 2>/dev/null | awk '$1 == "100755" { sub(/^[^\t]*\t/, ""); print }')"
-MODE_DRIFT_FILES="$(
-  {
-    git ls-files -s -- '*.sh' 2>/dev/null
-    if [ -n "$UPSTREAM_EXEC_FILES" ]; then
-      printf '%s\n' "$UPSTREAM_EXEC_FILES" | while IFS= read -r up; do
-        git ls-files -s -- ":(literal)$up" 2>/dev/null
-      done
-    fi
-  } | awk '$1 != "100755" && $3 == "0" { sub(/^[^\t]*\t/, ""); print }' | sort -u
-)"
-if [ -n "$MODE_DRIFT_FILES" ]; then
-  echo ""
-  echo "Restoring the executable bit on files that lost it during this sync:"
-  while IFS= read -r f; do
-    echo "  $f"
-    git update-index --chmod=+x "$f"
-  done <<<"$MODE_DRIFT_FILES"
-fi
+complete_sync_tree "$UPSTREAM_SHA"
 
 # A clean merge/apply says nothing about whether two migrations now share a
 # parent, so check separately regardless of conflict status. `-f` + explicit
@@ -44,8 +15,7 @@ fi
 # Record the upstream commit this sync brought us to, regardless of which
 # path ran or whether it ended clean or conflicted -- resolving a conflict
 # by hand still means "we've now incorporated upstream up to this SHA".
-echo "$UPSTREAM_SHA" > "$SYNC_STATE_FILE"
-git add "$SYNC_STATE_FILE"
+record_sync_baseline "$UPSTREAM_SHA"
 
 if [ "$CONFLICT" -eq 1 ]; then
   echo ""

@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +17,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 // installs), see the resolveExternalTestImports plugin below, which
 // fixes resolution instead of relocating dependencies.
 const externalTestsDir = path.resolve(dirname, '../tests/frontend').replace(/\\/g, '/');
+
+const appTestSetup = path.resolve(externalTestsDir, 'app/setup.ts');
 
 /**
  * Vite plugin: for source files outside this project root (i.e. under
@@ -139,6 +142,9 @@ export default defineConfig({
 
     setupFiles: [
       './src/mystic_auth/__tests__/setup.ts',
+      // A project's own setup (its translations, mocks or matchers), if it
+      // has one. It runs second, after i18next is initialised.
+      ...(existsSync(appTestSetup) ? [appTestSetup] : []),
     ],
 
     coverage: {

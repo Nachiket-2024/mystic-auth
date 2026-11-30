@@ -16,6 +16,8 @@ Record the browser, assistive technology, date, and defects found.
 
 Nobody has listened to a screen reader read the app, so announcement quality and reading order are unverified and the passes below are still manual. This is not a claim of full WCAG conformance.
 
+---
+
 ## Keyboard-only pass
 
 - [ ] Reach signup, login, password reset, and OAuth controls with `Tab` and `Shift+Tab`.

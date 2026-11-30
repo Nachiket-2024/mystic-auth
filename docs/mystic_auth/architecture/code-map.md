@@ -12,12 +12,12 @@ The scope here is the template-owned implementation: `backend/mystic_auth/`, `fr
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Docs["docs/mystic_auth\n Template documentation"]
+    Docs["docs/mystic_auth<br/>Template documentation"]
 
-    Backend["backend/mystic_auth\n Backend template code"]
-    Frontend["frontend/src/mystic_auth\n Frontend template code"]
-    Ops["docker/mystic_auth, env/mystic_auth, scripts/mystic_auth,\n agent-prompts/mystic_auth, local-scripts/mystic_auth\n Runtime and operations"]
-    Tests["tests/*/mystic_auth\n Template test suites"]
+    Backend["backend/mystic_auth<br/>Backend template code"]
+    Frontend["frontend/src/mystic_auth<br/>Frontend template code"]
+    Ops["docker/mystic_auth, env/mystic_auth, scripts/mystic_auth,<br/>agent-prompts/mystic_auth, local-scripts/mystic_auth<br/>Runtime and operations"]
+    Tests["tests/*/mystic_auth<br/>Template test suites"]
 
     Backend --> Docs
     Frontend --> Docs
@@ -26,8 +26,8 @@ flowchart TD
     Backend ~~~ Frontend
     Ops ~~~ Tests
 
-    App["app folders, incl. docker/app, env/app,\n scripts/app, agent-prompts/app, local-scripts/app\n Downstream extension surface"]
-    AppDocs["docs/app\n Downstream project docs"]
+    App["app folders, incl. docker/app, env/app,<br/>scripts/app, agent-prompts/app, local-scripts/app<br/>Downstream extension surface"]
+    AppDocs["docs/app<br/>Downstream project docs"]
     App --> AppDocs
     Docs ~~~ App
 ```

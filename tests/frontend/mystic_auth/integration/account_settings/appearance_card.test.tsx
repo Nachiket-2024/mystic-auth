@@ -7,6 +7,7 @@ import MockAdapter from 'axios-mock-adapter';
 import api from '@/api/axiosInstance';
 import AppearanceCard from '@/account_settings/AppearanceCard';
 import { useAppearanceStore } from '@/store/appearanceStore';
+import { DEFAULT_BRAND_COLOR } from '@/theme/defaultBrandColor';
 
 const mock = new MockAdapter(api);
 const initialAppearanceState = useAppearanceStore.getState();
@@ -37,10 +38,10 @@ describe('AppearanceCard', () => {
     window.localStorage.clear();
   });
 
-  it('defaults the hex field to the shipped terracotta brand when nothing is customized', () => {
+  it('defaults the hex field to the project default brand when nothing is customized', () => {
     renderCard();
 
-    expect(screen.getByRole('textbox')).toHaveValue('#b5533c');
+    expect(screen.getByRole('textbox')).toHaveValue(DEFAULT_BRAND_COLOR);
   });
 
   it('preloads the hex field from an already-customized brand color', () => {
@@ -116,7 +117,7 @@ describe('AppearanceCard', () => {
     await waitFor(() => expect(mock.history.put.length).toBe(1));
     expect(JSON.parse(mock.history.put[0].data)).toEqual({ brand_color: null });
     expect(useAppearanceStore.getState().brandColor).toBeNull();
-    expect(screen.getByRole('textbox')).toHaveValue('#b5533c');
+    expect(screen.getByRole('textbox')).toHaveValue(DEFAULT_BRAND_COLOR);
   });
 
   it('shows an error alert when the save request fails', async () => {

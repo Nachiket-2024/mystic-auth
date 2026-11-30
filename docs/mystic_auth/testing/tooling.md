@@ -45,7 +45,8 @@ define which boundary is authoritative and which checks are informational.
   upstream synchronization: history handling, the safety nets (silent partial
   apply, executable-bit self-heal, a missing stage file), the ownership
   guard, and the workflow (stage-only with no auto-commit, out-of-date sync
-  tools, a blocked second sync, and `--abort`). It sources the
+  tools, a blocked second sync, and `--abort`, including that it keeps
+  uncommitted work and ignores older stashes). It sources the
   `test-sync-upstream-history.sh`, `test-sync-upstream-safety.sh`,
   `test-sync-upstream-ownership.sh`, `test-sync-upstream-references.sh`, and
   `test-sync-upstream-workflow.sh` phases beside it, so run it through the
@@ -53,8 +54,8 @@ define which boundary is authoritative and which checks are informational.
   `tests/*/app/` reach older projects. In this repository only, it also fails
   when such a test is missing from the guard's list. The safety phase also
   loads `test-sync-upstream-recovery.sh`, which runs the recovery commands the
-  sync prints after a failed apply and checks that the project's README
-  survives them.
+  sync prints after a failed apply, and checks that the project's README
+  survives them and that `--finish` restores executable bits.
 - `tests/scripts/mystic_auth/db/test-backup-freshness.sh` verifies the
   backup-freshness check script correctly flags a stale or missing backup.
 - `tests/scripts/mystic_auth/db/test-backup-encryption-check.sh` verifies the
@@ -87,15 +88,20 @@ define which boundary is authoritative and which checks are informational.
   all five Compose Postgres healthchecks connect over TCP.
 - `tests/scripts/mystic_auth/docker/test-frontend-e2e-stack.sh` verifies
   `ci/mystic_auth/frontend-e2e-stack.sh` isolation: `prepare` applies the E2E
-  project name and subnet after copying the examples, and `up` refuses when
-  either is already in use. It runs in a temporary copy with a fake `docker`.
+  overrides and matching URLs, including over values set in `env/app`, `up`
+  refuses a project, subnet or port in use, conflicting shell variables are
+  refused (including before `down`), and a run that never started a stack
+  cannot query or delete one. It runs in a
+  temporary copy with a fake `docker` and its own app env fixture, so a
+  downstream app's `env/app` files do not change the result.
 - `tests/scripts/mystic_auth/docker/test-frontend-csp.sh` verifies the frontend
   image's CSP build step: no DSN changes nothing, a DSN adds only its origin to
   every app policy, and values that could inject nginx config fail.
 - `tests/scripts/mystic_auth/docker/test-geoip-profile.{sh,ps1}` verify when
   the start scripts add the `geoip` profile. The shell test also checks that
-  every Compose mode fixes the GeoIP volume's ownership with the IDs set in
-  `geoipupdate.Dockerfile`.
+  the updater retries a failed download, and that every Compose mode makes
+  `backend` wait for it and fixes the GeoIP volume's ownership with the IDs set
+  in `geoipupdate.Dockerfile`.
 - `tests/scripts/mystic_auth/accessibility/` holds the helpers that seed the
   accessibility-scan account (`seed-accessibility-user.{sh,ps1,cmd}`) and
   `invoke-bash.ps1`, which runs them from PowerShell.

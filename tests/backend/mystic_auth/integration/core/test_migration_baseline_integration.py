@@ -28,7 +28,9 @@ SEEDED_POLICIES = [
 
 @asynccontextmanager
 async def _migrated_database():
-    """A database of its own at `head`, dropped afterwards. Yields (alembic url, connection)."""
+    """A database of its own at the baseline, dropped afterwards. Yields (alembic url, connection).
+
+    Not `head`: later migrations, such as a downstream project's own, would add to what these tests check."""
     base = make_url(settings.DATABASE_URL)
     name = f"migration_baseline_{uuid.uuid4().hex[:8]}"
     admin = await asyncpg.connect(base.set(drivername="postgresql").render_as_string(hide_password=False))
@@ -36,7 +38,7 @@ async def _migrated_database():
         await admin.execute(f'CREATE DATABASE "{name}"')
         try:
             url = base.set(database=name).render_as_string(hide_password=False)
-            await _run(url, "upgrade", "head")
+            await _run(url, "upgrade", BASELINE)
             conn = await asyncpg.connect(
                 base.set(drivername="postgresql", database=name).render_as_string(hide_password=False)
             )
@@ -126,7 +128,9 @@ async def test_database_on_a_removed_revision_is_adopted_by_stamping_without_los
 
         assert await conn.fetchval("SELECT count(*) FROM users WHERE email = 'kept@example.test'") == 1
         assert await conn.fetchval("SELECT count(*) FROM procrastinate_jobs WHERE task_name = 'waiting'") == 1
-        assert await conn.fetchval("SELECT count(*) FROM policies") == len(SEEDED_POLICIES)
+        # Later migrations may add policies, but the seeded ones must survive exactly once.
+        names = [row["name"] for row in await conn.fetch("SELECT name FROM policies")]
+        assert [names.count(name) for name in SEEDED_POLICIES] == [1] * len(SEEDED_POLICIES)
 
 
 @pytest.mark.asyncio

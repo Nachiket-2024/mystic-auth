@@ -11,6 +11,8 @@ This is a discoverable-credential flow: users can choose **Sign in with a passke
 typing their email. Registration requires user verification (such as a device PIN or biometric),
 and existing sign-in credentials are never changed when a passkey is added or removed.
 
+---
+
 ## Components
 
 | File | Role |
@@ -30,6 +32,8 @@ The backend uses Duo Labs' `webauthn` package for verification. The React app us
 `@simplewebauthn/browser` to convert JSON options and browser credential responses; it does not
 decide whether a credential is valid. The private key stays with the authenticator. PostgreSQL
 stores the credential ID, public key, signature counter, transports, user label, and use dates.
+
+---
 
 ## Flows
 
@@ -94,6 +98,8 @@ sequenceDiagram
     A->>A: Password tab: recheck permission, account and session, save the password
     A-->>B: redirect /account-settings with stepup=ok or password_saved
 ```
+
+---
 
 ## Security behavior
 
@@ -163,11 +169,15 @@ sequenceDiagram
   timestamp, and audit event as password and Google sign-in. Inactive or unverified accounts are
   rejected.
 
+---
+
 ## Known limits
 
 - A passkey is bound to the relying-party ID, so moving to a new domain, or using a tunnel whose hostname changes (Cloudflare Quick Tunnel), makes existing passkeys unusable on the new host. Users sign in with their password or Google and add new passkeys. This is how WebAuthn resists phishing and cannot be made portable. Choose the production domain before users register passkeys.
 - Passkeys are independent of the password on purpose, so a password reset or "sign out everywhere" leaves them in place. The account holder is emailed on every add and removal, and an operator holding `users:manage_passkeys` can list and revoke another user's passkeys.
 - Automated tests use Chromium's virtual authenticator. Passkey registration and sign-in were also verified by hand on a laptop and a phone through the ngrok stack. Hardware security keys were not tried, which is accepted because few users rely on them. The Google confirmation path is covered by integration tests with a mocked Google.
+
+---
 
 ## Relying-party configuration and domains
 
@@ -196,6 +206,8 @@ restart limitation. See [Local-Prod Deployment](../deployment/local-prod/README.
 For multiple frontend origins, explicitly list only origins whose hostnames are within the same
 RP ID. Do not use a wildcard origin rule. If the frontend and API use separate origins, configure
 the exact frontend origin, since that's the origin browsers include in WebAuthn client data.
+
+---
 
 ## API flow
 
@@ -230,6 +242,8 @@ the exact frontend origin, since that's the origin browsers include in WebAuthn 
 
 The tables are part of the [baseline migration](../database/migration-baseline.md). Normal deployments apply it through the
 existing migration service before the backend starts.
+
+---
 
 ## See also
 

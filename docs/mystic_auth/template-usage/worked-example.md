@@ -3,13 +3,13 @@
 
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
-flowchart LR
-    M["1. Model, schema,\nrouter in backend/app"]
-    R["2. include_router\nin main.py"]
-    D["3. Import model in\napp/models.py, alembic revision"]
-    P["4. Policy grants\nprojects:read"]
-    F["5. Page, route and\nnav item in frontend/src/app"]
-    L["Optional: pre-auth\nlanding page"]
+flowchart TD
+    M["1. Model, schema,<br/>router in backend/app"]
+    R["2. include_router<br/>in main.py"]
+    D["3. Import model in<br/>app/models.py, alembic revision"]
+    P["4. Policy grants<br/>projects:read"]
+    F["5. Page, route and<br/>nav item in frontend/src/app"]
+    L["Optional: pre-auth<br/>landing page"]
 
     M --> R --> D --> P --> F
     F -.-> L

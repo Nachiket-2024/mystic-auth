@@ -1,4 +1,4 @@
-@sentry/core@11.20.0
+@sentry/react@11.21.0
 License: MIT
 Repository: https://github.com/getsentry/sentry-javascript
 Copyright: Copyright (c) 2019 Functional Software, Inc. dba Sentry

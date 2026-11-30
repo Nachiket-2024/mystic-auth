@@ -54,15 +54,15 @@ the one routine both purge paths call, so they can never drift apart:
 flowchart TD
     Privileged["Authorized caller: DELETE /users/{email}/purge"]
     subgraph Scheduled["Daily 03:00 UTC"]
-        Cron["procrastinate_tasks/\n account_purge_tasks.py"]
-        Query["get_deleted_before\n (now - ACCOUNT_PURGE_GRACE_DAYS)"]
+        Cron["procrastinate_tasks/<br/>account_purge_tasks.py"]
+        Query["get_deleted_before<br/>(now - ACCOUNT_PURGE_GRACE_DAYS)"]
         Cron --> Query
     end
     Privileged --> Purge["purge_user_account()"]
     Query --> Purge
     Purge --> Revoke["Revoke sessions"]
     Revoke -- "confirmed" --> Audit["Audit: account_purged"] --> HardDelete["Hard delete row"]
-    Revoke -- "Postgres unavailable" --> Blocked["Raises, nothing deleted.\n Manual: 503 SESSION_REVOCATION_UNAVAILABLE.\n Scheduled: that account skipped,\n retried on tomorrow's run."]
+    Revoke -- "Postgres unavailable" --> Blocked["Raises, nothing deleted.<br/>Manual: 503 SESSION_REVOCATION_UNAVAILABLE.<br/>Scheduled: that account skipped,<br/>retried on tomorrow's run."]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

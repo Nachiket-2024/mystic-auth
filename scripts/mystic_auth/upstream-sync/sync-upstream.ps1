@@ -14,7 +14,7 @@ $ErrorActionPreference = "Stop"
 # the real, already-tested sync-upstream.sh through it. One command, no
 # manual "open Git Bash first" step, and zero duplicated logic.
 #
-# Usage: .\scripts\mystic_auth\upstream-sync\sync-upstream.ps1 [--commit | --abort] [upstream-url]
+# Usage: .\scripts\mystic_auth\upstream-sync\sync-upstream.ps1 [--commit | --abort | --finish=<sha>] [upstream-url]
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 Set-Location $RepoRoot

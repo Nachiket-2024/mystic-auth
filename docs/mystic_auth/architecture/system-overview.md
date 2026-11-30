@@ -13,16 +13,16 @@ High-level overview of the whole stack. For the PBAC authorization pipeline spec
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
     Browser["Browser (SPA)"]
-    Browser -- "HTTPS\n TLS terminated in front\n see deployment guide" --> Nginx
+    Browser -- "HTTPS<br/>TLS terminated in front<br/>see deployment guide" --> Nginx
     Nginx -- "same-origin API proxy" --> Backend
-    Browser -. "optional split deployment\n(VITE_API_BASE_URL set)" .-> Backend
-    Nginx["nginx\n (static frontend build)"]
-    Backend["FastAPI backend\n (uvicorn)"]
-    Backend --> Postgres[("PostgreSQL\n users, policies, audit logs,\n token versions and refresh claims")]
-    Backend --> Valkey[("Valkey\n rate limits, account/chain\n version cache, reset/verify\n tokens")]
-    Backend --> Bugsink["Bugsink\n self-hosted error monitoring\n own DB on same Postgres server"]
+    Browser -. "optional split deployment<br/>(VITE_API_BASE_URL set)" .-> Backend
+    Nginx["nginx<br/>(static frontend build)"]
+    Backend["FastAPI backend<br/>(uvicorn)"]
+    Backend --> Postgres[("PostgreSQL<br/>users, policies, audit logs,<br/>token versions and refresh claims")]
+    Backend --> Valkey[("Valkey<br/>rate limits, account/chain<br/>version cache, reset/verify<br/>tokens")]
+    Backend --> Bugsink["Bugsink<br/>self-hosted error monitoring<br/>own DB on same Postgres server"]
     Browser -. "unhandled errors" .-> Bugsink
-    Backend --> Procrastinate["Procrastinate worker\n (async email sending,\n same Postgres as job queue)"]
+    Backend --> Procrastinate["Procrastinate worker<br/>(async email sending,<br/>same Postgres as job queue)"]
     linkStyle default stroke:#334155,stroke-width:2px
 ```
 

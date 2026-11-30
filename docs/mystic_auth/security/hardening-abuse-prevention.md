@@ -19,15 +19,15 @@ Rate limiting, brute-force lockout, and timing-attack resistance: the mechanisms
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["Request to rate-limited route"]) --> IP{"Per-IP limit exceeded?\n (endpoint:ip:ip)"}
+    Start(["Request to rate-limited route"]) --> IP{"Per-IP limit exceeded?<br/>(endpoint:ip:ip)"}
     IP -- "yes" --> R429["429"]
-    IP -- "no" --> HasAccount{"account_key_func\n configured for this route?"}
+    IP -- "no" --> HasAccount{"account_key_func<br/>configured for this route?"}
     HasAccount -- "no" --> Allow["Proceed to handler"]
-    HasAccount -- "yes" --> Acct{"Per-account limit exceeded?\n (endpoint:account:key)"}
+    HasAccount -- "yes" --> Acct{"Per-account limit exceeded?<br/>(endpoint:account:key)"}
     Acct -- "yes" --> R429
     Acct -- "no" --> Allow
-    IP -. "Valkey error\n (fails closed)" .-> R429
-    Acct -. "Valkey error\n (fails closed)" .-> R429
+    IP -. "Valkey error<br/>(fails closed)" .-> R429
+    Acct -. "Valkey error<br/>(fails closed)" .-> R429
     classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef blocked fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     classDef decision fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
@@ -80,13 +80,13 @@ flowchart TD
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#334155"}} }%%
 flowchart TD
-    Start(["POST /auth/login"]) --> Pre{"Account/source-IP pair\n already locked?\n (login_lock:account_ip:*)"}
-    Pre -- "locked" --> L429["429\n Retry-After header (seconds)\n body.params.minutes"]
+    Start(["POST /auth/login"]) --> Pre{"Account/source-IP pair<br/>already locked?<br/>(login_lock:account_ip:*)"}
+    Pre -- "locked" --> L429["429<br/>Retry-After header (seconds)<br/>body.params.minutes"]
     Pre -- "not locked" --> Hash["Argon2 password compare"]
-    Hash --> Post{"Locked now?\n (re-check closes race with\n a concurrent request's failure)"}
+    Hash --> Post{"Locked now?<br/>(re-check closes race with<br/>a concurrent request's failure)"}
     Post -- "locked" --> L429
     Post -- "not locked" --> Result{"Password correct?"}
-    Result -- "no" --> Record["Record failed attempt\n (INCR/EXPIRE-on-first-failure,\n account/source-IP pair)"]
+    Result -- "no" --> Record["Record failed attempt<br/>(INCR/EXPIRE-on-first-failure,<br/>account/source-IP pair)"]
     Record --> Fail["401"]
     Result -- "yes" --> Reset["Reset failed-attempt counters"]
     Reset --> Success["Login succeeds"]
@@ -117,9 +117,13 @@ It is a cool-down, not a lock, on purpose. A hard lock would let anyone shut the
 
 **IPv6:** all per-source counters (rate limits, login lockouts, refresh lockouts) group an IPv6 address by its `/64` prefix, because one customer normally controls the whole `/64` and could otherwise rotate through addresses without ever reaching a limit. In the Rate Limits page such a row shows as `v6-2001-0db8-aaaa-bbbb`.
 
+---
+
 ## Password Unicode normalization
 
 Passwords are NFKC-normalized (NIST SP 800-63B) before they are hashed or checked, in `password_service.normalize_password`. The same typed password then works however a device composes accented or full-width characters, for example "é" as one character or as "e" plus a combining accent. Hashes made before this change were computed on the text exactly as typed, so a normalization-changed input is also checked against the raw form. Ordinary ASCII passwords still cost one Argon2 check.
+
+---
 
 ## Timing-attack resistance
 
@@ -131,6 +135,7 @@ See [Security Decisions: timing-attack mitigations](decisions-auth.md#timing-att
 
 Key names show up in `SCAN`, dumps, backups and monitoring tools, so no account email appears in one. Rate-limit account counters, lockout counters, the authorization cache and the session-event channels use `email_key_id(email)` (`backend/mystic_auth/valkey/key_names.py`), an HMAC of the lower-cased address under `SECRET_KEY`. Emailed one-time tokens (verify, account deletion) are keyed by their SHA-256. The stored key stays hashed, but the Rate Limits page still shows who a counter belongs to: the server recomputes the id for known accounts (and, for `account_ip` lockout counters, for the email and IP of failed attempts in the last 24 hours of the security audit log) and returns the match as `identifier_label` in the response only (`auth/security/rate_limiting/rate_limit_identifier_labels.py`). A counter that matches nobody shows a shortened id with the full value on hover. Anyone with `rate_limits:read` therefore sees the emails of accounts that have live counters, as they did before the ids were hashed. Searching the identifier filter with a full address still finds an account counter, but not an `account_ip` one, which also needs the source IP. Rotating `SECRET_KEY` changes every id, which only resets these short-lived counters and caches.
 
+---
 
 ## Password hashing is bounded
 
