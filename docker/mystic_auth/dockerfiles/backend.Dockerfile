@@ -1,6 +1,6 @@
 # Compiles native extensions into a venv so build tools never ship in the
 # runtime image.
-FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS builder
+FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS builder
 
 WORKDIR /app
 
@@ -38,7 +38,7 @@ RUN pip install --no-cache-dir --require-hashes -r requirements-dev.txt
 #
 # Alpine over Debian for the CVE count: the Debian slim image had many more
 # High/Critical findings, in unpatched OS packages unrelated to app code.
-FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS runtime
+FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS runtime
 
 WORKDIR /app
 

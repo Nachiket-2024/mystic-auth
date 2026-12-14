@@ -8,9 +8,9 @@
 # to ngrok's edge. No vendor entrypoint is needed: --authtoken is a CLI flag, so
 # the compose service's `command:` passes the authtoken explicitly instead of
 # relying on the vendor image's env-var-to-config-file rewrite.
-FROM ngrok/ngrok@sha256:ff3b5c3674432d14a786349908b7bdf28ee56c25662637afcbe7180d471993ef AS source
+FROM ngrok/ngrok@sha256:5abf1877ad24f0eaca033b3ed5d0247de815972902f9871bdb84506d23f07938 AS source
 
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS healthcheck-build
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS healthcheck-build
 WORKDIR /src
 COPY docker/mystic_auth/ngrok/ngrok-healthcheck.go ./healthcheck.go
 COPY docker/mystic_auth/ngrok/ngrok-healthcheck_test.go ./healthcheck_test.go

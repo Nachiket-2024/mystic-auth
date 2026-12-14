@@ -59,7 +59,7 @@ flowchart TD
 
 ### `backend`: Backend (unit + integration)
 
-- Spins up Postgres 19 and Valkey 9.2.1-alpine as GitHub Actions service containers. Compose
+- Spins up Postgres 19 and Valkey 9.2.2-alpine as GitHub Actions service containers. Compose
   remains the source of truth for local development, but service containers are
   a lower-overhead CI equivalent for the backend job.
 - Provides all required settings as job-level environment variables with
@@ -150,10 +150,7 @@ flowchart TD
   Cloudflare Tunnel, `geoipupdate`, and Bugsink. It checks shipped dependency notices and image
   contents, scans each image for critical/high vulnerabilities that have a fix, and
   generates SPDX JSON SBOMs for all of them except Bugsink, which is a vendor image
-  with a few packages upgraded. The pinned ngrok binary currently has
-  time-limited, image-scoped exceptions for vendored Go findings until its
-  publisher ships a rebuilt release; see
-  [`trivy-ngrok.ignore.yaml`](../../../ci/mystic_auth/trivy-ngrok.ignore.yaml).
+  with a few packages upgraded.
   GitHub uploads the SBOMs with a commit and image-ID manifest; a local run
   can perform the builds and scans but cannot exercise artifact upload.
 - Checks that the production frontend image serves its dependency notice

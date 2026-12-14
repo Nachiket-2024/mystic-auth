@@ -229,7 +229,7 @@ docker run --rm --network host --ipc=host \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v $CT/bin/docker:/usr/local/bin/docker:ro \
   -v $CT/local/lib/docker/cli-plugins:/usr/local/lib/docker/cli-plugins:ro \
-  mcr.microsoft.com/playwright:v1.65.1-noble \
+  mcr.microsoft.com/playwright:v1.66.0-noble \
   npx playwright test --project=webkit-desktop
 ```
 

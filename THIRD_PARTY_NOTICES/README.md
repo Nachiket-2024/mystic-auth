@@ -1,8 +1,8 @@
 # Third-party notices
 
 This directory lists the application dependency licenses: one file per
-package under `backend/` (Python, 72 packages) or `frontend/` (npm, 130
-packages: the 126 production packages plus the optional peer packages
+package under `backend/` (Python, 72 packages) or `frontend/` (npm, 125
+packages: the 121 production packages plus the optional peer packages
 `typescript`, `csstype`, `@types/react` and `@types/react-dom`). Each file has the package's name, version, license
 identifier, copyright line, and full license text. Any package `NOTICE` file
 is included with that package's license.

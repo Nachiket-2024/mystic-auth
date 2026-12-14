@@ -5,12 +5,12 @@
 **📖 Documentation Site: [https://nachiket-2024.github.io/mystic-auth-docs/](https://nachiket-2024.github.io/mystic-auth-docs/)**
 
 ![Python](https://img.shields.io/badge/python-3.15-blue?logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.165+-green?logo=fastapi)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168+-green?logo=fastapi)
 ![React](https://img.shields.io/badge/React-19+-blue?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6+-blue?logo=typescript)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-async-blue)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-blue?logo=postgresql)
-![Valkey](https://img.shields.io/badge/Valkey-9.2.1-blue)
+![Valkey](https://img.shields.io/badge/Valkey-9.2.2-blue)
 ![Procrastinate](https://img.shields.io/badge/Procrastinate-async-orange)
 [![CI](https://github.com/Nachiket-2024/mystic-auth/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nachiket-2024/mystic-auth/actions/workflows/ci.yml)
 ![Bugsink](https://img.shields.io/badge/Error%20Monitoring-Bugsink-purple)

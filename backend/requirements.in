@@ -6,22 +6,22 @@
 # project's full test suite. Bump pins deliberately: edit here, re-compile,
 # re-run the full suite, and commit both files together.
 
-fastapi==0.165.0
-uvicorn[standard]==0.55.0
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
 
 # [asyncio] is required as of 2.1: SQLAlchemy used to pull in greenlet
 # unconditionally on supported platforms, but 2.1 made it extra-gated, and
 # this project's entire DB layer is async (asyncpg/psycopg async engines).
-SQLAlchemy[asyncio]==2.1.9
+SQLAlchemy[asyncio]==2.1.10
 asyncpg==0.32.0
 alembic==1.20.1
 # Transitive dep of alembic/procrastinate, pinned explicitly with [binary]:
 # plain psycopg's libpq loader doesn't work on musl/Alpine, [binary] bundles
 # its own libpq so it works on both glibc and musl.
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 
 python-dotenv==1.2.4
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 pydantic[email]==2.14.4
 
 pyjwt==2.15.1
@@ -35,7 +35,7 @@ httpx==0.29.0
 # starlette.testclient (used by tests/backend/mystic_auth/unit/middleware/test_correlation_id_middleware_unit.py)
 # now prefers httpx2 over httpx and warns on every import if it is absent.
 # not a runtime dependency, only pulled in so that one test file stays quiet.
-httpx2==2.17.0
+httpx2==2.18.1
 
 valkey==6.2.0
 
@@ -54,4 +54,4 @@ python-json-logger==4.2.0
 # Sentry-SDK-compatible server such as Bugsink.
 # The [fastapi] extra pulls in the FastAPI/Starlette integration; a no-op
 # import-time cost when SENTRY_DSN is unset (see error_monitoring/sentry_service.py).
-sentry-sdk[fastapi]==3.0.2
+sentry-sdk[fastapi]==3.1.0

@@ -2,7 +2,7 @@
 
 ---
 
-This selected repository tree reflects the structure as of 30 November, 2026. It highlights the
+This selected repository tree reflects the structure as of 14 December, 2026. It highlights the
 `app/` and `mystic_auth/` ownership split, extension points, deployment modes, and notable files.
 It omits other tracked files, generated files, local secrets, build output, and caches.
 
@@ -11,6 +11,8 @@ mystic-auth/
   backend/
     alembic/
       versions/                  # one baseline migration; later changes stack on it
+        b45e11e00001_baseline.py
+        c3d12f7a9b40_upgrade_procrastinate_schema_to_3_12.py
     app/                        # thin, project-owned shell
       main.py
       sdk.py
@@ -168,6 +170,8 @@ mystic-auth/
             test_security_audit_log_user_queries.py
           auth/
             test_token_revocation_identifier_migration_integration.py
+          core/
+            test_job_queue_upgrade_integration.py
           user/
             test_account_lifecycle_outbox_retention_integration.py
         security/
@@ -319,7 +323,6 @@ mystic-auth/
     mystic_auth/                  # upstream CI entry points and tooling guards
       backend.sh / frontend-e2e.sh / frontend-e2e-stack.sh
       tooling.sh / tooling.ps1
-      trivy-ngrok.ignore.yaml
   makefiles/
     app/                         # project-owned make/make.ps1 targets, ships empty
       Makefile

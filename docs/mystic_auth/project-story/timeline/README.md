@@ -19,9 +19,9 @@ timeline page omits its own hash and statistics, since recording them would chan
 Each completed entry below follows the same convention:
 
 - Its own `### Commit N: <date>` heading, numbered sequentially across the whole history in commit
-  order regardless of which of the seven pages it lands on. No grouping by date range, and no
+  order regardless of which of the eight pages it lands on. No grouping by date range, and no
   relying on the date alone as a heading, since several days carry more than one commit. The
-  numbering is split across seven pages (see [Pages](#pages) below) purely to keep each file a
+  numbering is split across eight pages (see [Pages](#pages) below) purely to keep each file a
   readable size; it isn't a second, competing grouping.
 - Opens with that commit's actual message in quotes.
 - Then a bulleted list of what it actually did, checked against the real diff (`git show --stat`
@@ -87,6 +87,8 @@ timeline
                  : E2E stack isolation, Procrastinate 3.12 schema upgrade
                  : Audit and UI fixes, consolidated migrations, PostgreSQL upgrade
                  : Sync data loss stopped, template changes for downstream projects
+    December 2026: Job queue schema upgrade for databases left on Procrastinate 3.11
+                 : Dependency and image updates, expired vulnerability exceptions removed
 ```
 
 ---
@@ -100,6 +102,7 @@ timeline
 - [September 2026](2026-sep.md): commits 70-77, 4 September, 2026 to 29 September, 2026.
 - [October 2026](2026-oct.md): commits 78-83, 1 October, 2026 to 25 October, 2026.
 - [November 2026](2026-nov.md): commits 84-90, 5 November, 2026 to 30 November, 2026.
+- [December 2026](2026-dec.md): commit 91, 14 December, 2026.
 
 ---
 

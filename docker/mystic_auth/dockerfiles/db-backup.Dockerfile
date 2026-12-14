@@ -1,9 +1,9 @@
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS rclone-builder
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS rclone-builder
 
-ARG RCLONE_VERSION=1.76.0
-ARG RCLONE_SOURCE_SHA256=8cb7e5d576fe9a3aef8b1a0785e2ffc6c1953f8ed109f42000b0b86718f6628b
-ARG GRPC_VERSION=v1.85.0
-ARG X_NET_VERSION=v0.63.0
+ARG RCLONE_VERSION=1.76.1
+ARG RCLONE_SOURCE_SHA256=5fc4291ed3323bf39ea073b030b02afecf0b016d9e465b66d59f03781877cdaf
+ARG GRPC_VERSION=v1.86.0
+ARG X_NET_VERSION=v0.65.0
 ARG GO_CHI_VERSION=v5.5.0
 
 RUN apk add --no-cache ca-certificates curl tar \
@@ -24,7 +24,7 @@ RUN go mod edit -require="google.golang.org/grpc@${GRPC_VERSION}" \
     && GOFLAGS="-tags=noselfupdate" /go/bin/go-licenses save . --save_path=/out/rclone-licenses \
     && CGO_ENABLED=0 go build -tags=noselfupdate -trimpath -ldflags="-s -w" -o /out/rclone .
 
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:bfabb3bc945076de490603cd5bd0592c5cc1ae32b5f98450816754a08bd0ab3b
 
 ARG POSTGRES_CLIENT_VERSION=19.0-r0
 

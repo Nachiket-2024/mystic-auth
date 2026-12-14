@@ -2,13 +2,13 @@
 # dependencies can receive security fixes before Cloudflare republishes the
 # vendor binary. Keep the source archive digest-pinned and retain dependency
 # notices in the resulting runtime image.
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
 
-ARG CLOUDFLARED_VERSION=2026.11.2
-ARG CLOUDFLARED_SOURCE_SHA256=e135894809a639d248f46636088ea8b659ed4d063be4873a541b2d9c2de36790
+ARG CLOUDFLARED_VERSION=2026.12.0
+ARG CLOUDFLARED_SOURCE_SHA256=9fc06845ea8ca992ecdfb08874253a38020bb978693b4446822f8f004d19547f
 ARG KLAUSPOST_COMPRESS_VERSION=v1.20.5
 ARG GO_JOSE_VERSION=v4.1.9
-ARG X_NET_VERSION=v0.63.0
+ARG X_NET_VERSION=v0.65.0
 
 RUN apk add --no-cache ca-certificates curl tar \
     && mkdir -p /src /out \

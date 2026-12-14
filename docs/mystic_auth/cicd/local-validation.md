@@ -117,7 +117,7 @@ the terminal if it could contain a detected value:
 
 ```bash
 docker run --rm -v "$PWD:/repo:ro" \
-  aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+  aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
   fs --scanners secret --exit-code 1 --no-progress /repo
 ```
 
@@ -152,10 +152,7 @@ docker build -f docker/mystic_auth/dockerfiles/bugsink.Dockerfile -t bugsink:ci 
 ```
 
 Run Trivy against each image with the pinned CI image and these options:
-`image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed`. For `ngrok:ci`,
-also pass `--ignorefile ci/mystic_auth/trivy-ngrok.ignore.yaml`; those
-image-scoped exceptions expire on 2026-12-08 and cover only findings in the
-vendor-built binary. CI verifies dependency notices, frontend nginx behavior,
+`image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed`. CI verifies dependency notices, frontend nginx behavior,
 the ngrok binary, and generates SPDX JSON SBOMs from the exact image IDs.
 GitHub artifact upload and hosted runner metadata cannot be reproduced locally.
 The SBOM validation and manifest steps use `jq`, which a bare Linux or WSL host

@@ -39,18 +39,6 @@ Tracked deliberately rather than left as silent gaps. Each entry reflects an act
 
 ---
 
-### The ngrok tunnel image embeds vulnerable Go modules
-
-**Description**: The `local-prod-ngrok` tunnel image ships ngrok's own statically linked agent binary, which embeds seven High-severity Go advisories (six modules plus a standard-library issue from its Go 1.27.3 build) that only ngrok can fix by publishing a rebuilt agent. CI scans every image with Trivy (High and Critical, fixed issues only); the ngrok image alone uses the time-boxed exceptions in `ci/mystic_auth/trivy-ngrok.ignore.yaml`, and each exception expires on its listed date (currently 2026-12-08, on ngrok 3.39.13, still the newest published agent) so the gap cannot be forgotten. When the date passes without a rebuilt agent, the image scan fails until the dates are consciously renewed.
-
-**Impact**: Only the optional local-prod ngrok tunnel is affected. The backend, frontend, backup, Cloudflare, GeoIP updater and Tailscale images keep the full gate. The ngrok container has no access to secrets beyond its own auth token.
-
-**Why it exists**: The project cannot patch modules inside a vendor-built binary.
-
-**Possible fix**: Bump the pinned ngrok image as soon as ngrok publishes a rebuilt agent, then delete the exceptions file entry by entry.
-
-**Priority**: Low.
-
 ### Horizontal scaling is documented but not a maintained deployment
 
 **Description**: Production-shaped Compose files are designed for one host.

@@ -241,7 +241,7 @@ That's the dead-letter queue this template has: no separate infrastructure or UI
 
 `tests/backend/mystic_auth/unit/procrastinate_tasks/test_email_tasks_unit.py` exercises `send_email_task` directly (the success path, the failure-raises-for-retry path) and `EMAIL_RETRY` directly (the exponential-backoff-plus-jitter formula, the 3-attempt cap). `tests/backend/mystic_auth/unit/procrastinate_tasks/test_account_purge_tasks_unit.py` covers the periodic task's cron registration and its CRUD/service wiring with mocked collaborators; `tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_app_unit.py` covers worker lifecycle observers and safe failure handling; `tests/backend/mystic_auth/unit/user_lifecycle/test_account_lifecycle_events_unit.py` covers event payloads and listener retry behavior; `tests/backend/mystic_auth/integration/user/test_account_purge_task_integration.py` covers the same job end-to-end against real Postgres. The call sites (`account_verification_service.py`, `password_reset_service.py`, `account_deletion_service.py`, `passkey_notification_service.py`) are separately tested with `send_email_task.defer_async` mocked/patched. See [Testing Overview](../testing/overview.md).
 
-`tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_schema_migrations_unit.py` guards the process described in [Upgrading Procrastinate](#upgrading-procrastinate), and the migration round-trip integration test checks that a downgrade leaves no Procrastinate object behind.
+`tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_schema_migrations_unit.py` guards the process described in [Upgrading Procrastinate](#upgrading-procrastinate), `tests/backend/mystic_auth/integration/core/test_job_queue_upgrade_integration.py` upgrades a 3.11 database and compares it with a new one, and the migration round-trip integration test checks that a downgrade leaves no Procrastinate object behind.
 
 `tests/backend/conftest.py`'s `_procrastinate_app_lifecycle` fixture opens and closes `procrastinate_app`'s connector fresh around every test, the same per-event-loop reasoning as the Postgres/Valkey pool fixtures beside it: pytest-asyncio hands each test its own event loop, and a psycopg connection pool opened in one test's loop isn't safe to reuse from another's. That same file also points tests at a dedicated `mystic_auth_test` database rather than the real one a running dev stack's own `procrastinate_worker` container reads from - see [Testing Overview: Dedicated test database](../testing/overview.md#dedicated-test-database) for why.
 
@@ -264,7 +264,7 @@ flowchart TD
 When you bump `procrastinate`:
 
 1. Run the unit test `test_procrastinate_schema_migrations_unit.py`. It fails when the installed package ships a migration that no revision handles.
-2. Add a revision that applies that release's scripts to existing databases, using the example below.
+2. Add a revision that applies that release's scripts to existing databases. Start from the example below, or from [`c3d12f7a9b40`](../../../backend/alembic/versions/c3d12f7a9b40_upgrade_procrastinate_schema_to_3_12.py), which did this for 3.12. Set `down_revision` to the current head.
 3. Add an integration test that builds a database on the previous schema from the packaged scripts, inserts a queued job, upgrades to head and compares the result with a fresh database.
 
 A fresh database already gets the new schema from the baseline, so the revision must skip itself there. Check for an object that only the new release has:
@@ -312,11 +312,14 @@ def _execute(sql: str) -> None:
 
 Applying both the "pre" and "post" scripts in one revision is safe here because Alembic finishes before the backend and worker start.
 
+A script that runs outside a transaction commits everything before it. If a later step fails, the next run must not skip the rest just because the first object exists, so check each step separately, as `c3d12f7a9b40` does.
+
 ---
 
 ## Troubleshooting
 
 - **Worker not picking up tasks**: confirm `procrastinate_worker` can reach the same Postgres instance the `backend` container uses (`docker compose logs procrastinate_worker`). `./scripts/mystic_auth/docker/dev/dev-up.sh`, `.\scripts\mystic_auth\docker\dev\dev-up.ps1`, and `scripts\mystic_auth\docker\dev\dev-up.cmd` include `procrastinate_worker` in their live log tail.
+- **Queuing a job fails with a missing `procrastinate_...` type, function or column**: the database has an older queue schema than the installed package. Run `alembic upgrade head` (the `alembic` Compose service). Rebuild its image first if you have just updated the code.
 - **A job never retries / seems stuck**: query `procrastinate_jobs` directly for its `status` and `scheduled_at`; there is no separate scheduler process to check.
 - **A permanently-failed email**: query `procrastinate_jobs WHERE status = 'failed'` (see above) rather than searching logs for it.
 - **Emails not arriving**: check `GMAIL_APP_PASSWORD` is a valid App Password (not the account password) and that "Less secure app access" / App Passwords are enabled on the sending Google account; check the dev-up log tail or `docker compose logs procrastinate_worker` for the logged traceback (`send_email_task` logs every failure with `logger.error`).

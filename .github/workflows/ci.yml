@@ -49,7 +49,7 @@ jobs:
       valkey:
         # Use the same pinned Valkey image as the Compose environments. Docker
         # Hub is reliable for public images on GitHub-hosted runners.
-        image: docker.io/valkey/valkey:9.2.1-alpine@sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742
+        image: docker.io/valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
         ports:
           - 6379:6379
         options: >-
@@ -148,7 +148,7 @@ jobs:
 
       - name: Check the backend lockfiles are up to date
         run: |
-          pip install --no-cache-dir uv==0.13.10
+          pip install --no-cache-dir uv==0.13.15
           scripts/mystic_auth/deps/compile-lock.sh --check
 
       - name: Audit Python dependencies for known vulnerabilities
@@ -263,7 +263,7 @@ jobs:
         run: >-
           docker run --rm
           -v "${GITHUB_WORKSPACE}:/repo:ro"
-          aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
           fs --scanners secret --exit-code 1 --no-progress /repo
 
   tooling-tests:
@@ -420,7 +420,7 @@ jobs:
             test -s "$notices/PyYAML-6.0.4.txt"
             test -s "$notices/README.md"
             test -s "$notices/GPL-3.0.txt"
-            for package in psycopg-3.3.9 psycopg-binary-3.3.9 psycopg-pool-3.3.3; do
+            for package in psycopg-3.3.10 psycopg-binary-3.3.10 psycopg-pool-3.3.4; do
               test -s "$notices/$package.txt"
               grep -q "GNU LESSER GENERAL PUBLIC LICENSE" "$notices/$package.txt"
               grep -q "Version 3, 29 June 2007" "$notices/$package.txt"
@@ -436,7 +436,7 @@ jobs:
             test -s "$notices/packages.tsv"
             test "$(wc -l < "$notices/packages.tsv")" -gt 20
             awk -F "$(printf "\t")" "NF != 3 || \$3 == \"\" { exit 1 }" "$notices/packages.tsv"
-            rclone version | grep -F "go/version: go1.27.4"
+            rclone version | grep -F "go/version: go1.27.5"
             ! rclone help | grep -q selfupdate
           '
           docker run --rm --add-host backend:127.0.0.1 --entrypoint sh frontend:ci -c 'test -s /usr/share/nginx/html/third-party-notices/react_19.3.1.txt && nginx -t'
@@ -464,18 +464,10 @@ jobs:
         run: |
           for image in backend:ci frontend:ci db-backup:ci ngrok:ci cloudflared:ci geoipupdate:ci bugsink:ci; do
             echo "::group::Trivy - $image"
-            ignore_args=()
-            if [ "$image" = ngrok:ci ]; then
-              # The upstream binary embeds vulnerable Go dependencies that
-              # cannot be patched until ngrok publishes a rebuilt release.
-              # These image-scoped, expiring exceptions are tracked separately;
-              # all other shipped images retain the full High/Critical gate.
-              ignore_args+=(--ignorefile ci/mystic_auth/trivy-ngrok.ignore.yaml)
-            fi
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$PWD:/workspace" -w /workspace \
-              aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
-              image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed "${ignore_args[@]}" "$image"
+              aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+              image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed "$image"
             echo "::endgroup::"
           done
 

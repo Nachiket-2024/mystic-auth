@@ -8,7 +8,7 @@ The migration history starts at one revision, `b45e11e00001` ([`b45e11e00001_bas
 | Your situation | What to do |
 |---|---|
 | New database | Nothing. `alembic upgrade head` runs the baseline. |
-| Database already at `b45e11e00001`, or at a later revision created on top of it | Nothing. |
+| Database already at `b45e11e00001`, or at a later revision created on top of it | Nothing extra. The usual `alembic upgrade head` applies what is newer. |
 | `alembic upgrade head` says `Can't locate revision identified by '...'` for one of the older revisions | [Move the database](#moving-an-existing-database). |
 | Your project added its own migrations before the baseline | [Finish them on your old code](#projects-with-their-own-migrations), reconnect them, then [move each database](#moving-an-existing-database). Do this **even if you see no error**. |
 
@@ -84,6 +84,7 @@ Lines marked `<` are only in your database, and lines marked `>` only in the new
 
 | Difference | Meaning |
 |---|---|
+| Procrastinate lines, such as a missing `lock_mode` column, type, function or index | Expected if the database was last migrated with Procrastinate 3.11. The `upgrade head` in step 6 adds them ([`c3d12f7a9b40`](../../../backend/alembic/versions/c3d12f7a9b40_upgrade_procrastinate_schema_to_3_12.py)). |
 | `system-policy system_superuser ... description=` | Expected. Step 5 updates the text. |
 | `system-policy ...` where **you** edited a seeded policy | Expected. Your edit is kept. |
 | `system_superuser` lacks `users:list_all`, `users:update_any`, `users:deactivate_any`, `users:assign_role` | Expected from `b7d4e1a9c2f6`. Step 5 adds them. |
@@ -152,7 +153,7 @@ Your first migration points (`down_revision`) at a template revision that no lon
 
 Then follow [Moving an existing database](#moving-an-existing-database) for every database, including one that raises no error, with two changes:
 
-- In step 6, stamp the newest revision **whose changes the database already has**, not always the baseline. If it had all your migrations, that is your own head. Stamping `b45e11e00001` would make `upgrade head` run your migrations a second time.
+- In step 6, stamp the newest revision **whose changes the database already has**, not always the baseline. If it had all your migrations, that is the newest of your own migrations from before the sync, not a merge migration added afterwards, which would mark newer template migrations as already run. Stamping `b45e11e00001` would make `upgrade head` run your migrations a second time.
 - In step 4, the reference database includes your migrations, so their tables should match too.
 
 ---
@@ -162,4 +163,5 @@ Then follow [Moving an existing database](#moving-an-existing-database) for ever
 
 - `tests/backend/mystic_auth/integration/core/test_migration_baseline_integration.py`: the seeded policies, the app role's access, the adoption path above on a database with data, and that the comparison script notices a missing grant.
 - `tests/backend/mystic_auth/integration/core/test_migration_round_trip_integration.py`: upgrade, full downgrade and upgrade again.
+- `tests/backend/mystic_auth/integration/core/test_job_queue_upgrade_integration.py`: a database on the Procrastinate 3.11 schema, including a half-finished upgrade, ends up matching a new one.
 - `tests/backend/mystic_auth/unit/procrastinate_tasks/test_procrastinate_schema_migrations_unit.py`: fails when a newer Procrastinate release needs its own migration.

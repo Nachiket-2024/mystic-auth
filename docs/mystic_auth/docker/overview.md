@@ -15,7 +15,7 @@ day-to-day workflow.
 | Service | Image / build | Purpose |
 |---|---|---|
 | `postgres` | `chainguard/postgres` (PostgreSQL 19) | Primary database, plus the Procrastinate job queue (`procrastinate_jobs`). Chainguard ships only a floating `latest` tag, so run `postgres --version` in a new digest before pinning it: a new major cannot open an existing volume from an older one |
-| `valkey` | `valkey/valkey:9.2.1-alpine` | Cache, rate limits, lockout counters, cached account/chain version counters |
+| `valkey` | `valkey/valkey:9.2.2-alpine` | Cache, rate limits, lockout counters, cached account/chain version counters |
 | `backend` | `docker/mystic_auth/dockerfiles/backend.Dockerfile` | FastAPI app (uvicorn) |
 | `frontend` | `docker/mystic_auth/dockerfiles/frontend.Dockerfile` (`dev` target locally, `production` target in prod) | React SPA: Vite dev server locally, nginx-served static build in prod |
 | `procrastinate_worker` | `docker/mystic_auth/dockerfiles/backend.Dockerfile` (same image as `backend`, different `command:`) | Consumes email and audit-log jobs and runs the scheduled account-purge, session-cleanup, refresh-claim-cleanup, passkey-challenge-cleanup, and lifecycle-reconciliation jobs (its own internal periodic-task deferrer, no separate scheduler process): see [Background Workers](../background-workers/procrastinate.md) |

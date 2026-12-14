@@ -174,7 +174,7 @@ Items marked Deployment cannot be closed by the template. They need a real host 
 | SBOM | Met | `sbom` step in CI |
 | Secret scanning | Met | `gitleaks` over history |
 | Third-party notices | Met | `THIRD_PARTY_NOTICES/` |
-| Known vulnerable component | Gap | Vendored Go modules in the ngrok helper, see [The ngrok tunnel image embeds vulnerable Go modules](../concerns/README.md#the-ngrok-tunnel-image-embeds-vulnerable-go-modules) |
+| Known vulnerable component | Met | `trivy` fails CI on fixable High and Critical findings in every shipped image |
 
 ---
 
