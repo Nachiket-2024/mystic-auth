@@ -10,8 +10,9 @@ BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/bin" "$TMP/ci/mystic_auth" "$TMP/env/mystic_auth" "$TMP/env/app"
+mkdir -p "$TMP/bin" "$TMP/ci/mystic_auth" "$TMP/scripts/mystic_auth/docker/lib" "$TMP/env/mystic_auth" "$TMP/env/app"
 cp "$BASE/ci/mystic_auth/frontend-e2e-stack.sh" "$TMP/ci/mystic_auth/"
+cp "$BASE/scripts/mystic_auth/docker/lib/dev-mount-points.sh" "$TMP/scripts/mystic_auth/docker/lib/"
 cp "$BASE/env/mystic_auth/.env.dev.example" "$TMP/env/mystic_auth/"
 # The app's example belongs to downstream projects, so its contents must not
 # change this test. Cases that need app settings write them below.
@@ -90,6 +91,8 @@ reset_run
 "$script" prepare
 "$script" up || fail "up should pass for a free project, subnet and ports"
 grep -q 'compose.*up -d' "$FAKE_LOG" || fail "up did not reach compose"
+# Otherwise Docker creates these as root.
+[ -d frontend/node_modules ] && [ -d backend/logs ] || fail "up did not create the mount points"
 for command in wait-backend wait-frontend smoke; do
   if FAKE_PUBLISHED='' "$script" "$command" >/dev/null; then
     fail "$command passed although this stack publishes no port"

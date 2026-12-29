@@ -4,7 +4,7 @@
 # on that mount.
 FROM node:22.24.0-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 AS dev
 
-RUN npm install --global npm@12.2.0
+RUN npm install --global npm@12.2.3
 
 WORKDIR /app
 
@@ -29,7 +29,7 @@ CMD ["npm", "run", "dev", "--", "--host"]
 # --target production; dev never builds this far.
 FROM node:22.24.0-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 AS builder
 
-RUN npm install --global npm@12.2.0
+RUN npm install --global npm@12.2.3
 
 WORKDIR /app
 

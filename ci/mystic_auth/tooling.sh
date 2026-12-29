@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
 usage() {
-  echo "Usage: $0 {script-paths|split-paths|platform-wrappers|image-digests|log-rotation|third-party-notices|action-pinning|readonly-rootfs|env-tools|upstream-sync|backup-freshness|backup-encryption|backup-network|backup-cleanup|postgres-healthcheck|host-backend|frontend-csp|geoip-profile|e2e-stack|backup-roundtrip|restore-drill}" >&2
+  echo "Usage: $0 {script-paths|split-paths|platform-wrappers|image-digests|log-rotation|third-party-notices|action-pinning|readonly-rootfs|env-tools|upstream-sync|backup-freshness|backup-encryption|backup-network|backup-cleanup|postgres-healthcheck|host-backend|frontend-csp|geoip-profile|e2e-stack|image-scan|backup-roundtrip|restore-drill}" >&2
   exit 2
 }
 
@@ -66,6 +66,9 @@ case "${1:-}" in
     ;;
   e2e-stack)
     tests/scripts/mystic_auth/docker/test-frontend-e2e-stack.sh
+    ;;
+  image-scan)
+    tests/scripts/mystic_auth/docker/test-image-scan.sh
     ;;
   backup-roundtrip)
     tests/scripts/mystic_auth/db/test-backup-roundtrip.sh

@@ -91,8 +91,7 @@ flowchart TD
 
 ### `frontend`: Frontend (typecheck + lint + test + build)
 
-- Node is pinned to `22.22.2`, the version required by the locked frontend
-  toolchain.
+- Node is pinned to `22.24.0`, the same release `frontend.Dockerfile` uses.
 - Runs `npm ci --legacy-peer-deps`, `npm audit --audit-level=high`,
   `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and
   `npm run build` as separate steps. `test:coverage` is used instead of plain
@@ -148,9 +147,9 @@ flowchart TD
   example env files and a harmless backup command for interpolation checks.
 - Builds seven images: backend runtime, frontend production, `db-backup`, ngrok,
   Cloudflare Tunnel, `geoipupdate`, and Bugsink. It checks shipped dependency notices and image
-  contents, scans each image for critical/high vulnerabilities that have a fix, and
-  generates SPDX JSON SBOMs for all of them except Bugsink, which is a vendor image
-  with a few packages upgraded.
+  contents, scans each image for critical/high vulnerabilities that have a fix
+  (`ci/mystic_auth/image-scan.sh`), and
+  generates an SPDX JSON SBOM for each of them.
   GitHub uploads the SBOMs with a commit and image-ID manifest; a local run
   can perform the builds and scans but cannot exercise artifact upload.
 - Checks that the production frontend image serves its dependency notice
@@ -251,7 +250,7 @@ flowchart TD
 - Deterministic backup-freshness and encryption checks, covering missing, stale, empty, plaintext, and incomplete backup artifacts.
 - Path-lint scripts (stale `scripts/`/`local-scripts/` path references, stale pre-split `docker`/`env`/`scripts` references) and the env-tools/upstream-sync regression suites, all against throwaway copies, never this repo's own real files.
 - All six shipped runtime images build and pass the CI vulnerability policy; the ngrok binary's vendored Go findings use dated exceptions while every other image has the full High/Critical gate. On every PR, the actual dev Compose stack also boots and serves traffic.
-- Every built runtime image, including Cloudflare Tunnel and `geoipupdate`, has a validated SPDX JSON SBOM retained as a CI artifact, tied to the commit and local image ID used to generate it.
+- Every built runtime image, including Cloudflare Tunnel, `geoipupdate` and Bugsink, has a validated SPDX JSON SBOM retained as a CI artifact, tied to the commit and local image ID used to generate it.
 - On every push to `main`: the entire backend + frontend test suites, re-run a second time inside the real containers rather than a bare runner. Pushes to `develop` run the host-run validation jobs without this duplicate container pass.
 - Dependency vulnerability scanning on every push/PR: `pip-audit` (backend, blocking) and `npm audit --audit-level=high` (frontend, blocking). There is no scheduled/automated dependency-update bot in this repo; dependency bumps are a manual, deliberate action (see the header comment in `backend/requirements.txt`), not something that opens PRs on its own.
 - Nothing checks pinned images for newer releases, and CI has no schedule, so a vulnerability published between pushes goes unnoticed until the next run. About monthly and before each release, check for newer image and package versions, rebuild the images with `--pull --no-cache`, and scan them as in [CI local validation](local-validation.md#docker-images-and-compose). A cached rebuild can keep old OS packages. `bugsink.Dockerfile` upgrades only the packages it names, so add any other package that gets a fix.

@@ -139,7 +139,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.15.2"
+          python-version: "3.15.3"
           cache: pip
           cache-dependency-path: backend/requirements.txt
 
@@ -210,10 +210,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # The locked frontend tooling requires Node 22.22.2 or newer.
-          node-version: "22.22.2"
+          # Same Node release as frontend.Dockerfile.
+          node-version: "22.24.0"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -329,6 +329,9 @@ jobs:
 
       - name: Run E2E stack isolation regression suite
         run: ci/mystic_auth/tooling.sh e2e-stack
+
+      - name: Image scan script regression
+        run: ci/mystic_auth/tooling.sh image-scan
 
   windows-tooling:
     name: Windows PowerShell tooling regression tests
@@ -461,22 +464,7 @@ jobs:
           python3 ci/mystic_auth/frontend-csp-nonce-smoke.py
 
       - name: Scan built images for known-critical/high vulnerabilities (Trivy)
-        run: |
-          for image in backend:ci frontend:ci db-backup:ci ngrok:ci cloudflared:ci geoipupdate:ci bugsink:ci; do
-            echo "::group::Trivy - $image"
-            ignore_args=()
-            if [ "$image" = ngrok:ci ]; then
-              # The closed-source vendor binary embeds Go stdlib CVEs that only
-              # an ngrok rebuild can fix. Image-scoped, expiring exceptions;
-              # every other image keeps the full High/Critical gate.
-              ignore_args+=(--ignorefile ci/mystic_auth/trivy-ngrok.ignore.yaml)
-            fi
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-              -v "$PWD:/workspace" -w /workspace \
-              aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-              image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed "${ignore_args[@]}" "$image"
-            echo "::endgroup::"
-          done
+        run: ci/mystic_auth/image-scan.sh
 
       # Generate SBOMs from the exact images built above, not just from the
       # source manifests. This describes what a deployment would actually
@@ -496,7 +484,7 @@ jobs:
           artifact-name: sbom-backend-runtime
           upload-artifact: false
           upload-release-assets: false
-          syft-version: v1.52.0
+          syft-version: v1.58.0
 
       - name: Generate frontend runtime SBOM (SPDX JSON)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
@@ -507,7 +495,7 @@ jobs:
           artifact-name: sbom-frontend-runtime
           upload-artifact: false
           upload-release-assets: false
-          syft-version: v1.52.0
+          syft-version: v1.58.0
 
       - name: Generate db_backup runtime SBOM (SPDX JSON)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
@@ -518,7 +506,7 @@ jobs:
           artifact-name: sbom-db-backup-runtime
           upload-artifact: false
           upload-release-assets: false
-          syft-version: v1.52.0
+          syft-version: v1.58.0
 
       - name: Generate ngrok runtime SBOM (SPDX JSON)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
@@ -529,7 +517,7 @@ jobs:
           artifact-name: sbom-ngrok-runtime
           upload-artifact: false
           upload-release-assets: false
-          syft-version: v1.52.0
+          syft-version: v1.58.0
 
       - name: Generate Cloudflare Tunnel runtime SBOM (SPDX JSON)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
@@ -540,7 +528,7 @@ jobs:
           artifact-name: sbom-cloudflared-runtime
           upload-artifact: false
           upload-release-assets: false
-          syft-version: v1.52.0
+          syft-version: v1.58.0
 
       - name: Generate geoipupdate runtime SBOM (SPDX JSON)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
@@ -551,14 +539,25 @@ jobs:
           artifact-name: sbom-geoipupdate-runtime
           upload-artifact: false
           upload-release-assets: false
-          syft-version: v1.52.0
+          syft-version: v1.58.0
+
+      - name: Generate Bugsink runtime SBOM (SPDX JSON)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+        with:
+          image: bugsink:ci
+          format: spdx-json
+          output-file: sbom/bugsink-runtime.spdx.json
+          artifact-name: sbom-bugsink-runtime
+          upload-artifact: false
+          upload-release-assets: false
+          syft-version: v1.58.0
 
       - name: Validate and package image SBOMs
         env:
           GIT_COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
-          for sbom in sbom/backend-runtime.spdx.json sbom/frontend-runtime.spdx.json sbom/db-backup-runtime.spdx.json sbom/ngrok-runtime.spdx.json sbom/cloudflared-runtime.spdx.json sbom/geoipupdate-runtime.spdx.json; do
+          for sbom in sbom/backend-runtime.spdx.json sbom/frontend-runtime.spdx.json sbom/db-backup-runtime.spdx.json sbom/ngrok-runtime.spdx.json sbom/cloudflared-runtime.spdx.json sbom/geoipupdate-runtime.spdx.json sbom/bugsink-runtime.spdx.json; do
             test -s "$sbom"
             jq -e '(.spdxVersion | type == "string") and (.packages | type == "array" and length > 0)' "$sbom" >/dev/null
           done
@@ -569,6 +568,7 @@ jobs:
           ngrok_image_id="$(docker image inspect ngrok:ci --format '{{.Id}}')"
           cloudflared_image_id="$(docker image inspect cloudflared:ci --format '{{.Id}}')"
           geoipupdate_image_id="$(docker image inspect geoipupdate:ci --format '{{.Id}}')"
+          bugsink_image_id="$(docker image inspect bugsink:ci --format '{{.Id}}')"
           jq -n \
             --arg commit "$GIT_COMMIT" \
             --arg backend_id "$backend_image_id" \
@@ -577,13 +577,15 @@ jobs:
             --arg ngrok_id "$ngrok_image_id" \
             --arg cloudflared_id "$cloudflared_image_id" \
             --arg geoipupdate_id "$geoipupdate_image_id" \
+            --arg bugsink_id "$bugsink_image_id" \
             '{schemaVersion: 1, generatedForCommit: $commit, images: {
               backend: {tag: "backend:ci", localImageId: $backend_id, sbom: "backend-runtime.spdx.json"},
               frontend: {tag: "frontend:ci", localImageId: $frontend_id, sbom: "frontend-runtime.spdx.json"},
               db_backup: {tag: "db-backup:ci", localImageId: $db_backup_id, sbom: "db-backup-runtime.spdx.json"},
               ngrok: {tag: "ngrok:ci", localImageId: $ngrok_id, sbom: "ngrok-runtime.spdx.json"},
               cloudflared: {tag: "cloudflared:ci", localImageId: $cloudflared_id, sbom: "cloudflared-runtime.spdx.json"},
-              geoipupdate: {tag: "geoipupdate:ci", localImageId: $geoipupdate_id, sbom: "geoipupdate-runtime.spdx.json"}
+              geoipupdate: {tag: "geoipupdate:ci", localImageId: $geoipupdate_id, sbom: "geoipupdate-runtime.spdx.json"},
+              bugsink: {tag: "bugsink:ci", localImageId: $bugsink_id, sbom: "bugsink-runtime.spdx.json"}
             }}' > sbom/manifest.json
 
       - name: Upload image SBOMs
@@ -631,9 +633,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22.22.2"
+          node-version: "22.24.0"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 

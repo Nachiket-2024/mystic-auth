@@ -90,6 +90,7 @@ timeline
     December 2026: Job queue schema upgrade for databases left on Procrastinate 3.11
                  : Dependency and image updates, expired vulnerability exceptions removed
                  : No-Docker merge for two Alembic heads, ngrok image exception restored
+                 : Host folder ownership in dev Compose, one image scan script, Bugsink image SBOM
 ```
 
 ---
@@ -103,7 +104,7 @@ timeline
 - [September 2026](2026-sep.md): commits 70-77, 4 September, 2026 to 29 September, 2026.
 - [October 2026](2026-oct.md): commits 78-83, 1 October, 2026 to 25 October, 2026.
 - [November 2026](2026-nov.md): commits 84-90, 5 November, 2026 to 30 November, 2026.
-- [December 2026](2026-dec.md): commits 91 to 92, 14 to 29 December, 2026.
+- [December 2026](2026-dec.md): commits 91 to 93, 14 to 29 December, 2026.
 
 ---
 

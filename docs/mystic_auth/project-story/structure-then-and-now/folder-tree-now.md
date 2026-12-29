@@ -214,7 +214,8 @@ mystic-auth/
           check-platform-wrappers.sh
           check-third-party-notices.sh
         docker/
-          test-backend-host-run.sh / test-frontend-e2e-stack.sh / test-frontend-csp.sh / test-geoip-profile.sh / .ps1
+          test-backend-host-run.sh / test-frontend-e2e-stack.sh / test-image-scan.sh
+          test-frontend-csp.sh / test-geoip-profile.sh / .ps1
         env-tools/
           test-setup-env.ps1
   agent-prompts/
@@ -245,12 +246,18 @@ mystic-auth/
           backup-upload.sh / .ps1 / .cmd
       docker/
         lib/geoip-profile.sh / .ps1   # shared by the *-up scripts
+        lib/dev-mount-points.sh       # keeps Docker from creating host folders as root
         dev/
           backend-host-run.sh
           backend-host-run.ps1
           backend-host-run.cmd
       env-tools/
       load-test/
+      deps/compile-lock.sh
+      monitoring/cert-expiry-check.sh
+      ntfy/ntfy-setup.sh / .ps1 / .cmd
+      performance/
+        lighthouse-flow.mjs / measure-inp.mjs
       upstream-sync/
         sync-upstream.sh                 # orchestration entry point
         sync-upstream-abort.sh
@@ -321,8 +328,10 @@ mystic-auth/
     app/                          # project-owned CI entry points and checks
       backend.sh / frontend.sh / frontend-e2e.sh
     mystic_auth/                  # upstream CI entry points and tooling guards
-      backend.sh / frontend-e2e.sh / frontend-e2e-stack.sh
+      backend.sh / frontend-e2e.sh / frontend-e2e-stack.sh / image-scan.sh
       tooling.sh / tooling.ps1
+      frontend-csp-nonce-smoke.py / frontend-error-headers-smoke.py
+      trivy-ngrok.ignore.yaml
   makefiles/
     app/                         # project-owned make/make.ps1 targets, ships empty
       Makefile

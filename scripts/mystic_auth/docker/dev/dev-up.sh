@@ -67,6 +67,9 @@ is_failed() {
     esac
 }
 
+source scripts/mystic_auth/docker/lib/dev-mount-points.sh
+create_dev_mount_points
+
 # --quiet-pull suppresses Compose's repainting pull-progress table. Real pull
 # errors still surface through this command's exit code.
 if ! "${DC[@]}" up -d --quiet-pull; then

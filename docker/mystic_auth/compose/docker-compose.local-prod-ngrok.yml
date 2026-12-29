@@ -97,7 +97,7 @@ services:
     # as the official image (POSTGRES_* env vars, PGDATA, initdb scripts).
     # db-backup.Dockerfile installs the matching PostgreSQL 19 client to keep pg_dump/pg_restore
     # version-matched with this server.
-    image: chainguard/postgres@sha256:abe4178a6cbf6480254055fd1202e0a40c64874f7b57e91b6c12af30dd86db9b
+    image: chainguard/postgres@sha256:268e08fe3478a6f0b3399f3583e2ba36065ac7741a262ef71d3a8d06f62b9814
     restart: unless-stopped
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     read_only: true

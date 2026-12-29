@@ -220,7 +220,14 @@ If `up` refuses, run `down`, then start again from `prepare` with a different
 value for what it named. Never point these jobs at the project's real env files.
 
 Run the host jobs on the Python and Node versions `ci.yml` pins. If the host
-has other versions, use a temporary environment.
+has other versions, use a temporary environment. A `node` container needs
+`--user "$(id -u):$(id -g)" -e HOME=/tmp`, or it leaves `root`-owned files in
+`frontend/node_modules` that break the later host-side Vite and Playwright runs.
+
+Scan the built images with `ci/mystic_auth/image-scan.sh`, not a hand-written
+Trivy loop: it applies the ngrok image's ignore file. If the project's
+`ci.yml` builds more images, pass every image name to it. Run the performance
+tests while nothing else is building.
 
 Host tools these jobs need: `jq` (SBOM validation; install it or use a
 containerized one), and, when Playwright runs inside the

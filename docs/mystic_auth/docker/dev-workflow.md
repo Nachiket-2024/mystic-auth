@@ -214,11 +214,30 @@ the first time a job booted the dev Compose stack on a Linux runner.
 The fix has two parts:
 
 - `docker/mystic_auth/dockerfiles/backend.Dockerfile` creates `/app/logs` and `chown`s it to the `app` user at build time.
-- `docker/mystic_auth/compose/docker-compose.dev.yml` mounts a Docker-managed volume, `backend_logs:/app/logs`, on top of that path for both `backend` and `procrastinate_worker`. Docker initializes a fresh named volume from the image path, including ownership, so the app always writes to a directory owned by the container user.
+- `docker/mystic_auth/compose/docker-compose.dev.yml` mounts a Docker-managed volume, `backend_logs:/app/logs`, on top of that path for `backend`, `procrastinate_worker` and `alembic`. `alembic` writes no logs, but it runs the same entrypoint, whose `chown` would otherwise hand your `backend/logs` to the container user. Docker initializes a fresh named volume from the image path, including ownership, so the app always writes to a directory owned by the container user.
 
 The tradeoff is that `backend/logs/access.log` is no longer directly readable from the host in
 dev. Use the matching dev Compose command with `exec backend tail -f logs/access.log`, or the
 same command with `logs backend` for WARNING and above.
+
+---
+
+## Host folders Docker would create as root
+
+The frontend container mounts a volume on `/app/node_modules`, and the backend
+services mount one on `/app/logs`. Both sit inside a bind-mounted folder, so on
+Linux and WSL Docker creates a missing `frontend/node_modules` or `backend/logs`
+on the host as `root`. A later `npm ci` or host-run backend then fails with a
+permission error.
+
+`dev-up.sh`, `make dev` and the disposable E2E stack create both folders first.
+Before a bare `docker compose up` on a fresh clone, run
+`mkdir -p frontend/node_modules backend/logs`. To repair a folder that is
+already owned by `root` or the container user:
+
+```bash
+sudo chown -R "$(id -u):$(id -g)" frontend/node_modules backend/logs
+```
 
 ---
 

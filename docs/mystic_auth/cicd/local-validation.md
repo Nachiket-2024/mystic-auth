@@ -76,7 +76,12 @@ existing `frontend/.env`.
 The app and MysticAuth unit suites append to the same coverage data. Run the
 integration and security suites in order so the final 90% gate sees cumulative
 coverage, as it does in CI. The performance suite is non-blocking in GitHub
-Actions because timing varies between shared runners.
+Actions because timing varies between shared runners. Do not run it while images
+are building; CPU contention alone can exceed its time limits.
+
+If you run a frontend check inside a `node` container instead of on the host,
+add `--user "$(id -u):$(id -g)" -e HOME=/tmp` to `docker run`, or it leaves
+`root`-owned files in `frontend/node_modules`.
 
 ---
 
@@ -87,7 +92,7 @@ Run the `tooling-tests` checks through the repository entry point:
 ```bash
 for check in script-paths split-paths platform-wrappers image-digests \
   log-rotation third-party-notices action-pinning readonly-rootfs env-tools upstream-sync \
-  backup-freshness backup-encryption backup-network backup-cleanup postgres-healthcheck host-backend frontend-csp geoip-profile e2e-stack; do
+  backup-freshness backup-encryption backup-network backup-cleanup postgres-healthcheck host-backend frontend-csp geoip-profile e2e-stack image-scan; do
   ci/mystic_auth/tooling.sh "$check"
 done
 ```
@@ -151,10 +156,16 @@ docker build -f docker/mystic_auth/dockerfiles/geoipupdate.Dockerfile -t geoipup
 docker build -f docker/mystic_auth/dockerfiles/bugsink.Dockerfile -t bugsink:ci .
 ```
 
-Run Trivy against each image with the pinned CI image and these options:
-`image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed`. For `ngrok:ci` only,
-CI adds `--ignorefile ci/mystic_auth/trivy-ngrok.ignore.yaml` (dated exceptions for
-vendor-built Go findings; an expired entry makes the scan fail again). CI verifies dependency notices, frontend nginx behavior,
+Then scan them with the script CI runs:
+
+```bash
+ci/mystic_auth/image-scan.sh               # all seven
+ci/mystic_auth/image-scan.sh frontend:ci   # only the ones named
+```
+
+It applies `ci/mystic_auth/trivy-ngrok.ignore.yaml` to `ngrok:ci` only (dated
+exceptions for vendor-built Go findings; an expired entry makes the scan fail
+again). CI verifies dependency notices, frontend nginx behavior,
 the ngrok binary, and generates SPDX JSON SBOMs from the exact image IDs.
 GitHub artifact upload and hosted runner metadata cannot be reproduced locally.
 The SBOM validation and manifest steps use `jq`, which a bare Linux or WSL host
@@ -162,7 +173,7 @@ may not have. Install it (`apt install jq`) or run it from a container, for
 example `docker run --rm -i -v "$PWD:/w" -w /w ghcr.io/jqlang/jq ...`.
 
 To generate the same SBOMs locally, install `syft` at the version CI pins
-(`syft-version` in `.github/workflows/ci.yml`, currently v1.52.0) and run it on
+(`syft-version` in `.github/workflows/ci.yml`, currently v1.58.0) and run it on
 each built image, for example `syft backend:ci -o spdx-json=sbom/backend-runtime.spdx.json`.
 Then run the `jq` checks from the "Validate and package image SBOMs" step.
 

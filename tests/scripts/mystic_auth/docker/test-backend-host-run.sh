@@ -57,3 +57,19 @@ chmod +x "$TMP/bin/docker" "$TMP/bin/alembic" "$TMP/bin/uvicorn"
 BACKEND_HOST_RUN_ROOT="$TMP" PATH="$TMP/bin:$PATH" \
   "$BASE/scripts/mystic_auth/docker/dev/backend-host-run.sh" --port 8765
 echo "PASS: backend-host-run derives host URLs from configured ports without touching env files"
+
+# The backend entrypoint chowns /app/logs. A service that bind-mounts backend/
+# without its own volume there hands the host's backend/logs to the container
+# user, and the host-run backend can no longer write to it.
+python3 -c "import yaml" 2>/dev/null || pip install --quiet --user pyyaml
+python3 - "$BASE/docker/mystic_auth/compose/docker-compose.dev.yml" <<'PY'
+import sys, yaml
+
+services = yaml.safe_load(open(sys.argv[1]))["services"]
+bad = [name for name, service in services.items()
+       if "../../../backend:/app" in service.get("volumes", [])
+       and "backend_logs:/app/logs" not in service["volumes"]]
+if bad:
+    sys.exit(f"FAIL: mount backend_logs:/app/logs in: {', '.join(bad)}")
+print("PASS: every service that bind-mounts backend/ keeps logs in the volume")
+PY

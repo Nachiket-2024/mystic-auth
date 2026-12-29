@@ -22,7 +22,7 @@ services:
 
   postgres:
     <<: *logging_defaults
-    image: chainguard/postgres@sha256:abe4178a6cbf6480254055fd1202e0a40c64874f7b57e91b6c12af30dd86db9b
+    image: chainguard/postgres@sha256:268e08fe3478a6f0b3399f3583e2ba36065ac7741a262ef71d3a8d06f62b9814
     restart: always
     env_file:
       - ../../../env/mystic_auth/.env.dev
@@ -280,6 +280,8 @@ services:
         condition: service_healthy
     volumes:
       - ../../../backend:/app
+      # Keeps the entrypoint's chown of /app/logs off the host's backend/logs.
+      - backend_logs:/app/logs
 
   # One-shot: a geoip_data volume first used while the updater ran as root is
   # root-owned, and the non-root updater below cannot write to it. The numbers

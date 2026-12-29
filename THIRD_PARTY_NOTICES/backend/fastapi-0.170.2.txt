@@ -1,4 +1,4 @@
-fastapi 0.170.1
+fastapi 0.170.2
 License: MIT
 URL: https://github.com/fastapi/fastapi
 Copyright: Copyright (c) 2018 Sebastián Ramírez

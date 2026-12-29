@@ -6,7 +6,7 @@
 # project's full test suite. Bump pins deliberately: edit here, re-compile,
 # re-run the full suite, and commit both files together.
 
-fastapi==0.170.1
+fastapi==0.170.2
 uvicorn[standard]==0.58.0
 
 # [asyncio] is required as of 2.1: SQLAlchemy used to pull in greenlet

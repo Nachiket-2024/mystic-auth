@@ -8,6 +8,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
+source scripts/mystic_auth/docker/lib/dev-mount-points.sh
 
 MYSTIC_AUTH_ENV="env/mystic_auth/.env.dev"
 APP_ENV="env/app/.env.dev"
@@ -196,15 +197,18 @@ case "${1:-}" in
   up)
     refuse_if_stack_in_use
     touch "$UP_MARKER"
+    create_dev_mount_points
     compose up -d --build postgres valkey alembic backend frontend procrastinate_worker
     ;;
   up-backend)
     refuse_if_stack_in_use
     touch "$UP_MARKER"
+    create_dev_mount_points
     compose up -d --build postgres valkey alembic backend procrastinate_worker
     ;;
   up-frontend)
     require_own_stack
+    create_dev_mount_points
     compose up -d --build frontend
     ;;
   wait-backend)
