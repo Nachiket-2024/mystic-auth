@@ -10,9 +10,21 @@
 # catches this at deploy time ("Multiple head revisions are present"); this
 # catches it right after a sync instead.
 #
-# Usage: scripts/mystic_auth/upstream-sync/check-alembic-heads.sh
-# Exit 0: complete history with one head (or no migrations yet). Exit 1: details printed.
+# With --write-merge it also writes the empty merge migration for you (same
+# static parsing, so no Docker or running stack needed). It never touches a
+# history that has one head or missing parents.
+#
+# Usage: scripts/mystic_auth/upstream-sync/check-alembic-heads.sh [--write-merge]
+# Exit 0: complete history with one head (or no migrations yet, or a merge was
+# just written). Exit 1: details printed.
 set -euo pipefail
+
+WRITE_MERGE=0
+case "${1:-}" in
+  "") ;;
+  --write-merge) WRITE_MERGE=1 ;;
+  *) echo "Usage: $0 [--write-merge]" >&2; exit 2 ;;
+esac
 
 # Needs bash 4+ (associative arrays). macOS ships 3.2; `brew install bash` fixes it.
 if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
@@ -126,6 +138,50 @@ for REV in "${HEADS[@]}"; do
   echo "  $REV  ${REVISION_MESSAGE[$REV]}"
   echo "    ${REVISION_FILE[$REV]#"$REPO_ROOT/"}"
 done
+
+if [ "$WRITE_MERGE" -eq 1 ]; then
+  # 12 random hex characters, the same shape Alembic generates; retry on the
+  # (practically impossible) clash with an existing revision.
+  MERGE_REV=""
+  while [ -z "$MERGE_REV" ] || [[ " $ALL_REVISIONS " == *" $MERGE_REV "* ]]; do
+    MERGE_REV="$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
+  done
+  MERGE_FILE="$VERSIONS_DIR/${MERGE_REV}_merge_migration_branches.py"
+  PARENTS_TUPLE="$(printf '"%s", ' "${HEADS[@]}")"
+  PARENTS_TUPLE="(${PARENTS_TUPLE%, })"
+  PARENTS_TEXT="$(printf '%s, ' "${HEADS[@]}")"
+  cat > "$MERGE_FILE" <<PYEOF
+"""merge migration branches
+
+Revision ID: ${MERGE_REV}
+Revises: ${PARENTS_TEXT%, }
+Create Date: $(date -u '+%Y-%m-%d %H:%M:%S.000000')
+
+Joins the template and app migration chains into one history. It changes no
+schema: each chain already did its own work.
+"""
+from collections.abc import Sequence
+
+revision: str = "${MERGE_REV}"
+down_revision: str | Sequence[str] | None = ${PARENTS_TUPLE}
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def upgrade() -> None:
+    pass
+
+
+def downgrade() -> None:
+    pass
+PYEOF
+  echo ""
+  echo "Wrote ${MERGE_FILE#"$REPO_ROOT/"}, an empty merge migration over the heads above."
+  echo "Commit it like any other migration. Then run 'alembic upgrade head' and"
+  echo "'alembic check' once the stack is up."
+  exit 0
+fi
+
 cat <<EOF
 
 This usually means the template and this app each added a migration on top
@@ -133,13 +189,15 @@ of the same fork point -- two chains now claim to be the latest, and
 "alembic upgrade head" will refuse to run ("Multiple head revisions are
 present") until this is resolved.
 
-Fix it with a merge migration (needs a real alembic install, e.g. inside the
-backend container):
+Fix it with a merge migration. This writes the empty merge file for you and
+needs no Docker or running stack:
 
-  scripts/mystic_auth/docker/dev/backend-exec.sh alembic merge heads -m "merge migration branches"
+  scripts/mystic_auth/upstream-sync/check-alembic-heads.sh --write-merge
 
-That generates one new file whose down_revision is both heads above -- commit
-it like any other migration. See docs/mystic_auth/template-usage/syncing-upstream/troubleshooting.md
-for the full steps.
+(With the stack up, "scripts/mystic_auth/docker/dev/backend-exec.sh alembic
+merge heads -m \"merge migration branches\"" does the same.) Commit the new
+file like any other migration. See
+docs/mystic_auth/template-usage/syncing-upstream/troubleshooting.md for the
+full steps.
 EOF
 exit 1

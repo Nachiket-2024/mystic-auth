@@ -10,6 +10,7 @@ import random
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from importlib import import_module
 from typing import Any, cast
 
@@ -179,7 +180,7 @@ class ExponentialBackoffWithJitter(BaseRetryStrategy):
         delay = min(self.base_delay * (2**job.attempts), self.max_delay)
         # Retry backoff jitter, not a security or crypto use.
         delay += random.uniform(0, self.jitter)  # nosec B311
-        return RetryDecision(retry_in={"seconds": delay})
+        return RetryDecision(retry_at=datetime.now(UTC) + timedelta(seconds=delay))
 
 
 # Procrastinate needs a bare postgresql:// DSN, not SQLAlchemy's

@@ -2,7 +2,7 @@
 
 ---
 
-This selected repository tree reflects the structure as of 14 December, 2026. It highlights the
+This selected repository tree reflects the structure as of 29 December, 2026. It highlights the
 `app/` and `mystic_auth/` ownership split, extension points, deployment modes, and notable files.
 It omits other tracked files, generated files, local secrets, build output, and caches.
 

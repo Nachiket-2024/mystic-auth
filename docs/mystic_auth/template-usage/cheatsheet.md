@@ -53,7 +53,7 @@
 | Command | When to run it |
 |---|---|
 | `./scripts/mystic_auth/upstream-sync/sync-upstream.sh` | Pull in fixes/features from the original template. Leaves the result staged and never commits by itself (`--commit` opts in); `--abort` abandons an unfinished sync after explaining what it will undo and asking you to type `abandon`. See [Staying in Sync with Upstream](syncing-upstream/README.md) for the full walkthrough. |
-| `./scripts/mystic_auth/upstream-sync/check-alembic-heads.sh` | After a sync, check whether it and your own project each added a migration on the same fork point (two heads). Run automatically as part of `sync-upstream.sh`; standalone here for re-checking without a full sync. |
+| `./scripts/mystic_auth/upstream-sync/check-alembic-heads.sh` | After a sync, check whether it and your own project each added a migration on the same fork point (two heads). Run automatically as part of `sync-upstream.sh`; standalone here for re-checking without a full sync. Add `--write-merge` to write the empty merge migration when it reports two heads (no Docker needed). |
 
 ---
 

@@ -45,9 +45,11 @@
   image carried 340 vulnerabilities (228 with no fix published by Debian at
   all), this cuts that to the vulnerabilities in ngrok's compiled Go
   dependencies, with no unrelated OS-package findings, at roughly a tenth
-  the image size (~44MB vs 418MB). The pinned upstream binary currently
-  reports High findings in its Go modules; CI tracks those in an image-scoped
-  exception expiring 2026-12-08 while waiting for a rebuilt vendor release.
+  the image size (~44MB vs 418MB). The pinned upstream binary (ngrok
+  3.39.17) is still built with Go 1.27.3 and reports five High standard-library
+  findings fixed in Go 1.27.5; CI tracks those in the image-scoped exception
+  file `ci/mystic_auth/trivy-ngrok.ignore.yaml`, expiring 2027-01-12, while
+  waiting for a rebuilt vendor release. Every other image keeps the full gate.
   `--authtoken` is passed as a CLI flag on the
   compose service's `command:` instead of the vendor image's env-var-to-
   config-file entrypoint rewrite, since there's no entrypoint script here to

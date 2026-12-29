@@ -5,7 +5,7 @@
 **📖 Documentation Site: [https://nachiket-2024.github.io/mystic-auth-docs/](https://nachiket-2024.github.io/mystic-auth-docs/)**
 
 ![Python](https://img.shields.io/badge/python-3.15-blue?logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.168+-green?logo=fastapi)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.170+-green?logo=fastapi)
 ![React](https://img.shields.io/badge/React-19+-blue?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6+-blue?logo=typescript)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-async-blue)

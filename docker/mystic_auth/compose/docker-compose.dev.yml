@@ -22,7 +22,7 @@ services:
 
   postgres:
     <<: *logging_defaults
-    image: chainguard/postgres@sha256:5e7bea58345dc3ac06179a03aa5b1b7ce8d3d7cebc978bbc391b6a1d11136274
+    image: chainguard/postgres@sha256:abe4178a6cbf6480254055fd1202e0a40c64874f7b57e91b6c12af30dd86db9b
     restart: always
     env_file:
       - ../../../env/mystic_auth/.env.dev
@@ -52,7 +52,7 @@ services:
 
   valkey:
     <<: *logging_defaults
-    image: valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+    image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
     restart: always
     # Empty VALKEY_PASSWORD (local-dev default) makes the generated
     # requirepass line a no-op (Valkey treats an empty value as no
@@ -285,7 +285,7 @@ services:
   # root-owned, and the non-root updater below cannot write to it. The numbers
   # are the user and group set in geoipupdate.Dockerfile.
   geoipupdate-init:
-    image: alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+    image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     <<: *logging_defaults
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_READ_SEARCH]

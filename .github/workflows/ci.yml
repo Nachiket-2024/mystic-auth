@@ -33,7 +33,7 @@ jobs:
       postgres:
         # GitHub-hosted runners are exempt from Docker Hub's anonymous-pull
         # rate limit; Public ECR's shared anonymous data quota can be exhausted.
-        image: docker.io/library/postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+        image: docker.io/library/postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -49,7 +49,7 @@ jobs:
       valkey:
         # Use the same pinned Valkey image as the Compose environments. Docker
         # Hub is reliable for public images on GitHub-hosted runners.
-        image: docker.io/valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+        image: docker.io/valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
         ports:
           - 6379:6379
         options: >-
@@ -148,7 +148,7 @@ jobs:
 
       - name: Check the backend lockfiles are up to date
         run: |
-          pip install --no-cache-dir uv==0.13.15
+          pip install --no-cache-dir uv==0.14.0
           scripts/mystic_auth/deps/compile-lock.sh --check
 
       - name: Audit Python dependencies for known vulnerabilities
@@ -417,10 +417,10 @@ jobs:
         run: |
           docker run --rm --entrypoint sh backend:ci -ec '
             notices=/usr/share/licenses/mystic-auth/backend
-            test -s "$notices/PyYAML-6.0.4.txt"
+            test -s "$notices/PyYAML-6.0.5.txt"
             test -s "$notices/README.md"
             test -s "$notices/GPL-3.0.txt"
-            for package in psycopg-3.3.10 psycopg-binary-3.3.10 psycopg-pool-3.3.4; do
+            for package in psycopg-3.3.11 psycopg-binary-3.3.11 psycopg-pool-3.3.4; do
               test -s "$notices/$package.txt"
               grep -q "GNU LESSER GENERAL PUBLIC LICENSE" "$notices/$package.txt"
               grep -q "Version 3, 29 June 2007" "$notices/$package.txt"
@@ -464,10 +464,17 @@ jobs:
         run: |
           for image in backend:ci frontend:ci db-backup:ci ngrok:ci cloudflared:ci geoipupdate:ci bugsink:ci; do
             echo "::group::Trivy - $image"
+            ignore_args=()
+            if [ "$image" = ngrok:ci ]; then
+              # The closed-source vendor binary embeds Go stdlib CVEs that only
+              # an ngrok rebuild can fix. Image-scoped, expiring exceptions;
+              # every other image keeps the full High/Critical gate.
+              ignore_args+=(--ignorefile ci/mystic_auth/trivy-ngrok.ignore.yaml)
+            fi
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$PWD:/workspace" -w /workspace \
               aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
-              image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed "$image"
+              image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed "${ignore_args[@]}" "$image"
             echo "::endgroup::"
           done
 

@@ -148,6 +148,19 @@ pass "alembic-heads: no auto-commit landed on top of the unresolved branch"
 git diff --cached --name-only | grep -q ".mystic-auth-sync-state" || fail "alembic-heads: state file not staged despite blocking the commit"
 pass "alembic-heads: state file still staged so a manual commit after the fix needs no extra step"
 
+# --write-merge fixes the branch without Docker or Alembic installed.
+MERGE_OUT="$(./scripts/mystic_auth/upstream-sync/check-alembic-heads.sh --write-merge 2>&1)" || fail "alembic-heads: --write-merge failed: $MERGE_OUT"
+MERGE_FILE="$(ls backend/alembic/versions/*_merge_migration_branches.py 2>/dev/null)"
+[ -n "$MERGE_FILE" ] || fail "alembic-heads: --write-merge wrote no merge migration"
+grep -q '("bbb000000002", "ccc000000003")' "$MERGE_FILE" || fail "alembic-heads: merge migration does not name both heads: $(cat "$MERGE_FILE")"
+./scripts/mystic_auth/upstream-sync/check-alembic-heads.sh 2>&1 | grep -q "single alembic head" || fail "alembic-heads: history still has several heads after --write-merge"
+pass "alembic-heads: --write-merge writes a merge migration that leaves a single head"
+MERGE_AGAIN="$(./scripts/mystic_auth/upstream-sync/check-alembic-heads.sh --write-merge 2>&1)"
+[ "$(ls backend/alembic/versions/*_merge_migration_branches.py | wc -l)" -eq 1 ] || fail "alembic-heads: --write-merge wrote a second merge on a single-head history"
+pass "alembic-heads: --write-merge leaves a single-head history alone"
+if ./scripts/mystic_auth/upstream-sync/check-alembic-heads.sh --bogus >/dev/null 2>&1; then fail "alembic-heads: unknown flag accepted"; fi
+pass "alembic-heads: unknown flag is rejected"
+
 echo ""
 echo "=== Alembic heads: a docstring line starting with 'revision' is not mistaken for the revision ==="
 cd "$BASE"

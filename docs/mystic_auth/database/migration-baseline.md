@@ -148,7 +148,7 @@ Your first migration points (`down_revision`) at a template revision that no lon
 
 1. After syncing, make sure the old template files are gone from `backend/alembic/versions/` and that **your own** files are still there.
 2. In each of **your** migrations whose `down_revision` names a removed template revision, change it to `"b45e11e00001"`. In a merge migration, `down_revision` is a pair: replace only the removed entry, and if both entries become `"b45e11e00001"`, keep a single one.
-3. Run `scripts/mystic_auth/upstream-sync/check-alembic-heads.sh`. It names every revision that is still missing. Once none are, if it reports two heads, add a merge migration (`alembic merge heads`).
+3. Run `scripts/mystic_auth/upstream-sync/check-alembic-heads.sh`. It names every revision that is still missing. Once none are, if it reports two heads, add a merge migration with `scripts/mystic_auth/upstream-sync/check-alembic-heads.sh --write-merge` (or `alembic merge heads` with the stack up).
 4. Run `alembic upgrade head` on an **empty** database, then `alembic check`. A migration of yours that assumed a half-built template schema will fail here, before it can affect real data.
 
 Then follow [Moving an existing database](#moving-an-existing-database) for every database, including one that raises no error, with two changes:

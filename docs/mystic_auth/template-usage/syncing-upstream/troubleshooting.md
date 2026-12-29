@@ -15,7 +15,7 @@ flowchart TD
     M2["Reconnect your migrations,<br/>git add, git commit"]
     P2["Bring in the listed files,<br/>record the baseline"]
     C2["Edit markers, git add,<br/>git commit"]
-    H2["alembic merge heads,<br/>git add, git commit"]
+    H2["check-alembic-heads.sh --write-merge,<br/>git add, git commit"]
     Re["Rebuild and test"]
 
     Out --> P --> P2 --> Re
@@ -183,16 +183,17 @@ Not committing -- fix the migration history above first, then:
   git commit -m "Sync upstream template updates (mystic-auth@<sha>)"
 ```
 
-Fix it the same way you'd fix any two-heads alembic history, with a merge migration. `backend-exec.sh` wraps `docker compose exec`, which needs the `backend` container already up and healthy, so bring the stack up first if you haven't already (e.g. right after a fresh sync, before anything's running):
+Fix it with a merge migration. The check can write it for you. It parses the migration files directly, so it needs no Docker and no running stack:
 
 ```bash
-docker compose -f docker/mystic_auth/compose/docker-compose.dev.yml -f docker/app/compose/docker-compose.dev.yml --env-file env/mystic_auth/.env.dev --env-file env/app/.env.dev up -d --build
-scripts/mystic_auth/docker/dev/backend-exec.sh alembic merge heads -m "merge migration branches"
+scripts/mystic_auth/upstream-sync/check-alembic-heads.sh --write-merge
 git add backend/alembic/versions/
 git commit -m "Sync upstream template updates (mystic-auth@<sha>)"
 ```
 
-`docker compose run` looks like the natural alternative when the stack isn't up yet, but don't use it here: the backend image's entrypoint drops root privilege via `su-exec` regardless of `--user root` on `run` (only `exec` against an already-running container respects it), so `alembic merge heads` fails trying to write the new migration file under the bind-mounted, host-owned `backend/alembic/versions/`.
+It writes `backend/alembic/versions/<new-id>_merge_migration_branches.py`: an empty migration whose `down_revision` lists every current head. It changes no schema, because each chain already did its own work. It does nothing on a history with one head, and it refuses to guess when a parent revision is missing (see the next section). Once the stack is up, run `alembic upgrade head` and `alembic check` as usual.
+
+With the stack already running, `scripts/mystic_auth/docker/dev/backend-exec.sh alembic merge heads -m "merge migration branches"` does the same job. Do not use `docker compose run` for it: the backend image's entrypoint drops root privilege via `su-exec` regardless of `--user root` on `run` (only `exec` against an already-running container respects it), so Alembic cannot write the new file under the bind-mounted, host-owned `backend/alembic/versions/`.
 
 This check also runs standalone any time you want it, without syncing: `scripts/mystic_auth/upstream-sync/check-alembic-heads.sh` (Git Bash/WSL/Linux/macOS), `.\scripts\mystic_auth\upstream-sync\check-alembic-heads.ps1` (PowerShell), or `scripts\mystic_auth\upstream-sync\check-alembic-heads.cmd` (Command Prompt). These use the same "locate Git Bash, run the real script" wrapper as `sync-upstream.ps1`/`.cmd`.
 

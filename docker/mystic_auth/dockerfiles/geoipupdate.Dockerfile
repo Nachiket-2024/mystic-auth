@@ -3,7 +3,7 @@
 # republishes its image. Keep the source archive digest-pinned and retain
 # dependency notices in the resulting runtime image. The entry script is
 # upstream's own, so GEOIPUPDATE_* variables and the update loop behave the same.
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 
 ARG GEOIPUPDATE_VERSION=8.0.0
 ARG GEOIPUPDATE_SOURCE_SHA256=5c08b39d2ac49ad492138b3d618dddac130065852b6237ec450bac856ace7e0a
@@ -24,7 +24,7 @@ RUN go test ./... \
     && cp LICENSE-APACHE LICENSE-MIT /out/licenses/ \
     && CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w -X main.version=${GEOIPUPDATE_VERSION}" -o /out/geoipupdate ./cmd/geoipupdate
 
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # Pull in Alpine security patches released since the base image was built.
 RUN apk upgrade --no-cache
 COPY --from=builder /src/docker/entry.sh /usr/bin/entry.sh

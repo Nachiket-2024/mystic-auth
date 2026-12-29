@@ -152,7 +152,9 @@ docker build -f docker/mystic_auth/dockerfiles/bugsink.Dockerfile -t bugsink:ci 
 ```
 
 Run Trivy against each image with the pinned CI image and these options:
-`image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed`. CI verifies dependency notices, frontend nginx behavior,
+`image --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed`. For `ngrok:ci` only,
+CI adds `--ignorefile ci/mystic_auth/trivy-ngrok.ignore.yaml` (dated exceptions for
+vendor-built Go findings; an expired entry makes the scan fail again). CI verifies dependency notices, frontend nginx behavior,
 the ngrok binary, and generates SPDX JSON SBOMs from the exact image IDs.
 GitHub artifact upload and hosted runner metadata cannot be reproduced locally.
 The SBOM validation and manifest steps use `jq`, which a bare Linux or WSL host

@@ -1,0 +1,23 @@
+# ngrok 3.39.17 (released 2026-12-21) is the newest official agent image on
+# 2026-12-29. Its closed-source binary is still built with Go 1.27.3, so it
+# embeds these HIGH standard-library CVEs, all fixed in Go 1.27.5. We cannot
+# rebuild a vendor binary. These image-scoped exceptions keep the local-prod
+# tunnel image passing CI while the exposure stays visible and time-bounded;
+# remove them as soon as ngrok publishes an agent built with Go 1.27.5 or
+# newer. Recheck by 2027-01-12. Every other image keeps the full gate.
+vulnerabilities:
+  - id: CVE-2026-97044
+    expired_at: 2027-01-12
+    statement: ngrok 3.39.17 was built with Go 1.27.3 (fixed in 1.27.5); waiting for a vendor rebuild.
+  - id: CVE-2026-97048
+    expired_at: 2027-01-12
+    statement: ngrok 3.39.17 was built with Go 1.27.3 (fixed in 1.27.5); waiting for a vendor rebuild.
+  - id: CVE-2026-97049
+    expired_at: 2027-01-12
+    statement: ngrok 3.39.17 was built with Go 1.27.3 (fixed in 1.27.5); waiting for a vendor rebuild.
+  - id: CVE-2026-97050
+    expired_at: 2027-01-12
+    statement: ngrok 3.39.17 was built with Go 1.27.3 (fixed in 1.27.5); waiting for a vendor rebuild.
+  - id: CVE-2026-97053
+    expired_at: 2027-01-12
+    statement: ngrok 3.39.17 was built with Go 1.27.3 (fixed in 1.27.5); waiting for a vendor rebuild.
